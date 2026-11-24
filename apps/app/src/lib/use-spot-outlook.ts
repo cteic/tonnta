@@ -6,9 +6,9 @@ import type { SpotOutlook } from './conditions';
 import { loadSpotOutlook } from './conditions';
 
 export type OutlookState =
-  | { status: 'loading' }
+  | { status: 'loading'; previous?: SpotOutlook }
   | { status: 'ready'; outlook: SpotOutlook }
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string; previous?: SpotOutlook };
 
 /** Refresh while foregrounded and on return; stale results from a previous spot are dropped. */
 export function useSpotOutlook(spotId: string): OutlookState {
@@ -17,22 +17,26 @@ export function useSpotOutlook(spotId: string): OutlookState {
   useEffect(() => {
     let cancelled = false;
     let loading = false;
-    let lastLoadedAt = 0;
+    let previous: SpotOutlook | undefined;
     const refresh = async () => {
       if (loading || cancelled) return;
       loading = true;
-      setState({ status: 'loading' });
+      setState(previous === undefined ? { status: 'loading' } : { status: 'loading', previous });
       try {
         const outlook = await loadSpotOutlook(spotId);
         if (!cancelled) {
-          lastLoadedAt = outlook.loadedAt;
+          previous = outlook;
           setState({ status: 'ready', outlook });
         }
       } catch (error: unknown) {
         if (!cancelled) {
           const message =
             error instanceof Error ? error.message : 'The forecast is unavailable right now.';
-          setState({ status: 'error', message });
+          setState(
+            previous === undefined
+              ? { status: 'error', message }
+              : { status: 'error', message, previous }
+          );
         }
       } finally {
         loading = false;
@@ -40,7 +44,7 @@ export function useSpotOutlook(spotId: string): OutlookState {
     };
     void refresh();
     const refreshIfDue = () => {
-      if (Date.now() - lastLoadedAt >= 15 * 60_000) void refresh();
+      if (Date.now() - (previous?.loadedAt ?? 0) >= 15 * 60_000) void refresh();
     };
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') refreshIfDue();

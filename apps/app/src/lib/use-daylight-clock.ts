@@ -6,7 +6,7 @@ import { sunTimes } from '@tonnta/data';
 import type { Spot } from '@tonnta/types';
 
 /** Update a visible recommendation at sunrise/sunset and after returning to the app. */
-export function useDaylightClock(spot: Spot): number {
+export function useDaylightClock(spot: Spot, expiresAt?: number): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -18,7 +18,7 @@ export function useDaylightClock(spot: Spot): number {
         const sun = sunTimes(day, spot.latitude, spot.longitude);
         return [sun.sunrise, sun.sunset];
       });
-      const next = times
+      const next = [...times, expiresAt]
         .filter((time): time is number => time !== undefined && time > at)
         .sort((a, b) => a - b)[0];
       // The minute cap also catches device-clock changes while foregrounded.
@@ -32,6 +32,6 @@ export function useDaylightClock(spot: Spot): number {
       clearTimeout(timer);
       subscription.remove();
     };
-  }, [spot.latitude, spot.longitude]);
+  }, [spot.latitude, spot.longitude, expiresAt]);
   return now;
 }

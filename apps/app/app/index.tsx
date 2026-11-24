@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 
 import { Link } from 'expo-router';
 
@@ -8,6 +8,7 @@ import { DEFAULT_SPOT_ID } from '@tonnta/data';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import { LiveTideCard } from '@/components/live-tide-card';
+import { NativeSurfForecast } from '@/components/native-surf-forecast';
 import { OutlookView } from '@/components/outlook-view';
 import { Body, Eyebrow, Screen } from '@/components/screen';
 import { useAnalytics } from '@/lib/analytics';
@@ -80,6 +81,13 @@ interface OutlookBodyProps {
 }
 
 function OutlookBody({ state, mode }: OutlookBodyProps) {
+  if (Platform.OS !== 'web' && mode === 'surf') {
+    const outlook = state.status === 'ready' ? state.outlook : state.previous;
+    if (outlook !== undefined) {
+      return <NativeSurfForecast outlook={outlook} refreshFailed={state.status === 'error'} />;
+    }
+    if (state.status === 'error') return <Body>The surf forecast is unavailable right now.</Body>;
+  }
   if (state.status === 'loading') {
     return <Body muted>Reading the sea…</Body>;
   }
@@ -102,7 +110,10 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (outlook === undefined) return;
-    track('outlook_viewed', outlookViewed(outlook));
+    track(
+      'outlook_viewed',
+      Platform.OS === 'web' ? outlookViewed(outlook) : { spot: outlook.spot.id }
+    );
   }, [outlook, track]);
 
   return (
