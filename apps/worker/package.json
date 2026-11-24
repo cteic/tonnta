@@ -13,9 +13,11 @@
     "test:unit": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@cteic/validate": "^0.1.0",
     "@tonnta/data": "workspace:*",
     "@tonnta/types": "workspace:*",
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "4.7.0",

@@ -1,18 +1,13 @@
 import webPush from 'web-push';
 
-import { assessHour, fetchHourlyConditions, getSpot, isRecord } from '@tonnta/data';
+import { assessHour, fetchHourlyConditions, getSpot } from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
-import {
-  alertHour,
-  isCoolingDown,
-  isPushServiceEndpoint,
-  parseUnsubscribeEndpoint,
-  upcomingAlertWindow,
-} from './alerts';
+import { alertHour, isCoolingDown, parseUnsubscribeEndpoint, upcomingAlertWindow } from './alerts';
 import { allowedOrigins, withCors } from './cors';
 import { handleLive } from './live';
 import { handleConfirm, handleFounderCount, handleRestore } from './pro';
+import { handleSubscribe } from './subscribe';
 import { handleVerdict } from './verdict';
 
 export interface Env {
@@ -51,64 +46,6 @@ function json(body: unknown, status: number, env: Env): Response {
     status,
     headers: { 'Content-Type': 'application/json', ...corsHeaders(env) },
   });
-}
-
-interface SubscribePayload {
-  endpoint: string;
-  p256dh: string;
-  auth_key: string;
-  spot_id?: string;
-  min_wave_m?: number;
-  max_wind_kmh?: number;
-}
-
-function parseSubscribeBody(payload: unknown): SubscribePayload | undefined {
-  if (!isRecord(payload)) return undefined;
-  const endpoint = payload.endpoint;
-  const p256dh = payload.p256dh;
-  const authKey = payload.auth_key;
-  if (typeof endpoint !== 'string' || typeof p256dh !== 'string' || typeof authKey !== 'string') {
-    return undefined;
-  }
-  if (!isPushServiceEndpoint(endpoint)) return undefined;
-  const row: SubscribePayload = { endpoint, p256dh, auth_key: authKey };
-  if (typeof payload.spot_id === 'string') {
-    if (getSpot(payload.spot_id) === undefined) return undefined;
-    row.spot_id = payload.spot_id;
-  }
-  if (typeof payload.min_wave_m === 'number') row.min_wave_m = payload.min_wave_m;
-  if (typeof payload.max_wind_kmh === 'number') row.max_wind_kmh = payload.max_wind_kmh;
-  return row;
-}
-
-async function handleSubscribe(request: Request, env: Env): Promise<Response> {
-  const body = parseSubscribeBody(await request.json().catch(() => undefined));
-  if (body === undefined) {
-    return json(
-      {
-        error:
-          'endpoint (an https push service URL), p256dh and auth_key are required, and spot_id must be a known spot',
-      },
-      400,
-      env
-    );
-  }
-  await env.DB.prepare(
-    `INSERT INTO alert_subscriptions (endpoint, p256dh, auth_key, spot_id, min_wave_m, max_wind_kmh)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-     ON CONFLICT(endpoint) DO UPDATE SET
-       p256dh = ?2, auth_key = ?3, spot_id = ?4, min_wave_m = ?5, max_wind_kmh = ?6`
-  )
-    .bind(
-      body.endpoint,
-      body.p256dh,
-      body.auth_key,
-      body.spot_id ?? 'donabate',
-      body.min_wave_m ?? 0.4,
-      body.max_wind_kmh ?? 25
-    )
-    .run();
-  return json({ ok: true }, 200, env);
 }
 
 async function handleUnsubscribe(request: Request, env: Env): Promise<Response> {
@@ -205,7 +142,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     return handleVerdict(url, env.CACHE);
   }
   if (url.pathname === '/subscribe' && request.method === 'POST') {
-    return handleSubscribe(request, env);
+    return handleSubscribe(request, env, corsHeaders(env));
   }
   if (url.pathname === '/subscribe' && request.method === 'DELETE') {
     return handleUnsubscribe(request, env);
