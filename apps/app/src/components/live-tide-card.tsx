@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
-import { AccessibilityInfo, Animated } from 'react-native';
+import { Animated } from 'react-native';
 
 import { getSpot } from '@tonnta/data';
 import type { TideTrend } from '@tonnta/types';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import { formatHour } from '@/lib/format';
+import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { formatLevel, formatSince } from '@/live/live-tide';
 import type { LiveStatus } from '@/live/use-live-tide';
 import { useLiveTide } from '@/live/use-live-tide';
@@ -37,13 +38,7 @@ interface StatusDotProps {
 /** Pulses while the stream is live, unless the device asks for reduced motion. */
 function StatusDot({ live }: StatusDotProps) {
   const opacity = useRef(new Animated.Value(1)).current;
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => subscription.remove();
-  }, []);
+  const reduceMotion = useReduceMotion();
 
   useEffect(() => {
     if (!live || reduceMotion) {

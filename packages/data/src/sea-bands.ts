@@ -1,0 +1,69 @@
+import type { HourlyConditions } from '@tonnta/types';
+
+/**
+ * The living sea: three drifting sine bands whose amplitude, wavelength and
+ * speed come from the real conditions. Glassy days barely move, clean swell
+ * rolls in long ordered bands, onshore mess is short and fast. The web and
+ * the native app draw the same bands from these numbers.
+ */
+
+export interface SeaBand {
+  amplitude: number;
+  wavelength: number;
+  /** Seconds for one drift across half the band's width. */
+  durationS: number;
+  opacity: number;
+  offsetY: number;
+}
+
+/** Height of the box the band paths are drawn in. */
+export const SEA_BAND_HEIGHT = 220;
+
+/** Width of one drift; each path is drawn twice this wide. */
+export const SEA_BAND_DRIFT = 1440;
+
+export function seaBands(hour: HourlyConditions | undefined): SeaBand[] {
+  const wave = hour?.waveHeightM ?? 0.2;
+  const windState = hour?.windState ?? 'glassy';
+  const messy = windState === 'onshore' || windState === 'cross-on';
+  const glassy = windState === 'glassy';
+
+  // 0.1m ripple → ~3px band; 1.2m swell → ~26px
+  const amplitude = Math.max(3, Math.min(26, wave * 22));
+  // Messy sea = short chop; clean = long ordered lines
+  const wavelength = messy ? 90 : 220;
+  // Fast drift when windy, near-still when glassy
+  let baseDuration = 24;
+  if (glassy) baseDuration = 46;
+  if (messy) baseDuration = 12;
+
+  return [
+    {
+      amplitude: amplitude * 0.55,
+      wavelength: wavelength * 1.35,
+      durationS: baseDuration * 1.6,
+      opacity: 0.28,
+      offsetY: 6,
+    },
+    { amplitude: amplitude * 0.8, wavelength, durationS: baseDuration, opacity: 0.45, offsetY: 26 },
+    {
+      amplitude,
+      wavelength: wavelength * 0.75,
+      durationS: baseDuration * 0.7,
+      opacity: 0.85,
+      offsetY: 48,
+    },
+  ];
+}
+
+/** SVG path for one band, filled down to the bottom of the box. */
+export function seaBandPath(band: SeaBand, width: number): string {
+  const baseY = 80 + band.offsetY;
+  const half = band.wavelength / 2;
+  let d = `M0 ${baseY}`;
+  for (let x = 0; x < width; x += band.wavelength) {
+    d += ` q ${half / 2} ${-band.amplitude * 2} ${half} 0 q ${half / 2} ${band.amplitude * 2} ${half} 0`;
+  }
+  d += ` V ${SEA_BAND_HEIGHT} H 0 Z`;
+  return d;
+}

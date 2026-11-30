@@ -108,10 +108,12 @@ describeFeature(feature, ({ Scenario }) => {
     When('I compute the solar scene', () => {
       scene = solarScene(new Date('2026-06-21T12:00:00Z'), DONABATE.latitude, DONABATE.longitude);
     });
-    Then('the sky gradient ends with the last sky stop at 100%', () => {
+    Then('the sky gradient ends with the last sky stop on the horizon', () => {
       if (scene === undefined) throw new Error('scene not computed');
-      expect(skyAboveHorizon(scene).endsWith(`${scene.skyStops.at(-1) ?? ''} 100%)`)).toBe(true);
-      expect(skyAboveHorizon(scene)).not.toContain(scene.water);
+      const stops = skyAboveHorizon(scene);
+      expect(stops.at(-1)).toEqual({ colour: scene.skyStops.at(-1), offset: 1 });
+      expect(stops[0]?.offset).toBe(0);
+      expect(stops.map((stop) => stop.colour)).not.toContain(scene.water);
     });
   });
 

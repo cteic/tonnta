@@ -3,13 +3,12 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
+import { discLiftPx, skyAboveHorizon, solarScene } from '@tonnta/data';
+import type { SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
 import { SeaBands, SeaStateLabel } from '@tonnta/web-conditions';
 import { WIND_STATE_LABEL, boardTag, formatHour, surfHourFacts } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
-
-import type { SolarScene } from './solar';
-import { discLiftPx, skyAboveHorizon, solarScene } from './solar';
 
 /** Chip-sized wind-state labels — the full ones wrap the glass row. */
 const SHORT_WIND: Record<string, string> = {
@@ -41,6 +40,14 @@ interface EiriHeroProps {
   timezone: string;
   /** After dark: the night screen's words, drawn on this sky in place of the facts. */
   night?: ReactNode | undefined;
+}
+
+/** The shared sky stops as a CSS gradient, top to horizon. */
+function skyGradient(scene: SolarScene): string {
+  const css = skyAboveHorizon(scene).map(
+    (stop) => `${stop.colour} ${Math.round(stop.offset * 100)}%`
+  );
+  return `linear-gradient(180deg, ${css.join(', ')})`;
 }
 
 function useScene(latitude: number, longitude: number): SolarScene {
@@ -128,7 +135,7 @@ export function EiriHero({
       }}
     >
       {/* sky: ends at the horizon, so a low sun or moon sits clear of the stat chips */}
-      <div style={{ position: 'relative', background: skyAboveHorizon(scene) }}>
+      <div style={{ position: 'relative', background: skyGradient(scene) }}>
         {/* sun / moon */}
         <div
           aria-hidden
