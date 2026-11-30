@@ -140,15 +140,24 @@ export function solarScene(date: Date, latitude: number, longitude: number): Sol
   return { phase, altitudeDeg, rising, discAltitude01, ...base };
 }
 
+export interface SkyStop {
+  colour: string;
+  /** 0 at the top of the sky, 1 on the horizon. */
+  offset: number;
+}
+
 /**
- * The sky alone, top to horizon: the scene's stops spread over a block that
- * ends at the horizon. The water below is the scene's flat colour.
+ * The sky alone, top to horizon: the scene's stops spread evenly over a block
+ * that ends at the horizon. The water below is the scene's flat colour. Each
+ * app turns these into its own gradient: CSS on the web, SVG on native.
  */
-export function skyAboveHorizon(scene: SolarScene): string {
+export function skyAboveHorizon(scene: SolarScene): SkyStop[] {
   const stops = scene.skyStops;
-  const step = 100 / Math.max(1, stops.length - 1);
-  const css = stops.map((stop, index) => `${stop} ${Math.round(index * step)}%`);
-  return `linear-gradient(180deg, ${css.join(', ')})`;
+  const step = 1 / Math.max(1, stops.length - 1);
+  return stops.map((colour, index) => ({
+    colour,
+    offset: Math.round(index * step * 100) / 100,
+  }));
 }
 
 /**
