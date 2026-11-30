@@ -1,11 +1,18 @@
 'use client';
 
-import { SEA_BAND_DRIFT, SEA_BAND_HEIGHT, seaBandPath, seaBands } from '@tonnta/data';
+import {
+  SEA_BAND_DRIFT,
+  SEA_BAND_HEIGHT,
+  boardTag,
+  seaBandPath,
+  seaBands,
+  surfFactsLine,
+  surfHourFacts,
+} from '@tonnta/data';
 import type { Board, HourlyConditions } from '@tonnta/types';
 import { useAppTheme } from '@tonnta/web-shell';
 
 import { SeaStateLabel } from './sea-state-label';
-import { boardTag, surfFactsLine, surfHourFacts } from './surf-facts';
 
 /**
  * The living sea — Tonnta's signature. Three drifting sine bands whose

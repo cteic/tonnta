@@ -3,22 +3,12 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
-import { discLiftPx, skyAboveHorizon, solarScene } from '@tonnta/data';
+import { discLiftPx, skyAboveHorizon, solarScene, surfChips } from '@tonnta/data';
 import type { SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
 import { SeaBands, SeaStateLabel } from '@tonnta/web-conditions';
-import { WIND_STATE_LABEL, boardTag, formatHour, surfHourFacts } from '@tonnta/web-conditions';
+import { boardTag, formatHour, surfHourFacts } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
-
-/** Chip-sized wind-state labels — the full ones wrap the glass row. */
-const SHORT_WIND: Record<string, string> = {
-  offshore: 'off',
-  'cross-off': 'x-off',
-  'cross-shore': 'cross',
-  'cross-on': 'x-on',
-  onshore: 'on',
-  glassy: 'glassy',
-};
 
 /**
  * Éirí — the dawn window. The hero paints the sky for this minute at the
@@ -301,20 +291,11 @@ export function EiriHero({
             </p>
           ) : null}
           <div style={{ display: 'flex', gap: 8 }}>
-            {hour !== undefined ? (
-              <GlassChip
-                value={`${hour.waveHeightM.toFixed(1)}m`}
-                label={`@ ${Math.round(hour.wavePeriodS)}s`}
-                scene={scene}
-              />
-            ) : null}
-            {hour !== undefined ? (
-              <GlassChip
-                value={`${Math.round(hour.windSpeedKmh)}`}
-                label={`km/h ${SHORT_WIND[WIND_STATE_LABEL[hour.windState] ?? ''] ?? hour.windState}`}
-                scene={scene}
-              />
-            ) : null}
+            {hour === undefined
+              ? null
+              : surfChips(hour).map((chip) => (
+                  <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+                ))}
             {buoy?.waveHeightM !== undefined ? (
               <GlassChip
                 value={buoy.waveHeightM.toFixed(2)}

@@ -1,12 +1,11 @@
 'use client';
 
-import { sunTimes } from '@tonnta/data';
+import { UNKNOWN, dayFactsText, sunTimes } from '@tonnta/data';
 import type { BuoyObservation, DayFacts, Spot, TideEvent } from '@tonnta/types';
 import type { ThemeTokens } from '@tonnta/web-shell';
 import { useAppTheme } from '@tonnta/web-shell';
 
 import { compassPoint, formatDayDate, formatDayName, formatHour } from './format';
-import { UNKNOWN, dayFactsText } from './surf-facts';
 
 function cardStyle(tokens: ThemeTokens): React.CSSProperties {
   return {
