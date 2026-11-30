@@ -258,6 +258,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.3(@types/react@19.2.17)
+      babel-plugin-react-compiler:
+        specifier: ^1.0.0
+        version: 1.0.0
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
@@ -276,6 +279,9 @@ importers:
       '@tonnta/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@tonnta/swell-map':
+        specifier: workspace:*
+        version: link:../../packages/swell-map
       '@tonnta/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -328,6 +334,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.3(@types/react@19.2.17)
+      babel-plugin-react-compiler:
+        specifier: ^1.0.0
+        version: 1.0.0
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
@@ -343,6 +352,9 @@ importers:
       '@tonnta/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@tonnta/swell-map':
+        specifier: workspace:*
+        version: link:../../packages/swell-map
       '@tonnta/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -417,6 +429,18 @@ importers:
       prettier:
         specifier: ^3.5.1
         version: 3.9.4
+
+  packages/swell-map:
+    devDependencies:
+      '@tonnta/tsconfig-config':
+        specifier: workspace:*
+        version: link:../tsconfig-config
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.6
+        version: 3.2.6(@types/node@22.20.0)(jiti@2.6.1)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.1)
 
   packages/tsconfig-config: {}
 
