@@ -1,0 +1,65 @@
+import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { expect } from 'vitest';
+
+import type { HourlyConditions, WindState } from '@tonnta/types';
+
+import type { SurfChip } from './surf-facts';
+import { surfChips } from './surf-facts';
+
+const feature = await loadFeature('./surf-chips.feature');
+
+function hourOf(
+  waveHeightM: number,
+  wavePeriodS: number,
+  windSpeedKmh: number,
+  windState: WindState
+): HourlyConditions {
+  return {
+    time: '2026-11-30T10:00:00Z',
+    waveHeightM,
+    wavePeriodS,
+    waveDirectionDeg: 90,
+    windSpeedKmh,
+    windGustKmh: windSpeedKmh + 8,
+    windDirectionDeg: 250,
+    windState,
+  };
+}
+
+describeFeature(feature, ({ Scenario }) => {
+  Scenario(
+    'The chips show waves with period and wind with its short state',
+    ({ Given, When, Then }) => {
+      let hour: HourlyConditions | undefined;
+      let chips: SurfChip[] = [];
+      Given('a 1.4 m sea at 6 s with 27 km/h cross-off wind', () => {
+        hour = hourOf(1.4, 6, 27, 'cross-off');
+      });
+      When('I build the surf chips', () => {
+        if (hour === undefined) throw new Error('no hour');
+        chips = surfChips(hour);
+      });
+      Then('the chips read "1.4m" "@ 6s" and "27" "km/h x-off"', () => {
+        expect(chips).toEqual([
+          { value: '1.4m', label: '@ 6s' },
+          { value: '27', label: 'km/h x-off' },
+        ]);
+      });
+    }
+  );
+
+  Scenario('Cross-shore wind is shortened to fit a chip', ({ Given, When, Then }) => {
+    let hour: HourlyConditions | undefined;
+    let chips: SurfChip[] = [];
+    Given('a 0.8 m sea at 9 s with 15 km/h cross wind', () => {
+      hour = hourOf(0.8, 9, 15, 'cross');
+    });
+    When('I build the surf chips', () => {
+      if (hour === undefined) throw new Error('no hour');
+      chips = surfChips(hour);
+    });
+    Then('the wind chip label is "km/h cross"', () => {
+      expect(chips[1]?.label).toBe('km/h cross');
+    });
+  });
+});

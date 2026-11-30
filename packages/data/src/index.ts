@@ -16,6 +16,21 @@ export { THUNDERSTORM_REASON, isThunderstorm, seaTempBand } from './weather';
 export type { SeaTemp, SeaTempBand } from './weather';
 export type { SunTimes } from './daylight';
 export { seaStateFor } from './sea-state';
+export {
+  BOARD_LABEL,
+  UNKNOWN,
+  WIND_STATE_LABEL,
+  WIND_STATE_SHORT,
+  boardTag,
+  compassPoint,
+  dayFactsText,
+  surfChips,
+  surfFactsLine,
+  surfHourFacts,
+} from './surf-facts';
+export type { DayFactsText, SurfChip, SurfHourFacts } from './surf-facts';
+export { firstLightHeading, nightWords } from './night-words';
+export type { NightWords } from './night-words';
 export { SEA_BAND_DRIFT, SEA_BAND_HEIGHT, seaBandPath, seaBands } from './sea-bands';
 export type { SeaBand } from './sea-bands';
 export { discLiftPx, skyAboveHorizon, solarScene, sunPosition } from './solar';
