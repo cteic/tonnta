@@ -146,18 +146,11 @@ function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
             key={hour.time}
             gap="$1"
             accessible
-            accessibilityLabel={`${formatHour(hour.time, timezone)}. ${hour.seaState === undefined ? '' : `${hour.seaState}. `}${hour.facts}`}
+            accessibilityLabel={`${formatHour(hour.time, timezone)}. ${hour.facts}`}
           >
-            <XStack gap="$3" alignItems="baseline">
-              <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$color">
-                {formatHour(hour.time, timezone)}
-              </Text>
-              {hour.seaState === undefined ? null : (
-                <Text fontFamily="$body" fontSize="$3" fontWeight="600" color="$accent">
-                  {hour.seaState}
-                </Text>
-              )}
-            </XStack>
+            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$color">
+              {formatHour(hour.time, timezone)}
+            </Text>
             <Body muted>{hour.facts}</Body>
           </YStack>
         ))

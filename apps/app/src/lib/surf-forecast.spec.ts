@@ -187,7 +187,6 @@ describeFeature(feature, ({ Scenario }) => {
         expect(detail.hours[0]).toEqual({
           time: expected[0],
           facts: '0.6 m · 5 s · wind 12 km/h offshore · gusts 20 km/h',
-          seaState: 'Clean',
         });
       });
     }

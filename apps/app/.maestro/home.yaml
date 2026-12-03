@@ -17,6 +17,10 @@ appId: ie.tonnta.app
     id: 'surf-rating'
 - assertNotVisible: 'Next good window'
 - assertNotVisible:
+    id: 'surf-board'
+- assertNotVisible:
+    id: 'surf-sea-state'
+- assertNotVisible:
     id: 'mode-swim'
 - assertNotVisible: 'Pro'
 - scrollUntilVisible:

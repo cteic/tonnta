@@ -1,4 +1,4 @@
-import { isDaylight, isDaylightHour, isForecastFresh, seaStateFor, sunTimes } from '@tonnta/data';
+import { isDaylight, isDaylightHour, isForecastFresh, sunTimes } from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import { CHART_HOURS } from './conditions';
@@ -61,8 +61,6 @@ export interface SurfDayHour {
   time: string;
   /** "0.6 m · 5 s · wind 12 km/h offshore · gusts 20 km/h" */
   facts: string;
-  /** Sea-state word such as "Clean", when a number rule fits. */
-  seaState?: string;
 }
 
 export interface SurfDayDetail {
@@ -100,10 +98,7 @@ export function surfDayDetail(
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
     .map((hour): SurfDayHour => {
       const facts = `${hour.waveHeightM.toFixed(1)} m · ${Math.round(hour.wavePeriodS)} s · wind ${Math.round(hour.windSpeedKmh)} km/h ${WIND_STATE_LABEL[hour.windState]} · gusts ${Math.round(hour.windGustKmh)} km/h`;
-      const seaState = seaStateFor(hour)?.word;
-      return seaState === undefined
-        ? { time: hour.time, facts }
-        : { time: hour.time, facts, seaState };
+      return { time: hour.time, facts };
     });
   return {
     date,
