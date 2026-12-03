@@ -1,6 +1,13 @@
 'use client';
 
-import { applySwimWaterQuality, firstLightLabel, formatHour } from '@tonnta/data';
+import {
+  applySwimWaterQuality,
+  firstLightHeading,
+  firstLightLabel,
+  nightWords,
+  surfFactsLine,
+  surfHourFacts,
+} from '@tonnta/data';
 import type {
   HourlyConditions,
   Spot,
@@ -9,8 +16,6 @@ import type {
   WaterQualityStatus,
 } from '@tonnta/types';
 import { useAppTheme } from '@tonnta/web-shell';
-
-import { surfFactsLine, surfHourFacts } from './surf-facts';
 
 const SWIM_LABEL: Record<string, string> = {
   great: 'CALM CONDITIONS',
@@ -60,6 +65,7 @@ export function DarkHeroCopy({
 }: DarkHeroProps) {
   const { theme } = useAppTheme();
   const { tokens } = theme;
+  const words = nightWords(spot.name, mode === 'surf' ? 'surf' : 'swim', sunrise, spot.timezone);
   const preview = firstLightPreview(
     mode,
     surfHour,
@@ -79,7 +85,7 @@ export function DarkHeroCopy({
           color: tokens.textSoft,
         }}
       >
-        Dorcha · Dark
+        {words.eyebrow}
       </p>
       <h1
         style={{
@@ -93,13 +99,10 @@ export function DarkHeroCopy({
         }}
       >
         <span className="tonnta-visually-hidden">{spot.name}: </span>
-        {mode === 'surf' ? 'Dark now' : 'Out of the water'}
+        {words.heading}
       </h1>
       <p style={{ margin: 0, maxWidth: 440, fontSize: 16, lineHeight: 1.5, color: '#9FB0B3' }}>
-        {mode === 'surf'
-          ? `It is dark at ${spot.name}.`
-          : `It is dark at ${spot.name}, so there is no verdict until it is light.`}
-        {sunrise !== undefined ? ` Sunrise is at ${formatHour(sunrise, spot.timezone)}.` : ''}
+        {words.body}
       </p>
       {preview !== undefined && firstLightTime !== undefined ? (
         <p
@@ -116,7 +119,7 @@ export function DarkHeroCopy({
           }}
         >
           <strong style={{ color: '#E8ECEB' }}>
-            First light, {firstLightLabel(firstLightTime, sunrise, spot.timezone)}:
+            {firstLightHeading(firstLightLabel(firstLightTime, sunrise, spot.timezone))}
           </strong>{' '}
           {preview}
           {mode === 'snamh'

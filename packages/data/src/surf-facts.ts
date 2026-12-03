@@ -1,9 +1,46 @@
-import type { Board, DayFacts, HourlyConditions } from '@tonnta/types';
+import type { Board, DayFacts, HourlyConditions, WindState } from '@tonnta/types';
 
-import { BOARD_LABEL, WIND_STATE_LABEL, compassPoint } from './format';
+export const WIND_STATE_LABEL: Record<WindState, string> = {
+  offshore: 'offshore',
+  'cross-off': 'cross-off',
+  cross: 'cross-shore',
+  'cross-on': 'cross-on',
+  onshore: 'onshore',
+  glassy: 'glassy',
+};
+
+export const BOARD_LABEL: Record<Board, string> = {
+  sup: 'SUP',
+  foamie: 'Foamie',
+  longboard: 'Longboard',
+};
+
+const COMPASS_POINTS = [
+  'N',
+  'NNE',
+  'NE',
+  'ENE',
+  'E',
+  'ESE',
+  'SE',
+  'SSE',
+  'S',
+  'SSW',
+  'SW',
+  'WSW',
+  'W',
+  'WNW',
+  'NW',
+  'NNW',
+];
+
+export function compassPoint(degrees: number): string {
+  const index = Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16;
+  return COMPASS_POINTS[index] ?? 'N';
+}
 
 /**
- * The surf site shows facts and lets the surfer decide. These formatters turn
+ * The surf site and app show facts and lets the surfer decide. These formatters turn
  * the forecast hour into plain values. Nothing here says whether to go: no
  * verdict, no reason sentence, no positive state. A missing value reads
  * "Unknown", never a default.
@@ -56,6 +93,34 @@ export function surfFactsLine(facts: SurfHourFacts): string {
     `gusts ${facts.windGust}`,
     `sea ${facts.seaTemp}`,
   ].join(' · ');
+}
+
+/** Chip-sized wind-state words; the full ones wrap a row of chips. */
+export const WIND_STATE_SHORT: Record<WindState, string> = {
+  offshore: 'off',
+  'cross-off': 'x-off',
+  cross: 'cross',
+  'cross-on': 'x-on',
+  onshore: 'on',
+  glassy: 'glassy',
+};
+
+export interface SurfChip {
+  /** "1.4m" or "27" */
+  value: string;
+  /** "@ 6s" or "km/h x-off" */
+  label: string;
+}
+
+/** The forecast hour as the hero's two glass chips: waves and wind. */
+export function surfChips(hour: HourlyConditions): SurfChip[] {
+  return [
+    { value: `${hour.waveHeightM.toFixed(1)}m`, label: `@ ${Math.round(hour.wavePeriodS)}s` },
+    {
+      value: `${Math.round(hour.windSpeedKmh)}`,
+      label: `km/h ${WIND_STATE_SHORT[hour.windState]}`,
+    },
+  ];
 }
 
 /** The board tag text, or undefined when the engine gives no board. */

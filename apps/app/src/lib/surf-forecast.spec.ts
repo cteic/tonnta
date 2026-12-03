@@ -7,19 +7,13 @@ import {
   getSpot,
   isDaylightHour,
   sunTimes,
+  surfHourFacts,
 } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 
 import { buildChartGeometry } from '../chart/chart-geometry';
 import { formatHour } from './format';
-import {
-  surfChartHourLabel,
-  surfConditionsLine,
-  surfDayDetail,
-  surfForecastAt,
-  surfHeadlineFacts,
-  surfRating,
-} from './surf-forecast';
+import { surfChartHourLabel, surfDayDetail, surfForecastAt } from './surf-forecast';
 
 const feature = await loadFeature('./surf-forecast.feature');
 const DAYLIGHT = Date.parse('2026-12-21T12:30:00Z');
@@ -122,9 +116,12 @@ describeFeature(feature, ({ Scenario }) => {
         expect(forecast.dark).toBe(true);
         expect(Date.parse(forecast.sunrise ?? '')).toBeGreaterThan(DARK);
         expect(forecast.firstLight.time).toBe(FIRST_LIGHT);
-        expect(surfConditionsLine(forecast.firstLight)).toBe(
-          'Waves 0.6 m · Period 5 s · Wind 12 km/h offshore'
-        );
+        expect(surfHourFacts(forecast.firstLight)).toMatchObject({
+          waveHeight: '0.6m',
+          wavePeriod: '5s',
+          windSpeed: '12km/h',
+          windState: 'offshore',
+        });
       });
       And('the chart announces the darkness and forecast values', () => {
         if (forecast.status !== 'fresh' || forecast.hours[0] === undefined)
@@ -164,70 +161,6 @@ describeFeature(feature, ({ Scenario }) => {
         dark: true,
         sunrise: expect.any(String),
         firstLight: undefined,
-      });
-    });
-  });
-  Scenario("The headline lists the current hour's facts separately", ({ Given, Then }) => {
-    let facts: ReturnType<typeof surfHeadlineFacts>;
-    Given('a current hour of 0.6 m at 5 s with 12 km/h offshore wind', () => {
-      facts = surfHeadlineFacts(forecastHour('2026-12-21T12:00:00Z'));
-    });
-    Then('the headline facts are waves, period and wind against the beach', () => {
-      expect(facts).toEqual([
-        { label: 'Waves', value: '0.6 m' },
-        { label: 'Period', value: '5 s' },
-        { label: 'Wind', value: '12 km/h', detail: 'offshore' },
-      ]);
-    });
-  });
-  Scenario('The surf rating gives its reason', ({ Given, Then }) => {
-    let rating: ReturnType<typeof surfRating>;
-    Given('a current hour of 0.6 m at 5 s with 12 km/h offshore wind', () => {
-      rating = surfRating(forecastHour('2026-12-21T12:00:00Z'), donabate());
-    });
-    Then('the surf is rated good with its facts and no advice to go', () => {
-      expect(rating).toEqual({
-        verdict: 'go',
-        quality: 'Good surf',
-        headline: 'Good surf: 0.6 m at 5 s, 12 km/h offshore',
-        reason: 'Rideable height, and the wind is clean.',
-      });
-    });
-  });
-
-  Scenario('A short-period sea is not rated good', ({ Given, Then }) => {
-    let rating: ReturnType<typeof surfRating>;
-    Given('a current hour of 0.6 m at 3 s with 12 km/h offshore wind', () => {
-      rating = surfRating({ ...forecastHour('2026-12-21T12:00:00Z'), wavePeriodS: 3 }, donabate());
-    });
-    Then('the surf is rated marginal because breaking surf is unconfirmed', () => {
-      expect(rating.headline).toBe('Marginal surf: 0.6 m at 3 s, 12 km/h offshore');
-      expect(rating.reason).toContain('breaking surf is unconfirmed');
-    });
-  });
-
-  Scenario('A strong onshore wind is rated blown out', ({ Given, Then }) => {
-    let rating: ReturnType<typeof surfRating>;
-    Given('a current hour of 0.8 m at 6 s with 40 km/h onshore wind', () => {
-      const spot = donabate();
-      rating = surfRating(
-        {
-          ...forecastHour('2026-12-21T12:00:00Z'),
-          waveHeightM: 0.8,
-          wavePeriodS: 6,
-          windSpeedKmh: 40,
-          windDirectionDeg: spot.facing,
-          windState: 'onshore',
-        },
-        spot
-      );
-    });
-    Then('the surf is rated blown out without advice', () => {
-      expect(rating).toEqual({
-        verdict: 'blown',
-        quality: 'Blown out',
-        headline: 'Blown out: 0.8 m at 6 s, 40 km/h onshore',
-        reason: 'Onshore 40km/h has it blown out.',
       });
     });
   });
