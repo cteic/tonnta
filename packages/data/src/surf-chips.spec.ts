@@ -1,12 +1,30 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
-import type { HourlyConditions, WindState } from '@tonnta/types';
+import type { BuoyObservation, HourlyConditions, TideEvent, WindState } from '@tonnta/types';
 
 import type { SurfChip } from './surf-facts';
-import { surfChips } from './surf-facts';
+import { buoyChip, nextTideAfter, surfChips, tideChip } from './surf-facts';
+import { formatHour } from './time-format';
 
 const feature = await loadFeature('./surf-chips.feature');
+
+const TIMEZONE = 'Europe/Dublin';
+
+const TIDES: TideEvent[] = [
+  { time: '2026-11-30T06:10:00Z', kind: 'low', heightM: -1.4 },
+  { time: '2026-11-30T12:25:00Z', kind: 'high', heightM: 1.6 },
+];
+
+function buoyOf(waveHeightM: number | undefined): BuoyObservation {
+  return {
+    stationId: 'M5',
+    time: '2026-11-30T09:00:00Z',
+    ...(waveHeightM === undefined ? {} : { waveHeightM }),
+    windSpeedKmh: 20,
+    source: 'marine-institute',
+  };
+}
 
 function hourOf(
   waveHeightM: number,
@@ -60,6 +78,74 @@ describeFeature(feature, ({ Scenario }) => {
     });
     Then('the wind chip label is "km/h cross"', () => {
       expect(chips[1]?.label).toBe('km/h cross');
+    });
+  });
+
+  Scenario('The buoy chip shows the live wave reading and the station', ({ Given, When, Then }) => {
+    let buoy: BuoyObservation | undefined;
+    let chip: SurfChip | undefined;
+    Given('the M5 buoy reads 1.23 m waves', () => {
+      buoy = buoyOf(1.23);
+    });
+    When('I build the buoy chip', () => {
+      chip = buoyChip(buoy);
+    });
+    Then('the chip reads "1.23" "M5 live"', () => {
+      expect(chip).toEqual({ value: '1.23', label: 'M5 live' });
+    });
+  });
+
+  Scenario('No buoy chip when the buoy reports no waves', ({ Given, When, Then }) => {
+    let buoy: BuoyObservation | undefined;
+    let chip: SurfChip | undefined;
+    Given('the M5 buoy reports wind but no waves', () => {
+      buoy = buoyOf(undefined);
+    });
+    When('I build the buoy chip', () => {
+      chip = buoyChip(buoy);
+    });
+    Then('there is no chip', () => {
+      expect(chip).toBeUndefined();
+    });
+  });
+
+  Scenario(
+    "The tide chip shows the next turn in the spot's clock",
+    ({ Given, And, When, Then }) => {
+      let nowMs = 0;
+      let chip: SurfChip | undefined;
+      Given('tides of low at 06:10 UTC and high at 12:25 UTC', () => {
+        nowMs = 0;
+      });
+      And('it is 09:00 UTC', () => {
+        nowMs = Date.parse('2026-11-30T09:00:00Z');
+      });
+      When('I build the tide chip for the next tide', () => {
+        chip = tideChip(nextTideAfter(TIDES, nowMs), TIMEZONE);
+      });
+      Then('the chip label is "high tide"', () => {
+        expect(chip?.label).toBe('high tide');
+      });
+      And("the chip value is the spot's clock time of the high tide", () => {
+        expect(chip?.value).toBe(formatHour('2026-11-30T12:25:00Z', TIMEZONE));
+      });
+    }
+  );
+
+  Scenario('No tide chip once every listed tide has passed', ({ Given, And, When, Then }) => {
+    let nowMs = 0;
+    let chip: SurfChip | undefined;
+    Given('tides of low at 06:10 UTC and high at 12:25 UTC', () => {
+      nowMs = 0;
+    });
+    And('it is 13:00 UTC', () => {
+      nowMs = Date.parse('2026-11-30T13:00:00Z');
+    });
+    When('I build the tide chip for the next tide', () => {
+      chip = tideChip(nextTideAfter(TIDES, nowMs), TIMEZONE);
+    });
+    Then('there is no chip', () => {
+      expect(chip).toBeUndefined();
     });
   });
 });

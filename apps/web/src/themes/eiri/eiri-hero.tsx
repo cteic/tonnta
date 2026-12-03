@@ -3,11 +3,18 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
-import { discLiftPx, skyAboveHorizon, solarScene, surfChips } from '@tonnta/data';
+import {
+  buoyChip,
+  discLiftPx,
+  skyAboveHorizon,
+  solarScene,
+  surfChips,
+  tideChip,
+} from '@tonnta/data';
 import type { SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
 import { SeaBands, SeaStateLabel } from '@tonnta/web-conditions';
-import { boardTag, formatHour, surfHourFacts } from '@tonnta/web-conditions';
+import { boardTag, surfHourFacts } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
 
 /**
@@ -296,20 +303,11 @@ export function EiriHero({
               : surfChips(hour).map((chip) => (
                   <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
                 ))}
-            {buoy?.waveHeightM !== undefined ? (
-              <GlassChip
-                value={buoy.waveHeightM.toFixed(2)}
-                label={`${buoy.stationId} live`}
-                scene={scene}
-              />
-            ) : null}
-            {nextTide !== undefined ? (
-              <GlassChip
-                value={formatHour(nextTide.time, timezone)}
-                label={`${nextTide.kind} tide`}
-                scene={scene}
-              />
-            ) : null}
+            {[buoyChip(buoy), tideChip(nextTide, timezone)].map((chip) =>
+              chip === undefined ? null : (
+                <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+              )
+            )}
           </div>
         </div>
       )}
