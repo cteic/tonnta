@@ -39,6 +39,7 @@ interface SurfHeroProps {
   sunrise: string | undefined;
   firstLight: HourlyConditions | undefined;
   buoy: BuoyObservation | undefined;
+  now: number;
   nextTide: TideEvent | undefined;
   loadedAt: number;
 }
@@ -51,6 +52,7 @@ export function SurfHero({
   sunrise,
   firstLight,
   buoy,
+  now,
   nextTide,
   loadedAt,
 }: SurfHeroProps) {
@@ -74,7 +76,7 @@ export function SurfHero({
         {dark || current === undefined ? null : (
           <WaterFacts
             hour={current}
-            extraChips={[buoyChip(buoy), tideChip(nextTide, spot.timezone)]}
+            extraChips={[buoyChip(buoy, now), tideChip(nextTide, spot.timezone)]}
           />
         )}
         <Text
