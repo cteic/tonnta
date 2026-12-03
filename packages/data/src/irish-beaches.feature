@@ -32,9 +32,18 @@ Feature: Irish surf beaches
     Given every Irish beach in the registry
     Then none uses buoy M4
 
-  Scenario: Mullaghmore Head is not rated good on an ordinary swell
+  Scenario Outline: Mullaghmore Head shows facts only on a <height> m swell
     Given Mullaghmore Head with a clean 15 km/h offshore wind
-    When the swell is 1.5 m at 12 s
-    Then it is not rated good
-    When the swell is 3.5 m at 14 s
-    Then it is rated good
+    When the swell is <height> m at <period> s
+    Then it is not rated and has no board
+
+    Examples:
+      | height | period |
+      | 1.5    | 12     |
+      | 3.5    | 14     |
+      | 6.0    | 16     |
+
+  Scenario: A thunderstorm still shows at Mullaghmore Head
+    Given Mullaghmore Head with a clean 15 km/h offshore wind
+    When a thunderstorm is forecast
+    Then the thunderstorm shows

@@ -5,7 +5,8 @@ import type { HourlyConditions, Spot, VerdictResult, WindState } from '@tonnta/t
 
 import { BATHING_WATERS } from './bathing-waters';
 import { SPOTS, getSpot } from './spots';
-import { assessHour, classifyWind } from './verdict';
+import { FACTS_ONLY_REASON, assessHour, classifyWind } from './verdict';
+import { THUNDERSTORM_REASON } from './weather';
 
 const feature = await loadFeature('./irish-beaches.feature');
 
@@ -71,23 +72,34 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
     });
   });
 
-  Scenario('Mullaghmore Head is not rated good on an ordinary swell', ({ Given, When, Then }) => {
+  ScenarioOutline(
+    'Mullaghmore Head shows facts only on a <height> m swell',
+    ({ Given, When, Then }, variables) => {
+      let spot: Spot;
+      let result: VerdictResult;
+      Given('Mullaghmore Head with a clean 15 km/h offshore wind', () => {
+        spot = spotOrThrow('mullaghmore-head');
+      });
+      When('the swell is <height> m at <period> s', () => {
+        result = assessHour(hourAt(spot, Number(variables.height), Number(variables.period)), spot);
+      });
+      Then('it is not rated and has no board', () => {
+        expect(result).toEqual({ verdict: 'maybe', reason: FACTS_ONLY_REASON });
+      });
+    }
+  );
+
+  Scenario('A thunderstorm still shows at Mullaghmore Head', ({ Given, When, Then }) => {
     let spot: Spot;
     let result: VerdictResult;
     Given('Mullaghmore Head with a clean 15 km/h offshore wind', () => {
       spot = spotOrThrow('mullaghmore-head');
     });
-    When('the swell is 1.5 m at 12 s', () => {
-      result = assessHour(hourAt(spot, 1.5, 12), spot);
+    When('a thunderstorm is forecast', () => {
+      result = assessHour({ ...hourAt(spot, 3.5, 14), weatherCode: 95 }, spot);
     });
-    Then('it is not rated good', () => {
-      expect(result.verdict).not.toBe('go');
-    });
-    When('the swell is 3.5 m at 14 s', () => {
-      result = assessHour(hourAt(spot, 3.5, 14), spot);
-    });
-    Then('it is rated good', () => {
-      expect(result.verdict).toBe('go');
+    Then('the thunderstorm shows', () => {
+      expect(result).toEqual({ verdict: 'blown', reason: THUNDERSTORM_REASON });
     });
   });
 });

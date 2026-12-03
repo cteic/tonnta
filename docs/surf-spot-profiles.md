@@ -56,7 +56,7 @@ metadata are not yet emitted by the v2 worker or persisted in beach-check record
 Thirteen Republic of Ireland spots join the registry as `ireland-surf-beta`.
 Every value is provisional. None has been calibrated against beach
 observations. All but Mullaghmore Head use the default thresholds (flat below
-0.3 m, GO from 0.4 m, wind 25/30/35 km/h).
+0.3 m, GO from 0.4 m, wind 25/30/35 km/h). Mullaghmore Head shows facts only.
 
 How the values were found, on 27 November 2026:
 
@@ -156,9 +156,10 @@ logainm.ie/en/1416772; surf-forecast.com/breaks/Easky-Left (S wind, NW swell).
 
 ### mullaghmore-head
 
-Expert-only big-wave reef, usually towed in. Thresholds: flat below 2.5 m,
-good from 3 m, from surfnerd.com's 3 m to 9.1 m working range. No source gives
-a minimum period, so none is set. The EPA "Mullaghmore Beach" is the village
+Expert-only big-wave reef, usually towed in. surfnerd.com gives a 3 m to
+9.1 m working range, far outside the beach thresholds. So the spot sets
+`factsOnly`: the engine gives no rating and no board, only the facts. A
+thunderstorm still shows. The EPA "Mullaghmore Beach" is the village
 beach, not this reef, so it is not mapped. Sources:
 surfnerd.com/surf-forecast/mullaghmore-head; worldsurfleague.com/posts/442960.
 

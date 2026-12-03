@@ -193,7 +193,7 @@ export const SPOTS: readonly Spot[] = [
     tideGaugeId: 'Sligo',
   },
   {
-    // Big-wave reef for experts only, usually towed in. It needs about 3 m of swell to work, so the default 0.4 m threshold must not apply.
+    // Big-wave reef for experts only, usually towed in. Beach thresholds do not fit it, so it shows facts only.
     id: 'mullaghmore-head',
     name: 'Mullaghmore Head',
     region: 'County Sligo',
@@ -202,13 +202,7 @@ export const SPOTS: readonly Spot[] = [
     longitude: -8.47,
     timezone: 'Europe/Dublin',
     facing: 314,
-    thresholds: {
-      flatBelowM: 2.5,
-      goFromM: 3.0,
-      maxWindKmh: 25,
-      maxWindOffshoreKmh: 30,
-      blownOnshoreKmh: 35,
-    },
+    factsOnly: true,
     tideStationId: 'Killybegs',
     tideGaugeId: 'Killybegs Port',
   },
