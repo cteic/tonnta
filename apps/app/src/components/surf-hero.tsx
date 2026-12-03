@@ -1,12 +1,9 @@
 import {
-  assessHour,
-  boardTag,
   buoyChip,
   discTopPx,
   firstLightHeading,
   firstLightLabel,
   nightWords,
-  seaStateFor,
   surfChips,
   surfFactsLine,
   surfHourFacts,
@@ -21,9 +18,8 @@ import { formatHour } from '@/lib/format';
 import { EiriSea, EiriSky, SEA_BANDS_TALL, WATER_TEXT, WATER_TEXT_MUTED } from './eiri-sky';
 
 /**
- * The surf hero, in the same words as the website's Éirí hero: the wave
- * height, the sea-state word and its rule, the facts and a plain board tag.
- * No verdict and no advice. After dark it shows the shared night words.
+ * Regional forecast measurements by day, with the first-light facts after dark.
+ * Equipment choices and subjective ratings are not part of this presentation.
  */
 
 /** Least room under the words, for a sun or moon sitting on the horizon. */
@@ -109,8 +105,6 @@ interface DayWordsProps {
 
 function DayWords({ spot, hour, scene }: DayWordsProps) {
   const facts = surfHourFacts(hour);
-  const seaState = hour === undefined ? undefined : seaStateFor(hour);
-  const tag = boardTag(hour === undefined ? undefined : assessHour(hour, spot).board);
   return (
     <YStack alignItems="center" gap="$2" marginTop="$6">
       <Text
@@ -136,29 +130,6 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
       >
         {facts.waveHeight}
       </Text>
-      {seaState === undefined ? null : (
-        <YStack alignItems="center" testID="surf-sea-state">
-          <Text
-            fontFamily="$display"
-            fontSize={28}
-            lineHeight={32}
-            fontWeight="600"
-            color={scene.text}
-          >
-            {seaState.word}
-          </Text>
-          <Text
-            fontFamily="$mono"
-            fontSize={11}
-            lineHeight={16}
-            letterSpacing={0.7}
-            color={scene.textMuted}
-            textAlign="center"
-          >
-            {seaState.rule}
-          </Text>
-        </YStack>
-      )}
       <Text
         fontFamily="$mono"
         fontSize={13}
@@ -169,23 +140,6 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
       >
         {`period ${facts.wavePeriod} · gusts ${facts.windGust} · sea ${facts.seaTemp}`}
       </Text>
-      {tag === undefined ? null : (
-        <XStack alignItems="center" gap="$3" marginTop="$4" testID="surf-board">
-          <Text fontFamily="$body" fontSize="$2" color={scene.textMuted}>
-            Board
-          </Text>
-          <XStack
-            paddingHorizontal="$7"
-            paddingVertical="$3"
-            borderRadius={999}
-            backgroundColor="$accent"
-          >
-            <Text fontFamily="$display" fontSize={14} fontWeight="600" color="$background">
-              {tag}
-            </Text>
-          </XStack>
-        </XStack>
-      )}
     </YStack>
   );
 }
