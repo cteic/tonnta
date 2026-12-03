@@ -210,4 +210,66 @@ describeFeature(feature, ({ Scenario }) => {
       expect(result?.reason).toContain('Lightning');
     });
   });
+
+  Scenario('Wind chop running along the shore is not a GO', ({ Given, When, Then }) => {
+    let hour: HourlyConditions | undefined;
+    let result: VerdictResult | undefined;
+    Given(
+      'the 30 November hour: 1.4m at 5.6s from 175 degrees with 27km/h wind from 190 degrees',
+      () => {
+        hour = {
+          time: '2026-11-30T10:00:00Z',
+          waveHeightM: 1.4,
+          wavePeriodS: 5.6,
+          waveDirectionDeg: 175,
+          windSpeedKmh: 27,
+          windGustKmh: 47,
+          windDirectionDeg: 190,
+          windState: classifyWind(190, 27, spot),
+        };
+      }
+    );
+    When('I assess the hour for Donabate', () => {
+      if (hour === undefined) throw new Error('no hour');
+      result = assessHour(hour, spot);
+    });
+    Then(
+      'the verdict should be maybe and the reason should say the waves run along the shore',
+      () => {
+        expect(result?.verdict).toBe('maybe');
+        expect(result?.reason).toContain('runs along the shore');
+      }
+    );
+  });
+
+  Scenario("Waves square to the beach's side still count", ({ Given, When, Then }) => {
+    let hour: HourlyConditions | undefined;
+    let result: VerdictResult | undefined;
+    Given('0.6m waves at 5s from 160 degrees with 12km/h wind from the west-southwest', () => {
+      hour = { ...hourWith(0.6, 5, 12, 'west-southwest'), waveDirectionDeg: 160 };
+    });
+    When('I assess the hour for Donabate', () => {
+      if (hour === undefined) throw new Error('no hour');
+      result = assessHour(hour, spot);
+    });
+    Then('the verdict should be go', () => {
+      expect(result?.verdict).toBe('go');
+    });
+  });
+
+  Scenario('Strong gusts block a GO under a manageable mean wind', ({ Given, When, Then }) => {
+    let hour: HourlyConditions | undefined;
+    let result: VerdictResult | undefined;
+    Given('0.6m waves at 5s with 20km/h wind from the west-southwest gusting 55km/h', () => {
+      hour = { ...hourWith(0.6, 5, 20, 'west-southwest'), windGustKmh: 55 };
+    });
+    When('I assess the hour for Donabate', () => {
+      if (hour === undefined) throw new Error('no hour');
+      result = assessHour(hour, spot);
+    });
+    Then('the verdict should be maybe and the reason should name the gusts', () => {
+      expect(result?.verdict).toBe('maybe');
+      expect(result?.reason).toContain('gusting 55km/h');
+    });
+  });
 });
