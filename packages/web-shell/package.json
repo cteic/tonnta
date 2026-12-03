@@ -21,16 +21,16 @@
   },
   "peerDependencies": {
     "next": "16.4.6",
-    "react": "^19.0.0"
+    "react": "^19.3.1"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "4.7.0",
     "@tonnta/tsconfig-config": "workspace:*",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "next": "16.4.6",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.7.0",
     "vitest": "^3.2.6"
   }

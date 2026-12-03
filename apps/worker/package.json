@@ -25,6 +25,6 @@
     "@types/web-push": "^3.6.4",
     "typescript": "^5.7.0",
     "vitest": "^3.2.6",
-    "wrangler": "^4.86.0"
+    "wrangler": "^4.169.1"
   }
 }
