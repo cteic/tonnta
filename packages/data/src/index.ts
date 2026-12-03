@@ -36,7 +36,14 @@ export { firstLightHeading, nightWords } from './night-words';
 export type { NightWords } from './night-words';
 export { SEA_BAND_DRIFT, SEA_BAND_HEIGHT, seaBandPath, seaBands } from './sea-bands';
 export type { SeaBand } from './sea-bands';
-export { discLiftPx, skyAboveHorizon, solarScene, sunPosition } from './solar';
+export {
+  DISC_DIAMETER_PX,
+  discLiftPx,
+  discTopPx,
+  skyAboveHorizon,
+  solarScene,
+  sunPosition,
+} from './solar';
 export type { SkyPhase, SkyStop, SolarScene } from './solar';
 export type { SeaState, SeaStateWord } from './sea-state';
 export { findGoodWindows, nextGoodWindow, summarizeDayFacts, summarizeDays } from './summary';
