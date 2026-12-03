@@ -4,8 +4,10 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
 import {
+  DISC_DIAMETER_PX,
   buoyChip,
   discLiftPx,
+  discTopPx,
   skyAboveHorizon,
   solarScene,
   surfChips,
@@ -142,8 +144,8 @@ export function EiriHero({
             position: 'absolute',
             left: scene.phase === 'day' ? '76%' : '50%',
             bottom: discLiftPx(scene),
-            width: scene.disc === 'sun' ? 46 : 30,
-            height: scene.disc === 'sun' ? 46 : 30,
+            width: DISC_DIAMETER_PX[scene.disc],
+            height: DISC_DIAMETER_PX[scene.disc],
             transform: 'translateX(-50%)',
             borderRadius: '50%',
             background: scene.disc === 'sun' ? '#FFE3AD' : '#E9EDF2',
@@ -181,7 +183,8 @@ export function EiriHero({
             zIndex: 2,
             maxWidth: 720,
             margin: '0 auto',
-            padding: '30px 24px clamp(72px, 24vw, 118px)',
+            // keep the words clear of the disc, however high the sun climbs
+            padding: `30px 24px max(clamp(72px, 24vw, 118px), ${discTopPx(scene) + 24}px)`,
           }}
         >
           {night !== undefined ? (

@@ -2,6 +2,7 @@ import {
   assessHour,
   boardTag,
   buoyChip,
+  discTopPx,
   firstLightHeading,
   firstLightLabel,
   nightWords,
@@ -25,8 +26,11 @@ import { EiriSea, EiriSky, SEA_BANDS_TALL, WATER_TEXT, WATER_TEXT_MUTED } from '
  * No verdict and no advice. After dark it shows the shared night words.
  */
 
-/** Room under the words for a sun or moon sitting on the horizon. */
+/** Least room under the words, for a sun or moon sitting on the horizon. */
 const SKY_CLEARANCE = 118;
+
+/** Gap kept between the top of the disc and the words above it. */
+const DISC_GAP = 24;
 
 /** The website's warm eyebrow over the wave height. */
 const EYEBROW_WARM = '#FFE0AA';
@@ -63,7 +67,11 @@ export function SurfHero({
       backgroundColor={scene.water}
       testID={dark ? 'dark-hero' : 'surf-hero'}
     >
-      <YStack gap="$2" padding="$10" paddingBottom={SKY_CLEARANCE}>
+      <YStack
+        gap="$2"
+        padding="$10"
+        paddingBottom={Math.max(SKY_CLEARANCE, discTopPx(scene) + DISC_GAP)}
+      >
         <EiriSky scene={scene} />
         {dark ? (
           <NightWords spot={spot} sunrise={sunrise} firstLight={firstLight} scene={scene} />
