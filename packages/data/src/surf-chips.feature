@@ -10,10 +10,15 @@ Feature: Surf hero chips
     When I build the surf chips
     Then the wind chip label is "km/h cross"
 
-  Scenario: The buoy chip shows the live wave reading and the station
+  Scenario: The buoy chip shows a recent offshore reading
     Given the M5 buoy reads 1.23 m waves
     When I build the buoy chip
-    Then the chip reads "1.23" "M5 live"
+    Then the chip reads "1.23 m" "M5 buoy"
+
+  Scenario: No buoy chip for old, future or invalid observation times
+    Given the M5 buoy reads 1.23 m waves
+    When I compare the observation time to the current clock
+    Then the chip only appears for a valid observation up to three hours old
 
   Scenario: No buoy chip when the buoy reports no waves
     Given the M5 buoy reports wind but no waves

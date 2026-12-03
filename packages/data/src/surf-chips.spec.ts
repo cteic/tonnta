@@ -81,17 +81,38 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('The buoy chip shows the live wave reading and the station', ({ Given, When, Then }) => {
+  Scenario('The buoy chip shows a recent offshore reading', ({ Given, When, Then }) => {
     let buoy: BuoyObservation | undefined;
     let chip: SurfChip | undefined;
     Given('the M5 buoy reads 1.23 m waves', () => {
       buoy = buoyOf(1.23);
     });
     When('I build the buoy chip', () => {
-      chip = buoyChip(buoy);
+      chip = buoyChip(buoy, Date.parse('2026-11-30T10:00:00Z'));
     });
-    Then('the chip reads "1.23" "M5 live"', () => {
-      expect(chip).toEqual({ value: '1.23', label: 'M5 live' });
+    Then('the chip reads "1.23 m" "M5 buoy"', () => {
+      expect(chip).toEqual({ value: '1.23 m', label: 'M5 buoy' });
+    });
+  });
+
+  Scenario('No buoy chip for old, future or invalid observation times', ({ Given, When, Then }) => {
+    let buoy: BuoyObservation;
+    let atCutoff: SurfChip | undefined;
+    let excluded: (SurfChip | undefined)[];
+    Given('the M5 buoy reads 1.23 m waves', () => {
+      buoy = buoyOf(1.23);
+    });
+    When('I compare the observation time to the current clock', () => {
+      atCutoff = buoyChip(buoy, Date.parse('2026-11-30T12:00:00Z'));
+      excluded = [
+        buoyChip(buoy, Date.parse('2026-11-30T12:00:00.001Z')),
+        buoyChip(buoy, Date.parse('2026-11-30T08:59:59.999Z')),
+        buoyChip({ ...buoy, time: 'invalid' }, Date.parse('2026-11-30T10:00:00Z')),
+      ];
+    });
+    Then('the chip only appears for a valid observation up to three hours old', () => {
+      expect(atCutoff).toEqual({ value: '1.23 m', label: 'M5 buoy' });
+      expect(excluded).toEqual([undefined, undefined, undefined]);
     });
   });
 
@@ -102,7 +123,7 @@ describeFeature(feature, ({ Scenario }) => {
       buoy = buoyOf(undefined);
     });
     When('I build the buoy chip', () => {
-      chip = buoyChip(buoy);
+      chip = buoyChip(buoy, Date.parse('2026-11-30T10:00:00Z'));
     });
     Then('there is no chip', () => {
       expect(chip).toBeUndefined();

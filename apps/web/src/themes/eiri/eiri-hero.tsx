@@ -47,7 +47,7 @@ function skyGradient(scene: SolarScene): string {
   return `linear-gradient(180deg, ${css.join(', ')})`;
 }
 
-function useScene(latitude: number, longitude: number): SolarScene {
+function useScene(latitude: number, longitude: number) {
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -59,7 +59,7 @@ function useScene(latitude: number, longitude: number): SolarScene {
     };
   }, []);
 
-  return solarScene(now, latitude, longitude);
+  return { scene: solarScene(now, latitude, longitude), now: now.getTime() };
 }
 
 function GlassChip({ value, label, scene }: { value: string; label: string; scene: SolarScene }) {
@@ -115,7 +115,7 @@ export function EiriHero({
   night,
 }: EiriHeroProps) {
   const { theme } = useAppTheme();
-  const scene = useScene(latitude, longitude);
+  const { scene, now } = useScene(latitude, longitude);
   const facts = surfHourFacts(hour);
   const tag = boardTag(board);
   // One sea colour whatever the forecast: the bands show the sea, not a judgement.
@@ -303,7 +303,7 @@ export function EiriHero({
               : surfChips(hour).map((chip) => (
                   <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
                 ))}
-            {[buoyChip(buoy), tideChip(nextTide, timezone)].map((chip) =>
+            {[buoyChip(buoy, now), tideChip(nextTide, timezone)].map((chip) =>
               chip === undefined ? null : (
                 <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
               )

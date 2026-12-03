@@ -43,6 +43,7 @@ export function NativeSurfForecast({ outlook, refreshFailed }: NativeSurfForecas
         sunrise={sunrise}
         firstLight={firstLight}
         buoy={buoy}
+        now={clock}
         nextTide={nextTideAfter(outlook.tides, clock)}
         loadedAt={outlook.loadedAt}
       />
