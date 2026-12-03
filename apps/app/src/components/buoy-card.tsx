@@ -1,20 +1,12 @@
 import { getSpot } from '@tonnta/data';
-import type { BuoyObservation } from '@tonnta/types';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import { buoyFacts } from '@/lib/buoy-facts';
 import { formatHour } from '@/lib/format';
-import type { BuoyState } from '@/lib/use-buoy';
-import { useBuoy } from '@/lib/use-buoy';
+import { latestObservation, useBuoy } from '@/lib/use-buoy';
 import { useNow } from '@/live/use-now';
 
 import { Body, Eyebrow } from './screen';
-
-function latestObservation(state: BuoyState): BuoyObservation | undefined {
-  if (state.status === 'ready') return state.observation;
-  if (state.status === 'error') return state.previous;
-  return undefined;
-}
 
 interface BuoyCardProps {
   spotId: string;

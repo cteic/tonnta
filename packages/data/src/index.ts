@@ -25,6 +25,9 @@ export {
   compassPoint,
   dayFactsText,
   surfChips,
+  buoyChip,
+  tideChip,
+  nextTideAfter,
   surfFactsLine,
   surfHourFacts,
 } from './surf-facts';

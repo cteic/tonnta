@@ -1,6 +1,7 @@
 import {
   assessHour,
   boardTag,
+  buoyChip,
   firstLightHeading,
   firstLightLabel,
   nightWords,
@@ -8,9 +9,10 @@ import {
   surfChips,
   surfFactsLine,
   surfHourFacts,
+  tideChip,
 } from '@tonnta/data';
-import type { SolarScene } from '@tonnta/data';
-import type { HourlyConditions, Spot } from '@tonnta/types';
+import type { SolarScene, SurfChip } from '@tonnta/data';
+import type { BuoyObservation, HourlyConditions, Spot, TideEvent } from '@tonnta/types';
 import { Text, XStack, YStack, colors } from '@tonnta/ui';
 
 import { formatHour } from '@/lib/format';
@@ -36,6 +38,8 @@ interface SurfHeroProps {
   dark: boolean;
   sunrise: string | undefined;
   firstLight: HourlyConditions | undefined;
+  buoy: BuoyObservation | undefined;
+  nextTide: TideEvent | undefined;
   loadedAt: number;
 }
 
@@ -46,6 +50,8 @@ export function SurfHero({
   dark,
   sunrise,
   firstLight,
+  buoy,
+  nextTide,
   loadedAt,
 }: SurfHeroProps) {
   return (
@@ -65,7 +71,12 @@ export function SurfHero({
       </YStack>
       <YStack gap="$4" padding="$10" paddingTop="$5" paddingBottom={SEA_BANDS_TALL}>
         <EiriSea hour={current} colour={colors.seaMarginal} />
-        {dark || current === undefined ? null : <WaterFacts hour={current} />}
+        {dark || current === undefined ? null : (
+          <WaterFacts
+            hour={current}
+            extraChips={[buoyChip(buoy), tideChip(nextTide, spot.timezone)]}
+          />
+        )}
         <Text
           fontFamily="$body"
           fontSize="$2"
@@ -229,10 +240,13 @@ function NightWords({ spot, sunrise, firstLight, scene }: NightWordsProps) {
 
 interface WaterFactsProps {
   hour: HourlyConditions;
+  /** The buoy and next-tide chips, each missing when there is no reading. */
+  extraChips: (SurfChip | undefined)[];
 }
 
-function WaterFacts({ hour }: WaterFactsProps) {
+function WaterFacts({ hour, extraChips }: WaterFactsProps) {
   const facts = surfHourFacts(hour);
+  const chips = [...surfChips(hour), ...extraChips].filter((chip) => chip !== undefined);
   return (
     <YStack gap="$4">
       <Text
@@ -244,11 +258,12 @@ function WaterFacts({ hour }: WaterFactsProps) {
       >
         {`wind ${facts.windSpeed} ${facts.windDirection} · ${facts.windState}`}
       </Text>
-      <XStack gap="$3">
-        {surfChips(hour).map((chip) => (
+      <XStack gap="$3" flexWrap="wrap" testID="surf-chips">
+        {chips.map((chip) => (
           <YStack
             key={chip.label}
-            flex={1}
+            flexGrow={1}
+            flexBasis="40%"
             alignItems="center"
             paddingVertical="$4"
             borderRadius={14}

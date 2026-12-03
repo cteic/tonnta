@@ -2,13 +2,14 @@ import { useState } from 'react';
 
 import { Pressable } from 'react-native';
 
-import { MAX_FORECAST_AGE_MS, solarScene } from '@tonnta/data';
+import { MAX_FORECAST_AGE_MS, nextTideAfter, solarScene } from '@tonnta/data';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import type { SpotOutlook } from '@/lib/conditions';
 import { formatDayName, formatHour } from '@/lib/format';
 import { surfDayDetail, surfForecastAt } from '@/lib/surf-forecast';
 import type { SurfDayDetail } from '@/lib/surf-forecast';
+import { latestObservation, useBuoy } from '@/lib/use-buoy';
 import { useDaylightClock } from '@/lib/use-daylight-clock';
 
 import { ConditionsChart } from './conditions-chart';
@@ -24,6 +25,7 @@ export function NativeSurfForecast({ outlook, refreshFailed }: NativeSurfForecas
   const { spot } = outlook;
   const [selectedDate, setSelectedDate] = useState<string | undefined>();
   const clock = useDaylightClock(spot, outlook.loadedAt + MAX_FORECAST_AGE_MS);
+  const buoy = latestObservation(useBuoy(spot.buoyStationId));
   const forecast = surfForecastAt(outlook.forecastHours, spot, outlook.loadedAt, clock);
   if (refreshFailed || forecast.status === 'stale') {
     return <Body>The surf forecast is out of date. Waiting for updated data.</Body>;
@@ -40,6 +42,8 @@ export function NativeSurfForecast({ outlook, refreshFailed }: NativeSurfForecas
         dark={dark}
         sunrise={sunrise}
         firstLight={firstLight}
+        buoy={buoy}
+        nextTide={nextTideAfter(outlook.tides, clock)}
         loadedAt={outlook.loadedAt}
       />
       <ConditionsChart mode="surf" spotId={spot.id} hours={hours} timezone={spot.timezone} />
