@@ -1,10 +1,18 @@
 'use client';
 
+import {
+  SEA_BAND_DRIFT,
+  SEA_BAND_HEIGHT,
+  boardTag,
+  seaBandPath,
+  seaBands,
+  surfFactsLine,
+  surfHourFacts,
+} from '@tonnta/data';
 import type { Board, HourlyConditions } from '@tonnta/types';
 import { useAppTheme } from '@tonnta/web-shell';
 
 import { SeaStateLabel } from './sea-state-label';
-import { boardTag, surfFactsLine, surfHourFacts } from './surf-facts';
 
 /**
  * The living sea — Tonnta's signature. Three drifting sine bands whose
@@ -27,63 +35,6 @@ const VERDICT_SEA: Record<string, string> = {
   blown: '#4A5A61',
 };
 
-interface BandSpec {
-  amplitude: number;
-  wavelength: number;
-  durationS: number;
-  opacity: number;
-  offsetY: number;
-}
-
-function buildWavePath(
-  amplitude: number,
-  wavelength: number,
-  width: number,
-  baseY: number
-): string {
-  const half = wavelength / 2;
-  let d = `M0 ${baseY}`;
-  for (let x = 0; x < width; x += wavelength) {
-    d += ` q ${half / 2} ${-amplitude * 2} ${half} 0 q ${half / 2} ${amplitude * 2} ${half} 0`;
-  }
-  d += ` V 220 H 0 Z`;
-  return d;
-}
-
-function bandSpecs(hour: HourlyConditions | undefined): BandSpec[] {
-  const wave = hour?.waveHeightM ?? 0.2;
-  const windState = hour?.windState ?? 'glassy';
-  const messy = windState === 'onshore' || windState === 'cross-on';
-  const glassy = windState === 'glassy';
-
-  // 0.1m ripple → ~3px band; 1.2m swell → ~26px
-  const amplitude = Math.max(3, Math.min(26, wave * 22));
-  // Messy sea = short chop; clean = long ordered lines
-  const wavelength = messy ? 90 : 220;
-  // Fast drift when windy, near-still when glassy
-  let baseDuration = 24;
-  if (glassy) baseDuration = 46;
-  if (messy) baseDuration = 12;
-
-  return [
-    {
-      amplitude: amplitude * 0.55,
-      wavelength: wavelength * 1.35,
-      durationS: baseDuration * 1.6,
-      opacity: 0.28,
-      offsetY: 6,
-    },
-    { amplitude: amplitude * 0.8, wavelength, durationS: baseDuration, opacity: 0.45, offsetY: 26 },
-    {
-      amplitude,
-      wavelength: wavelength * 0.75,
-      durationS: baseDuration * 0.7,
-      opacity: 0.85,
-      offsetY: 48,
-    },
-  ];
-}
-
 export function SeaBands({
   hour,
   verdict,
@@ -96,8 +47,8 @@ export function SeaBands({
 }) {
   const resolved =
     colour ?? (verdict === undefined ? undefined : VERDICT_SEA[verdict]) ?? '#557D86';
-  const bands = bandSpecs(hour);
-  const width = 1440;
+  const bands = seaBands(hour);
+  const width = SEA_BAND_DRIFT;
 
   return (
     <div aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
@@ -111,23 +62,19 @@ export function SeaBands({
             left: 0,
             right: 0,
             bottom: 0,
-            height: 220,
+            height: SEA_BAND_HEIGHT,
             animation: `tonntaDrift ${band.durationS}s linear infinite`,
             width: width * 2,
           }}
         >
           <svg
             width={width * 2}
-            height={220}
-            viewBox={`0 0 ${width * 2} 220`}
+            height={SEA_BAND_HEIGHT}
+            viewBox={`0 0 ${width * 2} ${SEA_BAND_HEIGHT}`}
             preserveAspectRatio="none"
             style={{ display: 'block', height: '100%', width: '100%' }}
           >
-            <path
-              d={buildWavePath(band.amplitude, band.wavelength, width * 2, 80 + band.offsetY)}
-              fill={resolved}
-              opacity={band.opacity}
-            />
+            <path d={seaBandPath(band, width * 2)} fill={resolved} opacity={band.opacity} />
           </svg>
         </div>
       ))}

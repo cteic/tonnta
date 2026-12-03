@@ -23,10 +23,12 @@ export function Screen({ children }: ScreenProps) {
 
 interface EyebrowProps {
   children: string;
+  /** Overrides the theme colour, for text drawn on art such as the sky. */
+  color?: string | undefined;
 }
 
 /** Small uppercase label above a heading — the Irish layer lives here. */
-export function Eyebrow({ children }: EyebrowProps) {
+export function Eyebrow({ children, color }: EyebrowProps) {
   return (
     <Text
       fontFamily="$body"
@@ -34,7 +36,7 @@ export function Eyebrow({ children }: EyebrowProps) {
       fontWeight="600"
       letterSpacing={1.2}
       textTransform="uppercase"
-      color="$colorMuted"
+      color={color ?? '$colorMuted'}
     >
       {children}
     </Text>
@@ -64,11 +66,18 @@ export function Heading({ children }: HeadingProps) {
 interface BodyProps {
   children: string;
   muted?: boolean;
+  /** Overrides the theme colour, for text drawn on art such as the sky. */
+  color?: string | undefined;
 }
 
-export function Body({ children, muted = false }: BodyProps) {
+export function Body({ children, muted = false, color }: BodyProps) {
   return (
-    <Text fontFamily="$body" fontSize="$5" lineHeight="$5" color={muted ? '$colorMuted' : '$color'}>
+    <Text
+      fontFamily="$body"
+      fontSize="$5"
+      lineHeight="$5"
+      color={color ?? (muted ? '$colorMuted' : '$color')}
+    >
       {children}
     </Text>
   );

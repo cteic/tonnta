@@ -1,17 +1,20 @@
-# Home screen smoke: the app launches and the surf forecast heading renders once
-# the forecast has loaded. Run with `maestro test .maestro` from apps/app
-# against a booted iOS simulator that has the app installed.
+# Home screen smoke: the app launches and the surf hero heading renders once
+# the forecast has loaded: the wave height by day, the night words after dark.
+# Run with `maestro test .maestro` from apps/app against a booted iOS simulator
+# that has the app installed.
 appId: ie.tonnta.app
 ---
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: 'surf-forecast-heading'
+      id: 'surf-wave-height|dark-heading'
     timeout: 20000
 - assertVisible:
-    id: 'surf-forecast-heading'
+    id: 'surf-wave-height|dark-heading'
 - assertNotVisible:
     id: 'verdict-heading'
+- assertNotVisible:
+    id: 'surf-rating'
 - assertNotVisible: 'Next good window'
 - assertNotVisible:
     id: 'mode-swim'
