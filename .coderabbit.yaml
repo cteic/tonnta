@@ -17,14 +17,17 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
+    # One review per PR, when it opens or leaves draft. A follow-up push does
+    # not trigger another: comment `@coderabbitai review` to ask for one. This
+    # keeps the review quota for new PRs.
+    auto_incremental_review: false
+    # BEGIN repo-specific auto_review (keys under auto_review; a repo without this region gets the lines below)
     # Every base branch, so stacked PRs (one feature branch on another) get
     # reviewed too, not only PRs into dev and main. `hotfix/*` PRs go
     # straight to main and production, the last place to skip a review.
     base_branches: ['.*']
-    # One review when a PR opens, then on request with `@coderabbitai review`.
-    # Re-reviewing every push burns the free plan's hourly limit on a stack.
-    auto_incremental_review: false
     ignore_title_keywords: ['[wip]', 'do not review']
+    # END repo-specific auto_review
   path_filters:
     - '!**/pnpm-lock.yaml'
     - '!**/package-lock.json'
@@ -32,9 +35,11 @@ reviews:
     - '!**/.next/**'
     - '!**/.turbo/**'
     - '!**/*.snap'
+    # BEGIN repo-specific path_filters (extra path_filters entries)
     - '!apps/app/ios/**'
     - '!apps/app/android/**'
     - '!apps/web/next-env.d.ts'
+    # END repo-specific path_filters
   path_instructions:
     - path: '**/*.{ts,tsx}'
       instructions: >-
@@ -48,6 +53,20 @@ reviews:
         non-kebab-case filenames.
         Do not comment on pre-existing comments unless the diff changes them,
         and do not suggest adding comments.
+    - path: '**/*.{tsx,jsx}'
+      instructions: >-
+        Apply the cteic React component architecture
+        (https://github.com/cteic/foundry/blob/dev/agents/react-components.md).
+        Flag: a component that fetches data or runs effects and also renders
+        more than a composition of child components (split it into a
+        container and presentational components); `useEffect`, data-library
+        hooks, router hooks, storage or analytics inside a presentational or
+        layout component; a layout component that takes domain data; logic
+        inline in JSX or a component body (ternary chains, thresholds, unit
+        maths, string building) instead of a unit-tested pure function in
+        `lib/` or a data package; inline `style={{ ... }}` object literals
+        beyond one computed value; a JSX return longer than about 40 lines
+        that should be named child components.
     - path: '**/*.{ts,tsx,js,jsx,mjs,cjs,astro}'
       instructions: >-
         Treat any secret reaching the client bundle as a blocking defect.
@@ -57,6 +76,17 @@ reviews:
         in a server route or proxy; the client calls same-origin.
         Flag API-sourced or user-supplied values accepted with a cast instead
         of a type guard, and any input validated only on the client.
+    - path: '**/*.{test,spec}.{ts,tsx}'
+      instructions: >-
+        Tests must assert observable behaviour, not implementation details.
+        Flag assertions on internal state, mock call counts standing in for
+        behaviour, and tests that would pass without the change under review.
+    - path: '**/*.{yml,yaml}'
+      instructions: >-
+        For CI workflows, flag actions pinned to a mutable tag rather than a
+        commit SHA, secrets echoed into logs or step outputs, and
+        `pull_request_target` used with a checkout of untrusted head code.
+    # BEGIN repo-specific path_instructions (extra path_instructions items)
     - path: 'packages/**'
       instructions: >-
         Packages never import from `apps/`. Domain logic (verdicts, tide and
@@ -90,11 +120,6 @@ reviews:
         key and TTL, and responses missing an explicit `Cache-Control`.
         Upstream JSON must pass a type guard before use. A failed cache read
         or write must degrade to an upstream fetch, never fail the request.
-    - path: '**/*.{test,spec}.{ts,tsx}'
-      instructions: >-
-        Tests must assert observable behaviour, not implementation details.
-        Flag assertions on internal state, mock call counts standing in for
-        behaviour, and tests that would pass without the change under review.
     - path: '**/*.feature'
       instructions: >-
         Gherkin scenarios describe behaviour in the user's or caller's terms.
@@ -104,11 +129,8 @@ reviews:
         An ADR records one decision: context, the decision, the options
         rejected and why, and the consequences. Flag an ADR that edits an
         accepted decision in place instead of superseding it with a new one.
-    - path: '**/*.{yml,yaml}'
-      instructions: >-
-        For CI workflows, flag actions pinned to a mutable tag rather than a
-        commit SHA, secrets echoed into logs or step outputs, and
-        `pull_request_target` used with a checkout of untrusted head code.
+    # END repo-specific path_instructions
+  # BEGIN repo-specific reviews (extra keys under reviews, such as pre_merge_checks)
   pre_merge_checks:
     # Comments here are for what the code cannot say, not one per function,
     # so a coverage threshold would only push boilerplate docstrings.
@@ -126,6 +148,7 @@ reviews:
     # Work is tracked in Linear, which this check cannot see.
     issue_assessment:
       mode: 'off'
+  # END repo-specific reviews
   tools:
     gitleaks:
       enabled: true
@@ -134,6 +157,9 @@ chat:
   auto_reply: true
 
 knowledge_base:
+  learnings:
+    scope: local
+  # BEGIN repo-specific knowledge_base (extra keys under knowledge_base, such as code_guidelines)
   code_guidelines:
     enabled: true
     filePatterns:
@@ -142,5 +168,4 @@ knowledge_base:
         applyTo: 'apps/**, packages/**'
       - files: 'docs/adr/*.md'
         applyTo: 'apps/**, packages/**, docs/adr/**'
-  learnings:
-    scope: local
+  # END repo-specific knowledge_base
