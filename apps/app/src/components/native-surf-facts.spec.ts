@@ -5,10 +5,18 @@ const hero = readFileSync(new URL('./surf-hero.tsx', import.meta.url), 'utf8');
 const outlook = readFileSync(new URL('./native-surf-forecast.tsx', import.meta.url), 'utf8');
 
 describe('Native surf facts presentation', () => {
-  it('keeps the day and first-light measurements without rendering a board or classifying the sea', () => {
+  it('keeps the day and first-light measurements without classifying the sea', () => {
     expect(hero).toContain('testID="surf-wave-height"');
     expect(hero).toContain('surfFactsLine(surfHourFacts(firstLight))');
-    expect(hero).not.toMatch(/\b(?:assessHour|boardTag|seaStateFor)\b|surf-board|surf-sea-state/);
+    expect(hero).not.toMatch(/\bseaStateFor\b|surf-sea-state/);
+  });
+
+  it('keeps the board as a plain tag, shown only when the engine picks one', () => {
+    expect(hero).toContain('testID="surf-board"');
+    expect(hero).toContain(
+      'boardTag(hour === undefined ? undefined : assessHour(hour, spot).board)'
+    );
+    expect(hero).toContain('tag === undefined ? null');
   });
 
   it('gives the same time and measured forecast facts to screen readers as the day drawer displays', () => {

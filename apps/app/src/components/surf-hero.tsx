@@ -1,4 +1,6 @@
 import {
+  assessHour,
+  boardTag,
   buoyChip,
   discTopPx,
   firstLightHeading,
@@ -18,8 +20,8 @@ import { formatHour } from '@/lib/format';
 import { EiriSea, EiriSky, SEA_BANDS_TALL, WATER_TEXT, WATER_TEXT_MUTED } from './eiri-sky';
 
 /**
- * Regional forecast measurements by day, with the first-light facts after dark.
- * Equipment choices and subjective ratings are not part of this presentation.
+ * Regional forecast measurements by day and a plain board tag, with the
+ * first-light facts after dark. No verdict, sea-state rating or advice.
  */
 
 /** Least room under the words, for a sun or moon sitting on the horizon. */
@@ -105,6 +107,7 @@ interface DayWordsProps {
 
 function DayWords({ spot, hour, scene }: DayWordsProps) {
   const facts = surfHourFacts(hour);
+  const tag = boardTag(hour === undefined ? undefined : assessHour(hour, spot).board);
   return (
     <YStack alignItems="center" gap="$2" marginTop="$6">
       <Text
@@ -140,6 +143,23 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
       >
         {`period ${facts.wavePeriod} · gusts ${facts.windGust} · sea ${facts.seaTemp}`}
       </Text>
+      {tag === undefined ? null : (
+        <XStack alignItems="center" gap="$3" marginTop="$4" testID="surf-board">
+          <Text fontFamily="$body" fontSize="$2" color={scene.textMuted}>
+            Board
+          </Text>
+          <XStack
+            paddingHorizontal="$7"
+            paddingVertical="$3"
+            borderRadius={999}
+            backgroundColor="$accent"
+          >
+            <Text fontFamily="$display" fontSize={14} fontWeight="600" color="$background">
+              {tag}
+            </Text>
+          </XStack>
+        </XStack>
+      )}
     </YStack>
   );
 }
