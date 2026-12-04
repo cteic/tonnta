@@ -11,11 +11,14 @@ import { HomeView } from '@/components/home-view';
  * landmark inside another and put the footer inside the main content.
  */
 export async function SpotScreen({ spotId }: { spotId: string }) {
-  const conditions = await loadSpotConditions(spotId);
+  const conditions = await loadSpotConditions(spotId, {
+    includeSwells: true,
+    includeTidePrediction: true,
+  });
 
   return (
     <>
-      <HomeView conditions={conditions} />
+      <HomeView key={spotId} conditions={conditions} />
       <AppFooter spotId={spotId} />
     </>
   );

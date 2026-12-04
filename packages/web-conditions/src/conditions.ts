@@ -7,6 +7,7 @@ import {
   fetchBuoyObservation,
   fetchHourlyConditions,
   fetchTideEvents,
+  fetchTidePredictionSamples,
   fetchWaterQualityAlert,
   findSwimWindows,
   getSpot,
@@ -27,6 +28,7 @@ import type {
   Spot,
   SwimVerdictResult,
   TideEvent,
+  TideGaugeReading,
   VerdictResult,
   WaterQualityAlert,
   WaterQualityCheck,
@@ -79,6 +81,8 @@ export interface SpotConditions {
   dayFacts: DayFacts[];
   hours: HourlyConditions[];
   tides: TideEvent[];
+  /** Modelled station samples (OD Malin), not observed gauge readings. */
+  tidePredictions?: TideGaugeReading[];
   buoy?: BuoyObservation;
   /** Snámh mode: swim verdict for the same current hour. */
   swimNow: SwimVerdictResult;
@@ -93,7 +97,14 @@ export interface SpotConditions {
 }
 
 export async function loadSpotConditions(
-  spotId: string = DEFAULT_SPOT_ID
+  spotId: string = DEFAULT_SPOT_ID,
+  {
+    includeSwells = false,
+    includeTidePrediction = false,
+  }: {
+    includeSwells?: boolean;
+    includeTidePrediction?: boolean;
+  } = {}
 ): Promise<SpotConditions> {
   const spot = getSpot(spotId);
   if (spot === undefined) {
@@ -102,16 +113,20 @@ export async function loadSpotConditions(
 
   const warnings: string[] = [];
 
-  const [hoursResult, tidesResult, buoyResult, waterQualityResult] = await Promise.allSettled([
-    fetchHourlyConditions(spot, cachedFetch(FORECAST_REVALIDATE_S)),
-    spot.tideStationId !== undefined
-      ? fetchTideEvents(spot.tideStationId, 3, cachedFetch(FORECAST_REVALIDATE_S))
-      : Promise.resolve([]),
-    spot.buoyStationId !== undefined
-      ? fetchBuoyObservation(spot.buoyStationId, cachedFetch(LIVE_REVALIDATE_S))
-      : Promise.resolve(undefined),
-    loadWaterQuality(spot),
-  ]);
+  const [hoursResult, tidesResult, buoyResult, waterQualityResult, tidePredictionResult] =
+    await Promise.allSettled([
+      fetchHourlyConditions(spot, cachedFetch(FORECAST_REVALIDATE_S), { includeSwells }),
+      spot.tideStationId !== undefined
+        ? fetchTideEvents(spot.tideStationId, 3, cachedFetch(FORECAST_REVALIDATE_S))
+        : Promise.resolve([]),
+      spot.buoyStationId !== undefined
+        ? fetchBuoyObservation(spot.buoyStationId, cachedFetch(LIVE_REVALIDATE_S))
+        : Promise.resolve(undefined),
+      loadWaterQuality(spot),
+      includeTidePrediction && spot.tideStationId !== undefined
+        ? fetchTidePredictionSamples(spot.tideStationId, 3, cachedFetch(FORECAST_REVALIDATE_S))
+        : Promise.resolve([]),
+    ]);
 
   const hours = hoursResult.status === 'fulfilled' ? hoursResult.value : [];
   if (hoursResult.status === 'rejected') {
@@ -170,6 +185,9 @@ export async function loadSpotConditions(
         : findSwimWindows(hours, tides, spot, nowMs).slice(0, 3),
     warnings,
   };
+  if (tidePredictionResult.status === 'fulfilled' && tidePredictionResult.value.length > 0) {
+    result.tidePredictions = tidePredictionResult.value;
+  }
   if (currentHour !== undefined) {
     result.currentHour = currentHour;
   }

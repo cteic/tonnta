@@ -113,6 +113,34 @@ describe('Surf site screen', () => {
     expect(text).toContain('sunset');
   });
 
+  it('shows swell fields independently and labels estimated energy and predicted tide', () => {
+    const base = goConditions();
+    const forecast = {
+      ...base,
+      hours: base.hours.map((hour, i) =>
+        i === 12
+          ? {
+              ...hour,
+              primarySwell: { heightM: 0.6, periodS: 9, directionDeg: 90 },
+              secondarySwell: { heightM: 0.3, periodS: 12 },
+            }
+          : hour
+      ),
+      tidePredictions: [
+        { time: '2026-07-04T12:00:00Z', levelM: 0.5 },
+        { time: '2026-07-04T12:05:00Z', levelM: 0.6 },
+      ],
+    };
+    const html = render(createElement(HomeView, { conditions: forecast }));
+    const text = visibleText(html);
+    expect(text).toContain('Hourly forecast');
+    expect(text).toContain('≈ 51 kJ');
+    expect(text).toContain('Primary swell 0.6 m · 9s · from E');
+    expect(text).toContain('Secondary swell 0.3 m · 12s · bearing –');
+    expect(text).toContain('Predicted tide at this hour: 0.5 m OD Malin');
+    expect(html).toContain('data-testid="hourly-tide-curve"');
+  });
+
   it('links to the about page and the beach check log', () => {
     const html = render(createElement(HomeView, { conditions: goConditions() }));
     expect(html).toContain('href="/about"');

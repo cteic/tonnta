@@ -7,6 +7,7 @@ export type {
   HourlyConditions,
   Spot,
   SpotId,
+  SwellComponent,
   TideEvent,
   TideGaugeReading,
   TideTrend,

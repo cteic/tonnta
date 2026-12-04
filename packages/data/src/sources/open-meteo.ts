@@ -1,4 +1,4 @@
-import type { HourlyConditions, Spot } from '@tonnta/types';
+import type { HourlyConditions, Spot, SwellComponent } from '@tonnta/types';
 
 import {
   asFiniteNumber,
@@ -59,14 +59,48 @@ function seriesValue(data: HourlySeries, key: string, index: number): number | u
   return asFiniteNumber(data.series.get(key)?.[index]);
 }
 
+const AGGREGATE_FIELDS = [
+  'wave_height',
+  'wave_period',
+  'wave_direction',
+  'sea_surface_temperature',
+];
+
+function swellKeys(prefix: string): string[] {
+  return ['height', 'period', 'direction'].map((field) => `${prefix}_wave_${field}`);
+}
+
+function swellReader(payload: unknown, prefix: string, count: number) {
+  const hourly = isRecord(payload) && isRecord(payload.hourly) ? payload.hourly : {};
+  const [height, period, direction] = swellKeys(prefix).map((key): readonly unknown[] => {
+    const values: unknown = hourly[key];
+    return Array.isArray(values) && values.length === count ? values : [];
+  });
+  return (index: number): SwellComponent | undefined => {
+    const heightM = asFiniteNumber(height?.[index]);
+    const periodS = asFiniteNumber(period?.[index]);
+    const directionDeg = asFiniteNumber(direction?.[index]);
+    const part: SwellComponent = {};
+    if (heightM !== undefined && heightM >= 0) part.heightM = heightM;
+    // With zero waves there is no swell period or direction to present.
+    if (heightM !== 0) {
+      if (periodS !== undefined && periodS > 0) part.periodS = periodS;
+      if (directionDeg !== undefined && directionDeg >= 0 && directionDeg <= 360)
+        part.directionDeg = directionDeg;
+    }
+    return Object.keys(part).length > 0 ? part : undefined;
+  };
+}
+
 export async function fetchHourlyConditions(
   spot: Spot,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  { includeSwells = false }: { includeSwells?: boolean } = {}
 ): Promise<HourlyConditions[]> {
   const marineParams = new URLSearchParams({
     latitude: String(spot.latitude),
     longitude: String(spot.longitude),
-    hourly: 'wave_height,wave_period,wave_direction,sea_surface_temperature',
+    hourly: AGGREGATE_FIELDS.join(','),
     timezone: 'UTC',
     forecast_days: '7',
   });
@@ -79,8 +113,22 @@ export async function fetchHourlyConditions(
     forecast_days: '7',
   });
 
+  async function fetchMarine(): Promise<Response> {
+    if (includeSwells) {
+      const extendedParams = new URLSearchParams(marineParams);
+      extendedParams.set(
+        'hourly',
+        [...AGGREGATE_FIELDS, ...swellKeys('swell'), ...swellKeys('secondary_swell')].join(',')
+      );
+      const result = await fetchImpl(`${MARINE_URL}?${extendedParams}`);
+      // Some endpoint/model combinations may reject the optional parameters.
+      // Keep aggregate forecasts available without masking an outage or rate limit.
+      if (result.status !== 400) return result;
+    }
+    return fetchImpl(`${MARINE_URL}?${marineParams}`);
+  }
   const [marineRes, windRes] = await Promise.all([
-    fetchImpl(`${MARINE_URL}?${marineParams}`),
+    fetchMarine(),
     fetchImpl(`${FORECAST_URL}?${windParams}`),
   ]);
   if (!marineRes.ok) {
@@ -90,12 +138,10 @@ export async function fetchHourlyConditions(
     throw new Error(`Open-Meteo forecast: HTTP ${windRes.status}`);
   }
 
-  const marine = parseHourly(await marineRes.json(), [
-    'wave_height',
-    'wave_period',
-    'wave_direction',
-    'sea_surface_temperature',
-  ]);
+  const marinePayload: unknown = await marineRes.json();
+  const marine = parseHourly(marinePayload, AGGREGATE_FIELDS);
+  const primarySwell = swellReader(marinePayload, 'swell', marine.time.length);
+  const secondarySwell = swellReader(marinePayload, 'secondary_swell', marine.time.length);
   const windPayload: unknown = await windRes.json();
   const wind = parseHourly(windPayload, ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m']);
   const weatherCodes = optionalSeries(windPayload, 'weather_code');
@@ -150,6 +196,12 @@ export async function fetchHourlyConditions(
     const weatherCode = weatherCodes?.[windIndex];
     if (typeof weatherCode === 'number' && Number.isFinite(weatherCode)) {
       hour.weatherCode = weatherCode;
+    }
+    if (includeSwells) {
+      const primary = primarySwell(i);
+      if (primary !== undefined) hour.primarySwell = primary;
+      const secondary = secondarySwell(i);
+      if (secondary !== undefined) hour.secondarySwell = secondary;
     }
     hours.push(hour);
   }

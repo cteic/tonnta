@@ -51,11 +51,22 @@ export interface Spot {
 
 export type WindState = 'offshore' | 'cross-off' | 'cross' | 'cross-on' | 'onshore' | 'glassy';
 
+/** Optional regional model output. Each field can be absent independently. */
+export interface SwellComponent {
+  heightM?: number;
+  periodS?: number;
+  /** True compass bearing the swell comes FROM. */
+  directionDeg?: number;
+}
+
 export interface HourlyConditions {
   time: string; // ISO 8601, UTC
   waveHeightM: number;
   wavePeriodS: number;
   waveDirectionDeg: number;
+  /** Distinct from the combined wave fields above; never inferred from them. */
+  primarySwell?: SwellComponent;
+  secondarySwell?: SwellComponent;
   windSpeedKmh: number;
   windGustKmh: number;
   windDirectionDeg: number;

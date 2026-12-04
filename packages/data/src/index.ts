@@ -71,7 +71,12 @@ export {
 export type { BathingSeasonState } from './bathing-waters';
 export { irishGridToWgs84 } from './irish-grid';
 export { fetchHourlyConditions } from './sources/open-meteo';
-export { fetchBuoyObservation, fetchTideEvents, fetchTideGaugeReadings } from './sources/erddap';
+export {
+  fetchBuoyObservation,
+  fetchTideEvents,
+  fetchTideGaugeReadings,
+  fetchTidePredictionSamples,
+} from './sources/erddap';
 export { SLACK_THRESHOLD_M, readingsAfter, tideTrend } from './tide-gauge';
 export { isRecord, isNumberArray, isStringArray, asFiniteNumber } from './guards';
 
@@ -84,3 +89,4 @@ export {
   isWaterQualityUnknown,
   waterQualityMessage,
 } from './water-quality';
+export { estimateWaveEnergyKj } from './wave-energy';

@@ -1,5 +1,7 @@
 'use client';
 
+import { useRef, useState } from 'react';
+
 import type { DarkHeroProps, SpotConditions } from '@tonnta/web-conditions';
 import {
   BuoyCard,
@@ -15,6 +17,8 @@ import {
 import { ThemePicker, useAppTheme } from '@tonnta/web-shell';
 
 import { AlertCard } from '@/components/alert-card';
+import { HourlyTimeline } from '@/components/hourly-timeline';
+import type { SwipeDay } from '@/components/hourly-timeline';
 import { SpotSwitcher } from '@/components/spot-switcher';
 import { useForecastCapture } from '@/components/use-forecast-capture';
 import { APP_IDENTITY } from '@/lib/spot-links';
@@ -38,6 +42,8 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   const { theme } = useAppTheme();
   const { tokens } = theme;
   const { spot } = conditions;
+  const [swipeDay, setSwipeDay] = useState<SwipeDay>();
+  const touchStart = useRef<{ x: number; y: number } | undefined>(undefined);
   // No current hour means no board: never carry a tag over from stale data.
   const board = conditions.currentHour === undefined ? undefined : conditions.now.board;
   let surfHero = <SeaHero board={board} hour={conditions.currentHour} spotName={spot.name} />;
@@ -146,7 +152,35 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
       </div>
 
       <main>
-        {hero}
+        <div
+          style={{ touchAction: 'pan-y pinch-zoom' }}
+          onTouchStart={(event) => {
+            const touch = event.touches[0];
+            const target = event.target;
+            touchStart.current =
+              event.touches.length === 1 &&
+              touch !== undefined &&
+              !(target instanceof Element && target.closest('a,button,input,summary'))
+                ? { x: touch.clientX, y: touch.clientY }
+                : undefined;
+          }}
+          onTouchCancel={() => {
+            touchStart.current = undefined;
+          }}
+          onTouchEnd={(event) => {
+            const start = touchStart.current;
+            const touch = event.changedTouches[0];
+            touchStart.current = undefined;
+            if (start === undefined || touch === undefined || event.touches.length > 0) return;
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            if (Math.abs(dx) >= 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+              setSwipeDay({ step: dx < 0 ? 1 : -1 });
+            }
+          }}
+        >
+          {hero}
+        </div>
 
         <div
           style={{
@@ -158,6 +192,16 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           }}
         >
           <Warnings warnings={conditions.warnings} />
+          <HourlyTimeline
+            key={spot.id}
+            hours={conditions.hours}
+            tides={conditions.tides}
+            tidePredictions={conditions.tidePredictions}
+            timezone={spot.timezone}
+            tideStation={spot.tideStationId}
+            loadedAt={conditions.loadedAt}
+            swipeDay={swipeDay}
+          />
           <section style={{ padding: 16, border: `1px solid ${tokens.border}`, borderRadius: 12 }}>
             <p style={{ margin: '0 0 8px', fontSize: 14, color: tokens.textSoft }}>
               These are regional sea estimates, not measured breaking waves at {spot.name}. This is
@@ -180,7 +224,10 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
               </p>
             ) : null}
           </section>
-          <DayStrip days={conditions.dayFacts} spot={spot} />
+          <details>
+            <summary style={{ cursor: 'pointer', paddingBlock: 8 }}>Daylight summary</summary>
+            <DayStrip days={conditions.dayFacts} spot={spot} />
+          </details>
           {conditions.buoy !== undefined || spot.buoyStationId !== undefined ? (
             <BuoyCard buoy={conditions.buoy} spot={spot} />
           ) : null}

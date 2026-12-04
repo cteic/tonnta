@@ -6,6 +6,7 @@ import { asFiniteNumber, isRecord } from '../guards';
  * Marine Institute ERDDAP (erddap.marine.ie) — CC BY 4.0, keyless, and the
  * institutional backbone of Tonnta's live data:
  *  - IWBNetwork: hourly weather-buoy observations (M2 sits in the Irish Sea)
+ *  - imiTidePrediction: time series of predicted tide levels
  *  - IMI_TidePrediction_HighLow: high/low predictions through Jan 2029
  *  - IrishNationalTideGaugeNetwork: observed water level every 5 minutes
  * Attribution: "Data: Marine Institute" in the app's about/credits.
@@ -158,4 +159,46 @@ export async function fetchTideEvents(
     events.push({ time, kind, heightM });
   }
   return events.sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/**
+ * Predicted tide levels from the Marine Institute (OD Malin), not gauge
+ * observations. Keep the provider's timestamps and leave gaps unfilled. Include
+ * the previous hour so the chart can display the current hour from its start.
+ */
+export async function fetchTidePredictionSamples(
+  stationId: string,
+  days: number = 3,
+  fetchImpl: typeof fetch = fetch
+): Promise<TideGaugeReading[]> {
+  const maxDays = Number.isFinite(days) ? Math.min(3, Math.max(1, Math.trunc(days))) : 3;
+  const query =
+    'time,stationID,Water_Level_ODM' +
+    `&stationID=%22${encodeURIComponent(stationId)}%22&time%3E=now-1hour&time%3C=now%2B${maxDays}days`;
+  const response = await fetchImpl(`${ERDDAP_BASE}/imiTidePrediction.json?${query}`);
+  // ERDDAP reports an empty selection as 404.
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error(`ERDDAP tide predictions: HTTP ${response.status}`);
+
+  const table = parseErddapTable(await response.json());
+  const timeCol = columnIndex(table, 'time');
+  const stationCol = columnIndex(table, 'stationID');
+  const levelCol = columnIndex(table, 'Water_Level_ODM');
+  const levels = new Map<number, number | undefined>();
+  for (const row of table.rows) {
+    const time = row[timeCol];
+    const levelM = asFiniteNumber(row[levelCol]);
+    if (row[stationCol] !== stationId || typeof time !== 'string' || levelM === undefined) continue;
+    const timeMs = Date.parse(time);
+    if (!Number.isFinite(timeMs)) continue;
+    // A conflicting duplicate is ambiguous, not a basis for a plotted point.
+    if (!levels.has(timeMs)) levels.set(timeMs, levelM);
+    else if (levels.get(timeMs) !== levelM) levels.set(timeMs, undefined);
+  }
+
+  return [...levels]
+    .sort(([a], [b]) => a - b)
+    .flatMap(([timeMs, levelM]) =>
+      levelM === undefined ? [] : [{ time: new Date(timeMs).toISOString(), levelM }]
+    );
 }

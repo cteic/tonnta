@@ -1,0 +1,314 @@
+.card {
+  min-width: 0;
+  border: 1px solid var(--forecast-line);
+  border-radius: 12px;
+  background: var(--forecast-surface);
+  color: var(--forecast-text);
+}
+
+.heading {
+  margin: 0;
+  padding: 12px 12px 0;
+  font:
+    600 23px/1 'Clash Display',
+    sans-serif;
+}
+
+.days {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--forecast-line) transparent;
+}
+
+.days button {
+  display: grid;
+  flex: 1 0 62px;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 55px;
+  border: 1px solid var(--forecast-line);
+  border-radius: 7px;
+  padding: 3px;
+  background: var(--forecast-bg);
+  color: var(--forecast-muted);
+  font:
+    10px/1.1 'Spline Sans Mono',
+    monospace;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.days button[aria-pressed='true'] {
+  border-color: var(--forecast-accent);
+  color: var(--forecast-text);
+  box-shadow: inset 0 -2px var(--forecast-accent);
+}
+
+.days svg {
+  color: var(--forecast-primary);
+}
+
+.days button:focus-visible,
+.viewport:focus-visible,
+.help summary:focus-visible {
+  outline: 2px solid var(--forecast-accent);
+  outline-offset: -2px;
+}
+
+.summary {
+  padding: 4px 10px 8px;
+  display: grid;
+  gap: 7px;
+}
+
+.summary p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--forecast-muted);
+}
+
+.selectedTime {
+  font:
+    11px/1.2 'Spline Sans Mono',
+    monospace;
+  color: var(--forecast-muted);
+}
+
+.selectedTime small {
+  font-size: inherit;
+}
+
+.readings,
+.components {
+  display: grid;
+  gap: 8px;
+}
+
+.readings {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.components {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--forecast-line);
+  padding-top: 6px;
+  font-size: 11px;
+}
+
+.readings > span,
+.components > span {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+
+.readings b {
+  font:
+    600 clamp(13px, 4vw, 21px)/1 'Clash Display',
+    sans-serif;
+}
+
+.readings small,
+.components small {
+  color: var(--forecast-muted);
+  font:
+    10px/1.15 'Spline Sans Mono',
+    monospace;
+}
+
+.primary {
+  color: var(--forecast-primary);
+}
+
+.secondary {
+  color: var(--forecast-secondary);
+}
+
+.combined {
+  color: var(--forecast-muted);
+}
+
+.chart {
+  --axis: 43px;
+  --rows: 22px 60px 17px 17px 20px 30px minmax(34px, auto);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--axis) minmax(0, 1fr);
+  border-block: 1px solid var(--forecast-line);
+  background: var(--forecast-bg);
+  font:
+    10px/1 'Spline Sans Mono',
+    monospace;
+  color: var(--forecast-muted);
+}
+
+.axis,
+.column {
+  display: grid;
+  grid-template-rows: var(--rows);
+  text-align: center;
+}
+
+.axis {
+  border-right: 1px solid var(--forecast-line);
+}
+
+.axis > div,
+.column > div {
+  display: grid;
+  align-content: center;
+  border-bottom: 1px solid var(--forecast-line);
+}
+
+.axis > div:last-child,
+.column > div:last-child {
+  border-bottom: 0;
+}
+
+.axis > .scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-inline-end: 4px;
+  font-size: 9px;
+}
+
+.viewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--forecast-line) transparent;
+  touch-action: pan-x pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
+}
+
+.viewport[data-dragging='true'] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+.track {
+  display: flex;
+  width: 100%;
+  min-height: 100%;
+}
+
+/* Centre the first and last hour under the same cursor as every other hour. */
+.track::before,
+.track::after {
+  content: '';
+  flex: 0 0 max(0px, calc((100% - var(--forecast-cell)) / 2));
+}
+
+.column {
+  flex: 0 0 var(--forecast-cell);
+  min-width: 0;
+  border-right: 1px solid var(--forecast-line);
+  scroll-snap-align: center;
+}
+
+.column[data-selected='true'] {
+  background: color-mix(in srgb, var(--forecast-accent) 9%, transparent);
+}
+
+.column > .crests {
+  background-image: linear-gradient(to bottom, var(--forecast-line) 1px, transparent 1px);
+  background-size: 100% 20px;
+}
+
+.column > .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 9px;
+}
+
+.energy,
+.energyText {
+  color: var(--forecast-warm);
+}
+
+.column > .energy {
+  background: color-mix(in srgb, var(--forecast-warm) 8%, transparent);
+}
+
+.column > .wind {
+  justify-items: center;
+  gap: 2px;
+}
+
+.column > .tide {
+  gap: 3px;
+  padding-block: 4px;
+}
+
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 1px;
+  left: calc(50% + var(--axis) / 2);
+  width: 1px;
+  background: var(--forecast-accent);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.guide,
+.help {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--forecast-muted);
+}
+
+.guide a {
+  color: var(--forecast-text);
+}
+
+.help summary {
+  cursor: pointer;
+  min-height: 32px;
+  align-content: center;
+}
+
+.help p {
+  margin: 4px 0;
+}
+
+@media (min-width: 520px) {
+  .days button {
+    flex-basis: 78px;
+  }
+}
+
+.track {
+  position: relative;
+}
+
+.track[data-tide-curve='true'] .tide {
+  padding-top: 47px;
+}
+
+.tideTrace {
+  position: absolute;
+  top: 166px;
+  left: max(0px, calc((100% - var(--forecast-cell)) / 2));
+  color: var(--forecast-primary);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.summary .selectedTide {
+  min-height: 2lh;
+}
+
+.selectedTide span {
+  display: block;
+}
