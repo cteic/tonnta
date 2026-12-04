@@ -55,7 +55,7 @@ describe('Week strip', () => {
 });
 
 describe('Tides and buoy', () => {
-  it('labels tide heights as relative to mean sea level', () => {
+  it('labels predicted tide heights relative to OD Malin', () => {
     const text = visibleText(
       render(
         createElement(TideCard, {
@@ -64,8 +64,9 @@ describe('Tides and buoy', () => {
         })
       )
     );
-    expect(text).toContain('1.8m MSL');
-    expect(text).toContain('relative to mean sea level');
+    expect(text).toContain('1.8 m');
+    expect(text).toContain('relative to OD Malin');
+    expect(text).not.toContain('MSL');
   });
 
   it('reads Unknown for tides that did not load', () => {
