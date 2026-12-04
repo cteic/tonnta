@@ -11,6 +11,9 @@ import { useAppTheme } from './themes/theme-context';
 interface SpotMenuProps {
   activeSpotId: string;
   spots: readonly SearchableSpot[];
+  /** Route-owned menus can remain open until the new page replaces the current one. */
+  deferCloseOnSelect?: boolean;
+  pendingSpotId?: string | undefined;
   /** Each site owns its routes, so navigation is the caller's job. */
   onSelect: (spotId: string) => void;
 }
@@ -25,7 +28,13 @@ function SearchIcon() {
 }
 
 /** Searchable mobile sheet and desktop dialog, kept native for modal focus and Escape. */
-export function SpotMenu({ activeSpotId, spots, onSelect }: SpotMenuProps) {
+export function SpotMenu({
+  activeSpotId,
+  spots,
+  deferCloseOnSelect = false,
+  pendingSpotId,
+  onSelect,
+}: SpotMenuProps) {
   const { theme } = useAppTheme();
   const { tokens } = theme;
   const [query, setQuery] = useState('');
@@ -38,6 +47,8 @@ export function SpotMenu({ activeSpotId, spots, onSelect }: SpotMenuProps) {
   const input = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const matches = searchSpots(spots, query);
+  const pendingSpot = spots.find((spot) => spot.id === pendingSpotId);
+  const resultCount = matches.length === 1 ? '1 beach' : `${matches.length} beaches`;
   const regions = [...new Set(matches.map((spot) => spot.region))];
   const colours = {
     '--spot-background': tokens.bg,
@@ -54,7 +65,7 @@ export function SpotMenu({ activeSpotId, spots, onSelect }: SpotMenuProps) {
     if (dialog.current === null) return;
     dialog.current.showModal();
     setOpen(true);
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
     if (results.current !== null) results.current.scrollTop = 0;
   }
 
@@ -63,13 +74,14 @@ export function SpotMenu({ activeSpotId, spots, onSelect }: SpotMenuProps) {
   }
 
   function go(spotId: string): void {
-    close();
+    if (pendingSpot !== undefined) return;
+    if (spotId === activeSpotId || !deferCloseOnSelect) close();
     if (spotId !== activeSpotId) onSelect(spotId);
   }
 
   function clear(): void {
     setQuery('');
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
   }
 
   function resultButtons(): HTMLButtonElement[] {
@@ -124,7 +136,7 @@ export function SpotMenu({ activeSpotId, spots, onSelect }: SpotMenuProps) {
         aria-labelledby={titleId}
         onClose={() => {
           setOpen(false);
-          trigger.current?.focus();
+          trigger.current?.focus({ preventScroll: true });
         }}
       >
         <div className={styles.controls}>
@@ -152,6 +164,7 @@ export function SpotMenu({ activeSpotId, spots, onSelect }: SpotMenuProps) {
               enterKeyHint="search"
               autoComplete="off"
               spellCheck={false}
+              readOnly={pendingSpot !== undefined}
               placeholder="Beach, county or Irish name"
               aria-controls={resultsId}
               value={query}
@@ -161,17 +174,22 @@ export function SpotMenu({ activeSpotId, spots, onSelect }: SpotMenuProps) {
               }}
               onKeyDown={onInputKey}
             />
-            {query !== '' ? (
+            {query !== '' && pendingSpot === undefined ? (
               <button type="button" className={styles.clear} onClick={clear}>
                 Clear
               </button>
             ) : null}
           </div>
           <p className={styles.count} role="status">
-            {matches.length === 1 ? '1 beach' : `${matches.length} beaches`}
+            {pendingSpot === undefined ? resultCount : `Loading ${pendingSpot.name} forecast…`}
           </p>
         </div>
-        <div id={resultsId} ref={results} className={styles.results}>
+        <div
+          id={resultsId}
+          ref={results}
+          className={styles.results}
+          aria-busy={pendingSpot !== undefined}
+        >
           {regions.map((region) => (
             <section key={region}>
               <h3>{region}</h3>
@@ -185,6 +203,7 @@ export function SpotMenu({ activeSpotId, spots, onSelect }: SpotMenuProps) {
                         <button
                           type="button"
                           className={styles.result}
+                          aria-disabled={pendingSpot !== undefined ? true : undefined}
                           aria-current={active ? 'true' : undefined}
                           data-spot-result
                           onClick={() => go(spot.id)}

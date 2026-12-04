@@ -71,10 +71,10 @@ export function sunPosition(date: Date, latitude: number, longitude: number): Su
   return { altitudeDeg, rising: hourAngleDeg < 0 };
 }
 
-function classify(altitudeDeg: number, rising: boolean): SkyPhase {
+function classify(altitudeDeg: number, rising: boolean, daylightFromDeg: number): SkyPhase {
   if (altitudeDeg < -12) return 'night';
   if (altitudeDeg < 0) return rising ? 'predawn' : 'dusk';
-  if (altitudeDeg < 10) return rising ? 'sunrise' : 'sunset';
+  if (altitudeDeg < daylightFromDeg) return rising ? 'sunrise' : 'sunset';
   return 'day';
 }
 
@@ -132,9 +132,14 @@ const SCENES: Record<
   },
 };
 
-export function solarScene(date: Date, latitude: number, longitude: number): SolarScene {
+export function solarScene(
+  date: Date,
+  latitude: number,
+  longitude: number,
+  { daylightFromDeg = 10 }: { daylightFromDeg?: number } = {}
+): SolarScene {
   const { altitudeDeg, rising } = sunPosition(date, latitude, longitude);
-  const phase = classify(altitudeDeg, rising);
+  const phase = classify(altitudeDeg, rising, daylightFromDeg);
   const base = SCENES[phase];
   const discAltitude01 = Math.min(1, Math.max(0, altitudeDeg / 45));
   return { phase, altitudeDeg, rising, discAltitude01, ...base };

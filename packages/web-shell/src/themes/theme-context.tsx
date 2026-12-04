@@ -25,7 +25,12 @@ export function ThemeProvider({ children, initialThemeId = DEFAULT_THEME_ID }: T
   const [themeId, setThemeId] = useState<ThemeId>(initialThemeId);
 
   useEffect(() => {
-    setThemeId(resolveThemeId(window.localStorage.getItem(STORAGE_KEY)));
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored !== null) setThemeId(resolveThemeId(stored));
+    } catch {
+      // Storage can be blocked; the theme still lives in the shared layout.
+    }
   }, []);
 
   const theme = getTheme(themeId);
@@ -37,7 +42,11 @@ export function ThemeProvider({ children, initialThemeId = DEFAULT_THEME_ID }: T
 
   function update(id: ThemeId): void {
     setThemeId(id);
-    window.localStorage.setItem(STORAGE_KEY, id);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, id);
+    } catch {
+      // Keep using the selected look for this browser session.
+    }
   }
 
   return (

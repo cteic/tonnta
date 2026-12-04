@@ -28,6 +28,7 @@ import { PostaerHero } from '@/themes/postaer/postaer-hero';
 
 interface HomeViewProps {
   conditions: SpotConditions;
+  showLegacyCards?: boolean;
 }
 
 /**
@@ -35,7 +36,10 @@ interface HomeViewProps {
  * still runs underneath to pick a board, but no verdict word, reason or
  * verdict colour reaches the page. The board shows as a plain tag.
  */
-export function HomeView({ conditions: initialConditions }: HomeViewProps) {
+export function HomeView({
+  conditions: initialConditions,
+  showLegacyCards = false,
+}: HomeViewProps) {
   const conditions = useLiveConditions(initialConditions);
   const forecastCaptureFailed = useForecastCapture(initialConditions);
   const identity = APP_IDENTITY;
@@ -46,6 +50,31 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   const touchStart = useRef<{ x: number; y: number } | undefined>(undefined);
   // No current hour means no board: never carry a tag over from stale data.
   const board = conditions.currentHour === undefined ? undefined : conditions.now.board;
+  const forecast = (
+    <div
+      data-tonnta-forecast
+      style={{
+        maxWidth: 720,
+        margin: '0 auto',
+        padding: 'clamp(12px, 2vw, 20px) 24px 0',
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 10,
+      }}
+    >
+      <Warnings warnings={conditions.warnings} />
+      <HourlyTimeline
+        key={spot.id}
+        hours={conditions.hours}
+        tides={conditions.tides}
+        tidePredictions={conditions.tidePredictions}
+        timezone={spot.timezone}
+        tideStation={spot.tideStationId}
+        loadedAt={conditions.loadedAt}
+        swipeDay={swipeDay}
+      />
+    </div>
+  );
   let surfHero = <SeaHero board={board} hour={conditions.currentHour} spotName={spot.name} />;
   if (theme.hero === 'eiri') {
     surfHero = (
@@ -55,6 +84,8 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
         hour={conditions.currentHour}
         buoy={conditions.buoy}
         nextTide={conditions.tides[0]}
+        asOf={conditions.loadedAt}
+        forecast={forecast}
         latitude={spot.latitude}
         longitude={spot.longitude}
         timezone={spot.timezone}
@@ -85,9 +116,12 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
       theme.hero === 'eiri' ? (
         <EiriHero
           spotName={spot.name}
+          hour={conditions.currentHour}
           latitude={spot.latitude}
           longitude={spot.longitude}
           timezone={spot.timezone}
+          asOf={conditions.loadedAt}
+          forecast={forecast}
           night={<DarkHeroCopy {...darkProps} />}
         />
       ) : (
@@ -106,6 +140,8 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
       </header>
     );
   }
+
+  const forecastInHero = theme.hero === 'eiri' && headline.kind !== 'none';
 
   return (
     <>
@@ -153,14 +189,17 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
 
       <main>
         <div
-          style={{ touchAction: 'pan-y pinch-zoom' }}
+          style={forecastInHero ? undefined : { touchAction: 'pan-y pinch-zoom' }}
           onTouchStart={(event) => {
             const touch = event.touches[0];
             const target = event.target;
             touchStart.current =
               event.touches.length === 1 &&
               touch !== undefined &&
-              !(target instanceof Element && target.closest('a,button,input,summary'))
+              !(
+                target instanceof Element &&
+                target.closest('a,button,input,summary,[data-tonnta-forecast]')
+              )
                 ? { x: touch.clientX, y: touch.clientY }
                 : undefined;
           }}
@@ -181,6 +220,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
         >
           {hero}
         </div>
+        {forecastInHero ? null : forecast}
 
         <div
           style={{
@@ -192,17 +232,6 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
             gap: 16,
           }}
         >
-          <Warnings warnings={conditions.warnings} />
-          <HourlyTimeline
-            key={spot.id}
-            hours={conditions.hours}
-            tides={conditions.tides}
-            tidePredictions={conditions.tidePredictions}
-            timezone={spot.timezone}
-            tideStation={spot.tideStationId}
-            loadedAt={conditions.loadedAt}
-            swipeDay={swipeDay}
-          />
           <section style={{ padding: 16, border: `1px solid ${tokens.border}`, borderRadius: 12 }}>
             <p style={{ margin: '0 0 8px', fontSize: 14, color: tokens.textSoft }}>
               These are regional sea estimates, not measured breaking waves at {spot.name}. This is
@@ -225,16 +254,22 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
               </p>
             ) : null}
           </section>
-          <details>
-            <summary style={{ cursor: 'pointer', paddingBlock: 8 }}>Daylight summary</summary>
-            <DayStrip days={conditions.dayFacts} spot={spot} />
-          </details>
-          {conditions.buoy !== undefined || spot.buoyStationId !== undefined ? (
-            <BuoyCard buoy={conditions.buoy} spot={spot} />
-          ) : null}
-          <TideCard tides={conditions.tides} spot={spot} />
-          <SunCard at={conditions.loadedAt} spot={spot} />
-          <AlertCard spotId={spot.id} />
+          {showLegacyCards ? (
+            <>
+              <details>
+                <summary style={{ cursor: 'pointer', paddingBlock: 8 }}>Daylight summary</summary>
+                <DayStrip days={conditions.dayFacts} spot={spot} />
+              </details>
+              {conditions.buoy !== undefined || spot.buoyStationId !== undefined ? (
+                <BuoyCard buoy={conditions.buoy} spot={spot} />
+              ) : null}
+              <TideCard tides={conditions.tides} spot={spot} />
+              <SunCard at={conditions.loadedAt} spot={spot} />
+              <AlertCard spotId={spot.id} />
+            </>
+          ) : (
+            <AlertCard spotId={spot.id} manageOnly />
+          )}
         </div>
       </main>
     </>

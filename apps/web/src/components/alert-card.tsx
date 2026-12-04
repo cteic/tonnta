@@ -26,12 +26,28 @@ async function readyServiceWorker(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.ready;
 }
 
-export function AlertCard({ spotId }: { spotId: string }) {
+export function AlertCard({
+  spotId,
+  manageOnly = false,
+}: {
+  spotId: string;
+  manageOnly?: boolean;
+}) {
   const { theme } = useAppTheme();
   const { tokens } = theme;
   const [state, setState] = useState<AlertState>('checking');
 
   useEffect(() => {
+    if (manageOnly) {
+      // The legacy opt-in card can be hidden without stranding subscribers.
+      // Checking an existing registration must not install a new worker.
+      void navigator.serviceWorker
+        ?.getRegistration()
+        .then((registration) => registration?.pushManager.getSubscription())
+        .then((subscription) => setState(subscription ? 'on' : 'off'))
+        .catch(() => setState('off'));
+      return;
+    }
     const support = detectAlertSupport(navigator, window, navigator.userAgent);
     if (support === 'ios-needs-install') {
       setState('ios-install');
@@ -45,7 +61,7 @@ export function AlertCard({ spotId }: { spotId: string }) {
       .then((registration) => registration.pushManager.getSubscription())
       .then((subscription) => setState(subscription === null ? 'off' : 'on'))
       .catch(() => setState('error'));
-  }, []);
+  }, [manageOnly]);
 
   async function enable(): Promise<void> {
     setState('working');
@@ -100,6 +116,36 @@ export function AlertCard({ spotId }: { spotId: string }) {
     } catch {
       setState('error');
     }
+  }
+
+  if (manageOnly) {
+    if (state !== 'on' && state !== 'working' && state !== 'error') return null;
+    return (
+      <div>
+        <button
+          type="button"
+          disabled={state === 'working'}
+          onClick={() => {
+            void disable();
+          }}
+          style={{
+            minHeight: 44,
+            padding: '0 12px',
+            borderRadius: 12,
+            border: `1px solid ${tokens.border}`,
+            background: 'transparent',
+            color: tokens.text,
+            font: 'inherit',
+            cursor: 'pointer',
+          }}
+        >
+          {state === 'working' ? 'Turning off alerts…' : 'Turn off surf alerts'}
+        </button>
+        {state === 'error' ? (
+          <p role="status">Could not turn off alerts. Please try again.</p>
+        ) : null}
+      </div>
+    );
   }
 
   const copy: Record<AlertState, string> = {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 
 import { compassPoint, estimateWaveEnergyKj, formatHour } from '@tonnta/data';
@@ -12,6 +12,7 @@ import {
   buildTideTrace,
   initialForecastSlot,
   slotOnDay,
+  summarizeDayParts,
 } from '@/lib/hourly-forecast';
 import type { ForecastDay, ForecastSlot } from '@/lib/hourly-forecast';
 
@@ -368,6 +369,9 @@ export function HourlyTimeline({
   );
   const firstIndex = initialForecastSlot(slots, loadedAt);
   const [selected, setSelected] = useState(firstIndex);
+  const [expanded, setExpanded] = useState(false);
+  const focusChart = useRef(false);
+  const seenSwipe = useRef<SwipeDay | undefined>(undefined);
   const selectedRef = useRef(firstIndex);
   const requestedIndex = useRef<number | undefined>(undefined);
   const viewport = useRef<HTMLDivElement>(null);
@@ -378,30 +382,41 @@ export function HourlyTimeline({
   );
   const suppressClick = useRef(false);
   const slot = slots[selected];
-  const dayNumber = days.findIndex((day) => day.key === slot?.dayKey);
+  const dayKey = slot?.dayKey;
+  const dayNumber = days.findIndex((day) => day.key === dayKey);
+  const parts = useMemo(() => summarizeDayParts(slots, dayKey ?? ''), [slots, dayKey]);
 
-  function choose(index: number, smooth = false) {
-    const next = Math.max(0, Math.min(slots.length - 1, index));
-    selectedRef.current = next;
-    setSelected(next);
-    const el = viewport.current;
-    if (el !== null && Math.abs(el.scrollLeft - next * CELL) > 1) {
-      requestedIndex.current = next;
-      el.scrollTo({
-        left: next * CELL,
-        behavior:
-          smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'smooth'
-            : 'instant',
-      });
-    }
-  }
+  const choose = useCallback(
+    (index: number, smooth = false) => {
+      const next = Math.max(0, Math.min(slots.length - 1, index));
+      selectedRef.current = next;
+      setSelected(next);
+      const el = viewport.current;
+      requestedIndex.current = undefined;
+      if (el !== null && Math.abs(el.scrollLeft - next * CELL) > 1) {
+        requestedIndex.current = next;
+        el.scrollTo({
+          left: next * CELL,
+          behavior:
+            smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'smooth'
+              : 'instant',
+        });
+      }
+    },
+    [slots.length]
+  );
 
   useEffect(() => {
     const el = viewport.current;
     if (el === null) return;
+    requestedIndex.current = undefined;
     el.scrollLeft = selectedRef.current * CELL;
-  }, [slots.length]);
+    if (focusChart.current) {
+      el.focus({ preventScroll: true });
+      focusChart.current = false;
+    }
+  }, [expanded, slots.length]);
 
   useEffect(() => {
     const rail = dayRail.current;
@@ -414,16 +429,19 @@ export function HourlyTimeline({
   }, [dayNumber]);
 
   useEffect(() => {
-    if (swipeDay === undefined) return;
+    if (swipeDay === undefined || seenSwipe.current === swipeDay) return;
+    seenSwipe.current = swipeDay;
     const current = slots[selectedRef.current];
     const currentDay = days.findIndex((day) => day.key === current?.dayKey);
     const next = days[currentDay + swipeDay.step];
-    const el = viewport.current;
-    if (next === undefined || el === null) return;
-    // The chosen day is a jump; dragging the hourly chart still scrolls continuously.
-    el.scrollLeft = slotOnDay(slots, next, current) * CELL;
-    // Triggered by the gesture, not by normal hourly navigation.
-  }, [swipeDay, slots, days]);
+    if (next !== undefined) choose(slotOnDay(slots, next, current));
+  }, [choose, swipeDay, slots, days]);
+
+  function openPart(index: number) {
+    focusChart.current = true;
+    choose(index);
+    setExpanded(true);
+  }
 
   function scrollUpdate() {
     const el = viewport.current;
@@ -502,20 +520,43 @@ export function HourlyTimeline({
 
   if (slots.length === 0) {
     return (
-      <section className={styles.card} style={colours} aria-labelledby="hourly-forecast-heading">
-        <h2 id="hourly-forecast-heading" className={styles.heading}>
-          Hourly forecast
-        </h2>
-        <p className={styles.guide}>Hourly forecast currently unavailable.</p>
+      <section
+        className={styles.card}
+        style={colours}
+        aria-labelledby="hourly-forecast-heading"
+        data-forecast-panel
+      >
+        <div className={styles.header}>
+          <h2 id="hourly-forecast-heading" className={styles.heading}>
+            Surf forecast
+          </h2>
+        </div>
+        <p className={styles.guide}>Forecast currently unavailable.</p>
       </section>
     );
   }
 
   return (
-    <section className={styles.card} style={colours} aria-labelledby="hourly-forecast-heading">
-      <h2 id="hourly-forecast-heading" className={styles.heading}>
-        Hourly forecast
-      </h2>
+    <section
+      className={styles.card}
+      style={colours}
+      aria-labelledby="hourly-forecast-heading"
+      data-forecast-panel
+    >
+      <div className={styles.header}>
+        <h2 id="hourly-forecast-heading" className={styles.heading}>
+          {expanded ? 'Hourly forecast' : 'Surf forecast'}
+        </h2>
+        <button
+          type="button"
+          className={styles.disclosure}
+          aria-controls="hourly-forecast-detail"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Day overview' : 'Show hourly'}
+        </button>
+      </div>
       <div className={styles.days} role="group" aria-label="Forecast days" ref={dayRail}>
         {days.map((day, i) => {
           const heights = day.heights.filter((height) => height !== undefined);
@@ -529,102 +570,158 @@ export function HourlyTimeline({
               onClick={() => choose(slotOnDay(slots, day, slot))}
             >
               <b>{day.label}</b>
-              <DaySpark day={day} scale={scale} />
+              {expanded ? <DaySpark day={day} scale={scale} /> : null}
               <span>{peak}</span>
             </button>
           );
         })}
       </div>
-      <SelectedSummary
-        slot={slot}
-        timezone={timezone}
-        tideLevel={slot === undefined ? undefined : trace.exact.get(slot.timeMs)}
-      />
-      <div className={styles.chart}>
-        <div className={styles.axis} aria-hidden="true">
-          <div>Local</div>
-          <div className={styles.scale}>
-            {[scale, (2 * scale) / 3, scale / 3, 0].map((value) => (
-              <span key={value}>
-                {Number(value.toFixed(1))}
-                {value === scale ? ' m' : ''}
-              </span>
-            ))}
-          </div>
-          <div>Period</div>
-          <div>From</div>
-          <div className={styles.energy}>≈ kJ</div>
-          <div>
-            Wind
-            <br />
-            km/h
-          </div>
-          <div>Tide</div>
-        </div>
-        <div
-          ref={viewport}
-          className={styles.viewport}
-          role="group"
-          tabIndex={0}
-          aria-label="Hourly forecast timeline"
-          aria-describedby="hourly-forecast-guide"
-          onKeyDown={keydown}
-          onScroll={scrollUpdate}
-          onWheel={() => {
-            requestedIndex.current = undefined;
-          }}
-          onPointerDown={pointerDown}
-          onPointerMove={pointerMove}
-          onPointerUp={pointerEnd}
-          onPointerCancel={pointerEnd}
-          onPointerLeave={(event) => {
-            if (drag.current?.moved !== true) pointerEnd(event);
-          }}
-          onClick={(event) => {
-            if (suppressClick.current) return;
-            const target = event.target;
-            if (!(target instanceof Element)) return;
-            const index = target.closest<HTMLElement>('[data-hour-index]')?.dataset.hourIndex;
-            if (index !== undefined) choose(Number(index), true);
-          }}
-        >
-          <div
-            className={styles.track}
-            aria-hidden="true"
-            data-tide-curve={trace.runs.some((run) => run.length > 1)}
-          >
-            <TideTrace trace={trace} slots={slots} />
-            {slots.map((item, index) => (
-              <HourColumn
-                key={item.timeMs}
-                slot={item}
-                index={index}
-                scale={scale}
-                selected={index === selected}
-                timezone={timezone}
-              />
-            ))}
+      {expanded ? null : (
+        <div className={styles.overview}>
+          <p className={styles.overviewLabel}>Peak combined waves · local time</p>
+          <div className={styles.partGrid} role="group" aria-label="Forecast by time of day">
+            {parts.map((part) => {
+              const start = part.peak?.index ?? part.firstIndex;
+              return (
+                <button
+                  key={part.id}
+                  type="button"
+                  className={styles.part}
+                  aria-controls="hourly-forecast-detail"
+                  aria-label={`Open ${part.label.toLowerCase()} hourly forecast, ${part.hours}. ${part.peak === undefined ? 'No data available' : `Peak ${part.peak.heightM.toFixed(1)} metres at ${Math.round(part.peak.periodS)} seconds`}`}
+                  disabled={start === undefined}
+                  onClick={() => {
+                    if (start !== undefined) openPart(start);
+                  }}
+                >
+                  <b className={styles.partTitle}>
+                    {part.label}
+                    <span aria-hidden="true">↗</span>
+                  </b>
+                  <span className={styles.partHours}>
+                    {part.id === 'night' ? (
+                      <>
+                        00:00–06:00
+                        <br />
+                        18:00–24:00
+                      </>
+                    ) : (
+                      part.hours
+                    )}
+                  </span>
+                  <span className={styles.partReading}>
+                    {part.peak === undefined ? (
+                      'Unavailable'
+                    ) : (
+                      <>
+                        {part.peak.heightM.toFixed(1)} m{' '}
+                        <small>· {Math.round(part.peak.periodS)}s</small>
+                      </>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
-        <div className={styles.cursor} aria-hidden="true" />
+      )}
+      <div id="hourly-forecast-detail" hidden={!expanded}>
+        {expanded ? (
+          <>
+            {' '}
+            <SelectedSummary
+              slot={slot}
+              timezone={timezone}
+              tideLevel={slot === undefined ? undefined : trace.exact.get(slot.timeMs)}
+            />
+            <div className={styles.chart}>
+              <div className={styles.axis} aria-hidden="true">
+                <div>Local</div>
+                <div className={styles.scale}>
+                  {[scale, (2 * scale) / 3, scale / 3, 0].map((value) => (
+                    <span key={value}>
+                      {Number(value.toFixed(1))}
+                      {value === scale ? ' m' : ''}
+                    </span>
+                  ))}
+                </div>
+                <div>Period</div>
+                <div>From</div>
+                <div className={styles.energy}>≈ kJ</div>
+                <div>
+                  Wind
+                  <br />
+                  km/h
+                </div>
+                <div>Tide</div>
+              </div>
+              <div
+                ref={viewport}
+                className={styles.viewport}
+                role="group"
+                tabIndex={0}
+                aria-label="Hourly forecast timeline"
+                aria-describedby="hourly-forecast-guide"
+                onKeyDown={keydown}
+                onScroll={scrollUpdate}
+                onWheel={() => {
+                  requestedIndex.current = undefined;
+                }}
+                onPointerDown={pointerDown}
+                onPointerMove={pointerMove}
+                onPointerUp={pointerEnd}
+                onPointerCancel={pointerEnd}
+                onPointerLeave={(event) => {
+                  if (drag.current?.moved !== true) pointerEnd(event);
+                }}
+                onClick={(event) => {
+                  if (suppressClick.current) return;
+                  const target = event.target;
+                  if (!(target instanceof Element)) return;
+                  const index = target.closest<HTMLElement>('[data-hour-index]')?.dataset.hourIndex;
+                  if (index !== undefined) choose(Number(index), true);
+                }}
+              >
+                <div
+                  className={styles.track}
+                  aria-hidden="true"
+                  data-tide-curve={trace.runs.some((run) => run.length > 1)}
+                >
+                  <TideTrace trace={trace} slots={slots} />
+                  {slots.map((item, index) => (
+                    <HourColumn
+                      key={item.timeMs}
+                      slot={item}
+                      index={index}
+                      scale={scale}
+                      selected={index === selected}
+                      timezone={timezone}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className={styles.cursor} aria-hidden="true" />
+            </div>
+            <p id="hourly-forecast-guide" className={styles.guide}>
+              Swipe the chart or use the arrow keys to browse hours. Pick a date to jump days.
+            </p>
+            <p className={styles.guide}>
+              {tideStation === undefined || (tides.length === 0 && trace.runs.length === 0)
+                ? 'No predicted tide events available.'
+                : `Predicted tides at ${tideStation} · heights in metres relative to OD Malin.`}{' '}
+              <a href="/swell">Open regional swell map</a>
+            </p>
+            <details className={styles.help}>
+              <summary>About wave energy and swell colours</summary>
+              <p>
+                Energy in kJ is a deep-water estimate for one metre of crest across one wavelength,
+                from combined height and mean period. It is not power or a reading at the beach. A
+                neutral wave shows combined height when no separate swell heights are available.
+              </p>
+            </details>
+          </>
+        ) : null}
       </div>
-      <p id="hourly-forecast-guide" className={styles.guide}>
-        Swipe the chart or use the arrow keys to browse hours. Pick a date to jump days.
-      </p>
-      <p className={styles.guide}>
-        {tideStation === undefined || (tides.length === 0 && trace.runs.length === 0)
-          ? 'No predicted tide events available.'
-          : `Predicted tides at ${tideStation} · heights in metres relative to OD Malin.`}{' '}
-        <a href="/swell">Open regional swell map</a>
-      </p>
-      <details className={styles.help}>
-        <summary>About wave energy and swell colours</summary>
-        <p>
-          Energy in kJ is a deep-water estimate for one metre of crest across one wavelength, from
-          combined height and mean period. It is not power or a reading at the beach. A neutral wave
-          shows combined height when no separate swell heights are available.
-        </p>
-      </details>
     </section>
   );
 }

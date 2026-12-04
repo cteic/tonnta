@@ -18,7 +18,11 @@ export async function SpotScreen({ spotId }: { spotId: string }) {
 
   return (
     <>
-      <HomeView key={spotId} conditions={conditions} />
+      <HomeView
+        key={spotId}
+        conditions={conditions}
+        showLegacyCards={process.env.NEXT_PUBLIC_TONNTA_LEGACY_SURF_CARDS === '1'}
+      />
       <AppFooter spotId={spotId} />
     </>
   );

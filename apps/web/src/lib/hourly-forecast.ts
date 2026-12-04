@@ -158,3 +158,55 @@ export function buildTideTrace(
     high: levels.length ? Math.max(...levels) + 0.1 : 1,
   };
 }
+
+export const DAY_PARTS = [
+  { id: 'morning', label: 'Morning', hours: '06:00–12:00' },
+  { id: 'afternoon', label: 'Afternoon', hours: '12:00–18:00' },
+  { id: 'night', label: 'Night', hours: '00:00–06:00 & 18:00–24:00' },
+] as const;
+
+export type DayPart = (typeof DAY_PARTS)[number]['id'];
+
+interface DayPartPeak {
+  heightM: number;
+  periodS: number;
+  index: number;
+}
+
+export interface DayPartForecast {
+  id: DayPart;
+  label: string;
+  hours: string;
+  /** A real forecast hour, never a mix of the maximum height and a different hour's period. */
+  peak?: DayPartPeak;
+  /** If the part has gaps we can still open the hourly grid at its first available slot. */
+  firstIndex?: number;
+}
+
+function dayPartOf(clock: string): DayPart {
+  const hour = Number(clock.slice(0, 2));
+  if (hour < 6 || hour >= 18) return 'night';
+  return hour < 12 ? 'morning' : 'afternoon';
+}
+
+/** Each calendar date owns its own night hours, including both DST hours when clocks go back. */
+export function summarizeDayParts(
+  slots: readonly ForecastSlot[],
+  dayKey: string
+): DayPartForecast[] {
+  return DAY_PARTS.map(({ id, label, hours }) => {
+    const result: DayPartForecast = { id, label, hours };
+    slots.forEach((slot, index) => {
+      if (slot.dayKey !== dayKey || dayPartOf(slot.clock) !== id) return;
+      result.firstIndex ??= index;
+      const hour = slot.hour;
+      if (
+        hour === undefined ||
+        (result.peak !== undefined && result.peak.heightM >= hour.waveHeightM)
+      )
+        return;
+      result.peak = { heightM: hour.waveHeightM, periodS: hour.wavePeriodS, index };
+    });
+    return result;
+  });
+}

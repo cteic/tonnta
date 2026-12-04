@@ -18,7 +18,9 @@ vi.mock('@tonnta/web-shell', async (importOriginal) => ({
 }));
 vi.mock('@/components/spot-switcher', () => ({ SpotSwitcher: () => 'spot-picker' }));
 // Pro alerts are out of scope for the facts-only change and keep their own copy.
-vi.mock('@/components/alert-card', () => ({ AlertCard: () => 'surf-alerts' }));
+vi.mock('@/components/alert-card', () => ({
+  AlertCard: ({ manageOnly }: { manageOnly: boolean }) => (manageOnly ? null : 'surf-alerts'),
+}));
 
 const donabate = getSpot('donabate');
 if (donabate === undefined) throw new Error('Donabate missing');
@@ -104,43 +106,42 @@ describe('Surf site screen', () => {
     });
   }
 
-  it('shows plain per-day facts in the week strip', () => {
-    const text = visibleText(render(createElement(HomeView, { conditions: goConditions() })));
-    expect(text).toContain('The week ahead');
-    expect(text).toContain('9s');
-    expect(text).toContain('predicted heights in metres relative to OD Malin');
-    expect(text).toContain('sunrise');
-    expect(text).toContain('sunset');
+  it('keeps the forecast in the animated sea and starts with three compact periods', () => {
+    const html = render(createElement(HomeView, { conditions: goConditions() }), 'eiri');
+    const text = visibleText(html);
+    const sea = html.indexOf('data-testid="eiri-sea-stage"');
+    expect(sea).toBeGreaterThan(-1);
+    expect(html.indexOf('data-tonnta-animated', sea)).toBeGreaterThan(sea);
+    const forecast = html.indexOf('data-tonnta-forecast', sea);
+    expect(forecast).toBeGreaterThan(sea);
+    expect(forecast).toBeLessThan(html.indexOf('</header>', sea));
+    expect(html).toContain('data-disc="sun"');
+    expect(html).toContain('data-solar-altitude');
+    expect(text).toContain('Surf forecast');
+    for (const label of ['Morning', 'Afternoon', 'Night', 'Show hourly']) {
+      expect(text).toContain(label);
+    }
+    expect(html).not.toContain('data-testid="hourly-tide-curve"');
   });
 
-  it('shows swell fields independently and labels estimated energy and predicted tide', () => {
+  it('hides the old cards by default and restores them with the flag', () => {
     const base = goConditions();
-    const forecast = {
-      ...base,
-      hours: base.hours.map((hour, i) =>
-        i === 12
-          ? {
-              ...hour,
-              primarySwell: { heightM: 0.6, periodS: 9, directionDeg: 90 },
-              secondarySwell: { heightM: 0.3, periodS: 12 },
-            }
-          : hour
-      ),
-      tidePredictions: [
-        { time: '2026-07-04T12:00:00Z', levelM: 0.5 },
-        { time: '2026-07-04T12:05:00Z', levelM: 0.6 },
-      ],
-    };
-    const html = render(createElement(HomeView, { conditions: forecast }));
-    const text = visibleText(html);
-    expect(text).toContain('Hourly forecast');
-    expect(text).toContain('≈ 51 kJ');
-    expect(text).toContain('Primary swell 0.6 m · 9s · from E');
-    expect(text).toContain('Secondary swell 0.3 m · 12s · bearing –');
-    expect(text).toContain('Predicted tide at this hour: 0.5 m OD Malin');
-    expect(text).toContain('predicted heights in metres relative to OD Malin');
-    expect(text).not.toContain('mean sea level (MSL)');
-    expect(html).toContain('data-testid="hourly-tide-curve"');
+    const hidden = visibleText(render(createElement(HomeView, { conditions: base })));
+    const shown = visibleText(
+      render(createElement(HomeView, { conditions: base, showLegacyCards: true }))
+    );
+    for (const label of [
+      'The week ahead',
+      'Now at M2',
+      'Tides at Skerries',
+      'Sun at Donabate',
+      'surf-alerts',
+    ]) {
+      expect(hidden).not.toContain(label);
+      expect(shown).toContain(label);
+    }
+    expect(shown).toContain('predicted heights in metres relative to OD Malin');
+    expect(shown).not.toContain('mean sea level (MSL)');
   });
 
   it('links to the about page and the beach check log', () => {
@@ -150,13 +151,13 @@ describe('Surf site screen', () => {
     expect(html).toContain('regional sea estimates');
     expect(html).toContain('information, not advice');
     expect(html).toContain('spot-picker');
-    expect(html).toContain('surf-alerts');
   });
 
   it('shows the surf night screen after dark with first light as facts', () => {
     const night = Date.parse('2026-07-04T01:30:00Z');
     const dark: SpotConditions = {
       ...goConditions(),
+      loadedAt: night,
       headline: headlineFor(hours, spot, night),
     };
     expect(dark.headline.kind).toBe('dark');
@@ -173,6 +174,7 @@ describe('Surf site screen', () => {
     try {
       const dark: SpotConditions = {
         ...goConditions(),
+        loadedAt: night,
         headline: headlineFor(hours, spot, night),
       };
       const html = render(createElement(HomeView, { conditions: dark }), 'eiri');

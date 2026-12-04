@@ -7,6 +7,7 @@ import {
   buildTideTrace,
   initialForecastSlot,
   slotOnDay,
+  summarizeDayParts,
 } from './hourly-forecast';
 
 function hour(time: string, waveHeightM = 0.6): HourlyConditions {
@@ -85,5 +86,47 @@ describe('station tide predictions', () => {
     ]);
     expect(trace.exact.get(start)).toBe(0.3);
     expect(trace.exact.get(end)).toBeUndefined();
+  });
+});
+
+describe('three local-day forecast parts', () => {
+  it('uses the period from the actual peak hour and does not carry the next day into Night', () => {
+    const { slots, days } = buildForecastTimeline(
+      [
+        hour('2026-07-04T04:00:00Z', 0.9), // 05:00 local: early Night
+        { ...hour('2026-07-04T05:00:00Z', 1.2), wavePeriodS: 6 }, // 06:00 Morning
+        { ...hour('2026-07-04T06:00:00Z', 0.8), wavePeriodS: 11 },
+        hour('2026-07-04T11:00:00Z', 1.7), // 12:00 Afternoon
+        hour('2026-07-04T17:00:00Z', 1.3), // 18:00 late Night
+        hour('2026-07-04T23:00:00Z', 3.2), // Next date in Dublin
+      ],
+      [],
+      'Europe/Dublin'
+    );
+    const parts = summarizeDayParts(slots, days[0]?.key ?? '');
+    expect(parts.map((part) => part.label)).toEqual(['Morning', 'Afternoon', 'Night']);
+    expect(parts.map((part) => [part.peak?.heightM, part.peak?.periodS])).toEqual([
+      [1.2, 6],
+      [1.7, 7],
+      [1.3, 7],
+    ]);
+    const nightPeak = parts[2]?.peak?.index;
+    expect(nightPeak === undefined ? undefined : slots[nightPeak]?.clock).toBe('18:00');
+  });
+
+  it('keeps missing parts empty and allows an hourly jump only if that part intersects the forecast', () => {
+    const { slots, days } = buildForecastTimeline(
+      [hour('2026-07-04T08:00:00Z', 0), hour('2026-07-04T18:00:00Z', 0.8)],
+      [],
+      'Europe/Dublin'
+    );
+    const parts = summarizeDayParts(slots, days[0]?.key ?? '');
+    expect(parts[0]?.peak?.heightM).toBe(0);
+    expect(parts[1]?.peak).toBeUndefined();
+    expect(parts[1]?.firstIndex).toBeDefined();
+    const absent = summarizeDayParts(slots, 'Another day');
+    expect(absent.every((part) => part.firstIndex === undefined && part.peak === undefined)).toBe(
+      true
+    );
   });
 });

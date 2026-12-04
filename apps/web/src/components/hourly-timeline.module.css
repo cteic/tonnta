@@ -312,3 +312,148 @@
 .selectedTide span {
   display: block;
 }
+
+.card {
+  /* Keep the seas behind the whole card without laying text directly on moving waves. */
+  background: color-mix(in srgb, var(--forecast-surface) 86%, var(--forecast-bg));
+}
+
+.header {
+  display: flex;
+  gap: 6px;
+  min-height: 49px;
+  padding: 2px 8px 0 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header .heading {
+  padding: 0;
+  font-size: clamp(18px, 5vw, 23px);
+}
+
+.disclosure {
+  min-height: 44px;
+  flex: none;
+  border: 0;
+  padding: 0 6px;
+  background: transparent;
+  color: var(--forecast-text);
+  font:
+    600 12px/1 'General Sans',
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.disclosure:focus-visible,
+.part:focus-visible {
+  outline: 2px solid var(--forecast-accent);
+  outline-offset: -2px;
+}
+
+.days {
+  padding-top: 0;
+}
+
+.days button {
+  min-height: 44px;
+}
+
+.overview {
+  padding: 0 8px 8px;
+}
+
+.overviewLabel {
+  margin: 0 0 5px 2px;
+  color: var(--forecast-muted);
+  font:
+    10px/1.2 'Spline Sans Mono',
+    monospace;
+}
+
+.partGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.part {
+  display: grid;
+  grid-template-rows: auto 2.2em auto;
+  gap: 3px;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  min-height: 68px;
+  padding: 6px 5px 5px;
+  border: 1px solid var(--forecast-line);
+  border-radius: 7px;
+  background: var(--forecast-bg);
+  color: var(--forecast-text);
+  text-align: left;
+  font:
+    11px/1.1 'General Sans',
+    sans-serif;
+  cursor: pointer;
+}
+
+.part b {
+  font-size: clamp(10px, 2.7vw, 12px);
+}
+
+.partHours {
+  font:
+    9px/1.15 'Spline Sans Mono',
+    monospace;
+  color: var(--forecast-muted);
+}
+
+.partReading {
+  font-weight: 600;
+  font-size: clamp(10px, 2.8vw, 12px);
+  white-space: nowrap;
+}
+
+.partReading small {
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--forecast-muted);
+}
+
+.part:disabled {
+  cursor: default;
+  color: var(--forecast-muted);
+}
+
+@media (min-width: 520px) {
+  .overview {
+    padding-inline: 12px;
+  }
+
+  .partGrid {
+    gap: 6px;
+  }
+
+  .part {
+    padding-inline: 8px;
+  }
+}
+
+.partTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px;
+  width: 100%;
+}
+
+.partTitle span {
+  color: var(--forecast-muted);
+  font-size: 9px;
+}
+
+.part:disabled .partTitle span {
+  display: none;
+}

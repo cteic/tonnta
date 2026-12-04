@@ -1,0 +1,39 @@
+.footer {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px 24px 28px;
+  border-top: 1px solid var(--footer-border);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  margin-bottom: 8px;
+}
+
+.links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--footer-link);
+  font-size: 13px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.links a:hover {
+  color: var(--footer-accent);
+}
+
+.links a:focus-visible {
+  outline: 2px solid var(--footer-accent);
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0;
+  color: var(--footer-notice);
+  font-size: 12px;
+  line-height: 1.65;
+}
