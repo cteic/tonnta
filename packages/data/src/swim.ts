@@ -7,7 +7,7 @@ import type {
 } from '@tonnta/types';
 
 import { isDaylightHour } from './daylight';
-import { THUNDERSTORM_REASON, isThunderstorm } from './weather';
+import { isThunderstorm, THUNDERSTORM_REASON } from './weather';
 
 /**
  * The Snámh engine — the surf verdict inverted. Flat, calm water is a bad

@@ -4,22 +4,22 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { SwellMapManifest, TileName } from '@tonnta/swell-map';
 import {
-  HEIGHT_BANDS,
-  SWELL_INKS,
   cellForLonLat,
   crestStrokes,
   decodeTile,
+  HEIGHT_BANDS,
   isSwellMapManifest,
   paintTile,
+  SWELL_INKS,
 } from '@tonnta/swell-map';
 
 import {
-  TILE_LABELS,
   frameIndexNearest,
   frameLabel,
   frameUrl,
   latestManifestUrl,
   spotsOnMap,
+  TILE_LABELS,
 } from '@/lib/swell-map';
 
 /** Screen pixels per grid cell. The bands stay flat: no smoothing between cells. */

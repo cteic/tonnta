@@ -1,9 +1,9 @@
 import {
-  MAX_FORECAST_AGE_MS,
-  MAX_WATER_QUALITY_AGE_MS,
   currentHourOf,
   headlineFor,
   isForecastFresh,
+  MAX_FORECAST_AGE_MS,
+  MAX_WATER_QUALITY_AGE_MS,
   nextGoodWindow,
   waterQualityMessage,
 } from '@tonnta/data';
@@ -14,10 +14,10 @@ import type { SpotOutlook } from '@/lib/conditions';
 import { chartHoursAt, swimOutlookAt } from '@/lib/conditions';
 import {
   BOARD_LABEL,
-  VERDICT_LABEL,
-  WIND_STATE_LABEL,
   formatDayName,
   formatHourRange,
+  VERDICT_LABEL,
+  WIND_STATE_LABEL,
 } from '@/lib/format';
 import { useDaylightClock } from '@/lib/use-daylight-clock';
 

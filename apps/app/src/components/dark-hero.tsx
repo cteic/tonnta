@@ -4,7 +4,7 @@ import { firstLightLabel } from '@tonnta/data';
 import type { Spot, SwimVerdictResult, VerdictResult } from '@tonnta/types';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
-import { VERDICT_LABEL, formatHour } from '@/lib/format';
+import { formatHour, VERDICT_LABEL } from '@/lib/format';
 
 import { Body, Eyebrow } from './screen';
 

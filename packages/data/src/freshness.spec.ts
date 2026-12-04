@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_FORECAST_AGE_MS, isForecastFresh } from './freshness';
+import { isForecastFresh, MAX_FORECAST_AGE_MS } from './freshness';
 
 describe('Retained forecast freshness', () => {
   it('expires one hour after checking sources', () => {

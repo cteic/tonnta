@@ -1,4 +1,4 @@
-import { SPOTS, formatDayName, formatHour } from '@tonnta/data';
+import { formatDayName, formatHour, SPOTS } from '@tonnta/data';
 import type { SwellMapFrame, SwellMapManifest, TileName } from '@tonnta/swell-map';
 
 import { PRO_API_URL } from '@/lib/pricing';
