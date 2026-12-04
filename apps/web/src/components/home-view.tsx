@@ -188,6 +188,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
             margin: '0 auto',
             padding: '28px 24px 8px',
             display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr)',
             gap: 16,
           }}
         >

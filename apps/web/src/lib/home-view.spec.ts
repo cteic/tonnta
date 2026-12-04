@@ -108,7 +108,7 @@ describe('Surf site screen', () => {
     const text = visibleText(render(createElement(HomeView, { conditions: goConditions() })));
     expect(text).toContain('The week ahead');
     expect(text).toContain('9s');
-    expect(text).toContain('MSL');
+    expect(text).toContain('predicted heights in metres relative to OD Malin');
     expect(text).toContain('sunrise');
     expect(text).toContain('sunset');
   });
@@ -138,6 +138,8 @@ describe('Surf site screen', () => {
     expect(text).toContain('Primary swell 0.6 m · 9s · from E');
     expect(text).toContain('Secondary swell 0.3 m · 12s · bearing –');
     expect(text).toContain('Predicted tide at this hour: 0.5 m OD Malin');
+    expect(text).toContain('predicted heights in metres relative to OD Malin');
+    expect(text).not.toContain('mean sea level (MSL)');
     expect(html).toContain('data-testid="hourly-tide-curve"');
   });
 
