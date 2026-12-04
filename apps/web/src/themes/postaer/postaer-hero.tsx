@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import type { Board, HourlyConditions, Spot } from '@tonnta/types';
-import { SeaStateLabel, boardTag, surfHourFacts } from '@tonnta/web-conditions';
+import { boardTag, SeaStateLabel, surfHourFacts } from '@tonnta/web-conditions';
 
 import { sharePoster } from './poster-export';
 import type { PosterInput } from './poster-scene';
