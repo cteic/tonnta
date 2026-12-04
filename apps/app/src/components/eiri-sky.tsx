@@ -14,9 +14,9 @@ import Svg, {
 } from 'react-native-svg';
 
 import {
+  discLiftPx,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
-  discLiftPx,
   seaBandPath,
   seaBands,
   skyAboveHorizon,
