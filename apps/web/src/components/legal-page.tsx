@@ -1,10 +1,13 @@
+'use client';
+
 import type { CSSProperties, ReactNode } from 'react';
+
+import { useAppTheme } from '@tonnta/web-shell';
 
 const PAGE: CSSProperties = {
   maxWidth: 720,
   margin: '0 auto',
   padding: '48px 20px 96px',
-  color: '#C9D4D2',
   fontSize: 16,
   lineHeight: 1.6,
 };
@@ -12,10 +15,9 @@ const PAGE: CSSProperties = {
 const HEADING: CSSProperties = {
   fontFamily: "'Clash Display', sans-serif",
   fontWeight: 700,
-  color: '#E8ECEB',
 };
 
-const MUTED: CSSProperties = { color: '#6E8A90', fontSize: 14 };
+const MUTED: CSSProperties = { fontSize: 14 };
 
 interface LegalPageProps {
   title: string;
@@ -25,10 +27,11 @@ interface LegalPageProps {
 
 /** The plain reading layout shared by the privacy policy and the terms. */
 export function LegalPage({ title, updated, children }: LegalPageProps) {
+  const { tokens } = useAppTheme().theme;
   return (
-    <main style={PAGE}>
-      <h1 style={{ ...HEADING, fontSize: 36, margin: 0 }}>{title}</h1>
-      <p style={MUTED}>Last updated {updated}</p>
+    <main style={{ ...PAGE, color: tokens.text }}>
+      <h1 style={{ ...HEADING, color: tokens.text, fontSize: 36, margin: 0 }}>{title}</h1>
+      <p style={{ ...MUTED, color: tokens.textMuted }}>Last updated {updated}</p>
       {children}
     </main>
   );
@@ -40,9 +43,10 @@ interface LegalSectionProps {
 }
 
 export function LegalSection({ title, children }: LegalSectionProps) {
+  const { tokens } = useAppTheme().theme;
   return (
     <section style={{ marginTop: 40 }}>
-      <h2 style={{ ...HEADING, fontSize: 22, margin: '0 0 12px' }}>{title}</h2>
+      <h2 style={{ ...HEADING, color: tokens.text, fontSize: 22, margin: '0 0 12px' }}>{title}</h2>
       {children}
     </section>
   );
