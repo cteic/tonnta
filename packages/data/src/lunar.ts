@@ -88,3 +88,20 @@ export function moonLitPath(cx: number, cy: number, r: number, phase: MoonPhase)
   const rx = Math.abs(1 - 2 * phase.illumination) * r;
   return `M ${top} A ${String(r)} ${String(r)} 0 0 ${String(outerSweep)} ${bottom} A ${rx.toFixed(2)} ${String(r)} 0 0 ${String(innerSweep)} ${top} Z`;
 }
+
+export interface MoonCrater {
+  /** Offset from the centre, as a fraction of the radius. */
+  x: number;
+  y: number;
+  /** Size, as a fraction of the radius. */
+  r: number;
+}
+
+/** Where the craters sit on a drawn moon, so the app and the website draw the same face. */
+export const MOON_CRATERS: readonly MoonCrater[] = [
+  { x: -0.34, y: -0.3, r: 0.2 },
+  { x: 0.3, y: 0.12, r: 0.15 },
+  { x: -0.06, y: 0.44, r: 0.12 },
+  { x: 0.42, y: -0.4, r: 0.09 },
+  { x: -0.5, y: 0.2, r: 0.1 },
+];

@@ -149,6 +149,10 @@ describe('Surf site screen', () => {
       expect(html).toContain('data-testid="dark-hero"');
       expect(html).toContain('data-testid="eiri-disc"');
       expect(html).toContain('data-disc="moon"');
+      // The moon is drawn in tonight's phase, not as a plain disc.
+      expect(html).toMatch(
+        /data-moon-phase="(new|waxing crescent|first quarter|waxing gibbous|full|waning gibbous|last quarter|waning crescent)"/
+      );
       const text = visibleText(html);
       expect(text).toContain('Dark now');
       expect(text).toContain('Sunrise is at');
