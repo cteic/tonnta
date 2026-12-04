@@ -35,8 +35,8 @@ export { SEA_BAND_DRIFT, SEA_BAND_HEIGHT, seaBandPath, seaBands } from './sea-ba
 export type { SeaBand } from './sea-bands';
 export { discLiftPx, skyAboveHorizon, solarScene, sunPosition } from './solar';
 export type { SkyPhase, SkyStop, SolarScene } from './solar';
-export { SYNODIC_MONTH_DAYS, moonLitPath, moonPhase } from './lunar';
-export type { MoonPhase, MoonPhaseName } from './lunar';
+export { MOON_CRATERS, SYNODIC_MONTH_DAYS, moonLitPath, moonPhase } from './lunar';
+export type { MoonCrater, MoonPhase, MoonPhaseName } from './lunar';
 export type { SeaState, SeaStateWord } from './sea-state';
 export { findGoodWindows, nextGoodWindow, summarizeDayFacts, summarizeDays } from './summary';
 export type { GoodWindow } from './summary';

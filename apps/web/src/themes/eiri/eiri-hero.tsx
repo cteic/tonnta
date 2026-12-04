@@ -1,10 +1,17 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
-import { discLiftPx, skyAboveHorizon, solarScene, surfChips } from '@tonnta/data';
-import type { SolarScene } from '@tonnta/data';
+import {
+  MOON_CRATERS,
+  discLiftPx,
+  moonLitPath,
+  skyAboveHorizon,
+  solarScene,
+  surfChips,
+} from '@tonnta/data';
+import type { MoonPhase, SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
 import { SeaBands, SeaStateLabel } from '@tonnta/web-conditions';
 import { boardTag, formatHour, surfHourFacts } from '@tonnta/web-conditions';
@@ -53,6 +60,60 @@ function useScene(latitude: number, longitude: number): SolarScene {
   }, []);
 
   return solarScene(now, latitude, longitude);
+}
+
+/** The moon is drawn a little smaller than the sun, as before. */
+const MOON_SIZE = 30;
+
+/**
+ * Tonight's moon, the same face the app draws: a dark disc with a faint rim, so
+ * even a new moon shows, then the lit part in this phase with its craters.
+ */
+function MoonFace({ moon }: { moon: MoonPhase }) {
+  const centre = MOON_SIZE / 2;
+  const radius = centre - 0.5;
+  const lit = moonLitPath(centre, centre, radius, moon);
+  // useId can contain characters a url(#id) reference cannot.
+  const clipId = `moon-lit-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <svg
+      width={MOON_SIZE}
+      height={MOON_SIZE}
+      viewBox={`0 0 ${MOON_SIZE} ${MOON_SIZE}`}
+      data-moon-phase={moon.name}
+      style={{ display: 'block' }}
+    >
+      <circle
+        cx={centre}
+        cy={centre}
+        r={radius}
+        fill="#1E2836"
+        stroke="rgba(233, 237, 242, 0.28)"
+      />
+      {lit === '' ? null : (
+        <>
+          <defs>
+            <clipPath id={clipId}>
+              <path d={lit} />
+            </clipPath>
+          </defs>
+          <path d={lit} fill="#E9EDF2" />
+          <g clipPath={`url(#${clipId})`}>
+            {MOON_CRATERS.map((crater) => (
+              <circle
+                key={`${crater.x}-${crater.y}`}
+                cx={centre + crater.x * radius}
+                cy={centre + crater.y * radius}
+                r={crater.r * radius}
+                fill="#B7C1CE"
+                opacity={0.8}
+              />
+            ))}
+          </g>
+        </>
+      )}
+    </svg>
+  );
 }
 
 function GlassChip({ value, label, scene }: { value: string; label: string; scene: SolarScene }) {
@@ -135,21 +196,23 @@ export function EiriHero({
             position: 'absolute',
             left: scene.phase === 'day' ? '76%' : '50%',
             bottom: discLiftPx(scene),
-            width: scene.disc === 'sun' ? 46 : 30,
-            height: scene.disc === 'sun' ? 46 : 30,
+            width: scene.disc === 'sun' ? 46 : MOON_SIZE,
+            height: scene.disc === 'sun' ? 46 : MOON_SIZE,
             transform: 'translateX(-50%)',
             borderRadius: '50%',
-            background: scene.disc === 'sun' ? '#FFE3AD' : '#E9EDF2',
-            filter: 'blur(0.5px)',
+            background: scene.disc === 'sun' ? '#FFE3AD' : 'transparent',
+            filter: scene.disc === 'sun' ? 'blur(0.5px)' : undefined,
             boxShadow:
               scene.disc === 'sun'
                 ? `0 0 ${24 + scene.glow * 30}px ${6 + scene.glow * 8}px rgba(255, 210, 140, ${
                     0.3 + scene.glow * 0.4
                   })`
-                : '0 0 18px 4px rgba(220, 228, 240, 0.35)',
+                : `0 0 18px 4px rgba(220, 228, 240, ${0.1 + scene.moon.illumination * 0.3})`,
             opacity: scene.phase === 'day' ? 0.55 : 1,
           }}
-        />
+        >
+          {scene.disc === 'moon' ? <MoonFace moon={scene.moon} /> : null}
+        </div>
         {/* horizon line + glow */}
         <div
           aria-hidden

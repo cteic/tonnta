@@ -16,6 +16,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import {
+  MOON_CRATERS,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
   discLiftPx,
@@ -150,15 +151,6 @@ export function EiriSky({ scene }: EiriSkyProps) {
 /** The moon is a little larger than the old plain disc, so its phase and craters read. */
 const MOON_RADIUS = 18;
 
-/** Crater spots: centre offsets and size as fractions of the moon's radius. */
-const CRATERS = [
-  { x: -0.34, y: -0.3, r: 0.2 },
-  { x: 0.3, y: 0.12, r: 0.15 },
-  { x: -0.06, y: 0.44, r: 0.12 },
-  { x: 0.42, y: -0.4, r: 0.09 },
-  { x: -0.5, y: 0.2, r: 0.1 },
-] as const;
-
 interface MoonFaceProps {
   cx: number;
   cy: number;
@@ -191,7 +183,7 @@ function MoonFace({ cx, cy, r, moon }: MoonFaceProps) {
           </Defs>
           <Path d={lit} fill="#E9EDF2" />
           <G clipPath="url(#moon-lit)">
-            {CRATERS.map((crater) => (
+            {MOON_CRATERS.map((crater) => (
               <Circle
                 key={`${String(crater.x)}-${String(crater.y)}`}
                 cx={cx + crater.x * r}
