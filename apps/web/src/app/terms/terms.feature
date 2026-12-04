@@ -11,5 +11,9 @@ Feature: Terms of service
 
   Scenario: The terms show the current Pro prices
     Given the terms page
-    Then it shows the annual and founder prices from the pricing module
+    Then it shows the same annual and founder prices as the Pro page
     And it links to the privacy policy
+
+  Scenario: The terms are readable in every theme
+    Given the terms page in each theme
+    Then its headings and text use that theme's text colours
