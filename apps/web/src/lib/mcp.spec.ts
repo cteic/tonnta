@@ -180,36 +180,35 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('A spot outside Ireland is named with its own country', ({ Given, When, Then, And }) => {
+  Scenario('An Irish spot links to its forecast', ({ Given, When, Then, And }) => {
     let body: unknown;
     let response: JsonRpcResponse | undefined;
 
-    Given('conditions at El Cotillo, Fuerteventura', () => {
+    Given('conditions at Strandhill, County Sligo', () => {
       body = {
         jsonrpc: '2.0',
         id: 8,
         method: 'tools/call',
-        params: { name: SURF_TOOL_NAME, arguments: { spot_id: 'el-cotillo' } },
+        params: { name: SURF_TOOL_NAME, arguments: { spot_id: 'strandhill' } },
       };
     });
     When('the agent calls get_surf_conditions for that spot', async () => {
       const conditions = conditionsFixture();
-      conditions.spot = spotNamed('el-cotillo');
+      conditions.spot = spotNamed('strandhill');
       response = await handleMcpRequest(body, dependencies(conditions));
     });
-    Then('the summary places it in Spain, not Ireland', () => {
+    Then('the summary places it in County Sligo, Ireland', () => {
       const text = firstText(resultOf(response).content);
-      expect(text).toContain('El Cotillo, Fuerteventura, Spain');
-      expect(text).not.toContain('Ireland');
+      expect(text).toContain('Strandhill, County Sligo, Ireland');
       expect(resultOf(response).structuredContent).toMatchObject({
-        spot: { id: 'el-cotillo', country: 'ES' },
+        spot: { id: 'strandhill', country: 'IE' },
       });
     });
     And("it links to that spot's own page rather than the home page", () => {
       const text = firstText(resultOf(response).content);
-      expect(text).toContain('/s/el-cotillo');
+      expect(text).toContain('/s/strandhill');
       expect(resultOf(response).structuredContent).toMatchObject({
-        source: `${SITE_URL}/s/el-cotillo`,
+        source: `${SITE_URL}/s/strandhill`,
       });
     });
   });
@@ -494,3 +493,31 @@ it('expires notice retrieval metadata even with negative weather advice', () => 
   expect(result.waterQualityStatus).toBe('not-reported');
   expect(result.validUntil).toBe(new Date(NOW.getTime() + 900_000).toISOString());
 });
+
+it.each(['el-cotillo', 'corralejo'])(
+  'does not advertise or fetch retired public spot %s',
+  async (spotId) => {
+    const calls: string[] = [];
+    const deps = {
+      ...dependencies(),
+      loadConditions: (id: string) => {
+        calls.push(id);
+        return Promise.resolve(conditionsFixture());
+      },
+    };
+    const schema = await handleMcpRequest({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, deps);
+    expect(JSON.stringify(schema)).not.toContain(spotId);
+    const response = await handleMcpRequest(
+      {
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: { name: SURF_TOOL_NAME, arguments: { spot_id: spotId } },
+      },
+      deps
+    );
+    expect(resultOf(response).isError).toBe(true);
+    expect(firstText(resultOf(response).content)).toContain('No such spot');
+    expect(calls).toEqual([]);
+  }
+);

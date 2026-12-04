@@ -1,0 +1,264 @@
+.trigger,
+.close,
+.clear,
+.result {
+  color: var(--spot-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.trigger:focus-visible,
+.close:focus-visible,
+.clear:focus-visible,
+.result:focus-visible {
+  outline: 2px solid var(--spot-accent);
+  outline-offset: -2px;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--spot-border);
+  border-radius: 999px;
+  background: var(--spot-surface);
+  font:
+    600 13px 'General Sans',
+    sans-serif;
+  white-space: nowrap;
+}
+
+.trigger svg,
+.field svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 1.5;
+}
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 476px);
+  max-width: 100%;
+  max-height: min(89dvh, 580px);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--spot-border);
+  border-radius: 20px 20px 0 0;
+  background: var(--spot-surface);
+  color: var(--spot-text);
+  font:
+    16px 'General Sans',
+    sans-serif;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: arrive 160ms ease-out;
+}
+
+.sheet::backdrop {
+  background: rgb(7 20 24 / 69%);
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(10px);
+    opacity: 0.7;
+  }
+}
+
+@media (min-width: 520px) {
+  .sheet {
+    inset: 0;
+    margin: auto;
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
+}
+
+.controls {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 11px 13px 9px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.heading h2 {
+  margin: 0;
+  font:
+    clamp(24px, 7vw, 32px)/1 'Clash Display',
+    sans-serif;
+}
+
+.close,
+.clear {
+  min-height: 44px;
+  border: 1px solid var(--spot-border);
+  border-radius: 8px;
+  background: var(--spot-background);
+}
+
+.close {
+  min-width: 44px;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.clear {
+  padding: 0 7px;
+  font-size: 12px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 51px;
+  padding: 0 5px 0 10px;
+  border: 1px solid var(--spot-border);
+  border-radius: 10px;
+  background: var(--spot-background);
+  color: var(--spot-muted);
+}
+
+.field:focus-within {
+  outline: 2px solid var(--spot-accent);
+  outline-offset: -1px;
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 2px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--spot-text);
+  font: inherit;
+}
+
+.field input::placeholder {
+  color: var(--spot-muted);
+}
+
+.count,
+.results h3 {
+  color: var(--spot-muted);
+  font:
+    11px 'Spline Sans Mono',
+    monospace;
+}
+
+.count {
+  margin: 0;
+}
+
+.results {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 13px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--spot-border);
+}
+
+.results h3 {
+  margin: 10px 0 3px;
+}
+
+.results ul {
+  display: grid;
+  gap: 1px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.result:hover,
+.result:focus-visible {
+  background: var(--spot-background);
+}
+
+.result[aria-current='true'] {
+  border-color: var(--spot-border);
+  background: var(--spot-accent-surface);
+}
+
+.result strong {
+  display: block;
+  font-size: 15px;
+}
+
+.irish {
+  display: block;
+  margin-top: 1px;
+  color: var(--spot-muted);
+  font:
+    11px 'Spline Sans Mono',
+    monospace;
+}
+
+.current {
+  font:
+    11px 'Spline Sans Mono',
+    monospace;
+  white-space: nowrap;
+}
+
+.chevron {
+  color: var(--spot-muted);
+}
+
+.empty {
+  padding: 14px 5px 2px;
+}
+
+.empty p {
+  margin: 5px 0;
+  color: var(--spot-muted);
+  font-size: 14px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

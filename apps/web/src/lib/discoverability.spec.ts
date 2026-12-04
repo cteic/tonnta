@@ -193,10 +193,10 @@ describeFeature(feature, ({ Scenario }) => {
         expect(entries.every((entry) => entry.url.startsWith(`${origin}/`))).toBe(true);
       }
     );
-    And('it lists a spot route for every spot except the default one', () => {
-      const expected = SPOTS.filter((spot) => spot.id !== DEFAULT_SPOT_ID).map(
-        (spot) => `${origin}/s/${spot.id}`
-      );
+    And('it lists a spot route for every Irish spot except the default one', () => {
+      const expected = SPOTS.filter(
+        (spot) => spot.country === 'IE' && spot.id !== DEFAULT_SPOT_ID
+      ).map((spot) => `${origin}/s/${spot.id}`);
       expect(expected.length).toBeGreaterThan(0);
       expect(
         entries

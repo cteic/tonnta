@@ -29,12 +29,13 @@ describe('Web shell', () => {
   it('renders the spot menu closed until opened', () => {
     const html = renderToStaticMarkup(
       <ThemeProvider>
-        <SpotMenu activeSpotId="donabate" onSelect={() => undefined} />
+        <SpotMenu activeSpotId="donabate" spots={[]} onSelect={() => undefined} />
       </ThemeProvider>
     );
-    expect(html).toContain('aria-label="Change spot"');
+    expect(html).toContain('Change beach');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain('role="menu"');
+    expect(html).toContain('<dialog');
+    expect(html).not.toMatch(/<dialog[^>]* open/);
   });
 
   it('preloads only fonts served from the site root', () => {

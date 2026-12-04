@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { DEFAULT_SPOT_ID, getSpot } from '@tonnta/data';
+import { DEFAULT_SPOT_ID } from '@tonnta/data';
 
 import { SpotScreen } from '@/components/spot-screen';
 import { indexingMetadata } from '@/lib/page-metadata';
+import { publicSurfSpot } from '@/lib/surf-spots';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ interface SpotPageProps {
 export async function generateMetadata({ params }: SpotPageProps): Promise<Metadata> {
   const { spotId } = await params;
   const indexing = await indexingMetadata();
-  const spot = getSpot(spotId);
+  const spot = publicSurfSpot(spotId);
   if (spot === undefined) {
     return indexing;
   }
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: SpotPageProps): Promise<Metad
 
 export default async function SpotPage({ params }: SpotPageProps) {
   const { spotId } = await params;
-  if (getSpot(spotId) === undefined) {
+  if (publicSurfSpot(spotId) === undefined) {
     notFound();
   }
   return <SpotScreen spotId={spotId} />;

@@ -1,6 +1,8 @@
 import type { Metadata, MetadataRoute } from 'next';
 
-import { DEFAULT_SPOT_ID, SPOTS } from '@tonnta/data';
+import { DEFAULT_SPOT_ID } from '@tonnta/data';
+
+import { PUBLIC_SURF_SPOTS } from './surf-spots';
 
 /**
  * Crawler-facing artefacts: the robots.txt body and the sitemap entries.
@@ -48,13 +50,13 @@ const FIXED_PATHS: readonly PublicPath[] = [
 ];
 
 /**
- * One `/s/<id>` entry per spot in the registry, minus the default spot: `/`
+ * One `/s/<id>` entry per published Irish spot, minus the default spot: `/`
  * already serves Donabate, so listing `/s/donabate` too would offer crawlers
- * two URLs for one page. Driving this off `SPOTS` means a new spot reaches
+ * two URLs for one page. Driving this off the public catalogue means a new spot reaches
  * the sitemap as a registry entry, not a sitemap edit.
  */
 function spotPaths(): PublicPath[] {
-  return SPOTS.filter((spot) => spot.id !== DEFAULT_SPOT_ID).map((spot) => ({
+  return PUBLIC_SURF_SPOTS.filter((spot) => spot.id !== DEFAULT_SPOT_ID).map((spot) => ({
     path: `/s/${spot.id}`,
     priority: 0.8,
     changeFrequency: 'hourly',

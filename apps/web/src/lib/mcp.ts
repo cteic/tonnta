@@ -2,8 +2,6 @@ import {
   DEFAULT_SPOT_ID,
   MAX_FORECAST_AGE_MS,
   MAX_WATER_QUALITY_AGE_MS,
-  SPOTS,
-  getSpot,
   isRecord,
   sunTimes,
   waterQualityMessage,
@@ -22,6 +20,7 @@ import {
 import { conditionsAt } from '@tonnta/web-conditions';
 
 import { SITE_NAME, SITE_URL } from '@/lib/site';
+import { PUBLIC_SURF_SPOTS, publicSurfSpot } from '@/lib/surf-spots';
 
 /**
  * A minimal MCP server over JSON-RPC 2.0, hand-rolled — the surface is
@@ -31,14 +30,14 @@ import { SITE_NAME, SITE_URL } from '@/lib/site';
  * One tool, deliberately: the question an agent actually gets asked about
  * this site is "is it worth surfing today?", and that is what
  * `get_surf_conditions` answers — in prose first, numbers second.
- * It takes a spot id, so every spot in the registry is reachable.
+ * It takes a spot id, so every published spot is reachable.
  */
 
 export const MCP_PROTOCOL_VERSION = '2026-07-28';
 export const SURF_TOOL_NAME = 'get_surf_conditions';
 
 /** Advertised in the tool schema so an agent need not guess a spot id. */
-const SPOT_IDS: readonly string[] = SPOTS.map((spot) => spot.id);
+const SPOT_IDS: readonly string[] = PUBLIC_SURF_SPOTS.map((spot) => spot.id);
 
 export const JSON_RPC_INVALID_REQUEST = -32600;
 export const JSON_RPC_METHOD_NOT_FOUND = -32601;
@@ -380,7 +379,7 @@ async function callTool(
   if (args === undefined) {
     return failure(id, JSON_RPC_INVALID_PARAMS, 'spot_id must be a non-empty string.');
   }
-  if (getSpot(args.spotId) === undefined) {
+  if (publicSurfSpot(args.spotId) === undefined) {
     return toolError(id, `No such spot: ${args.spotId}. Known spots: ${SPOT_IDS.join(', ')}.`);
   }
 

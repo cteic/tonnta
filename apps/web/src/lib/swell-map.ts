@@ -1,7 +1,8 @@
-import { SPOTS, formatDayName, formatHour } from '@tonnta/data';
+import { formatDayName, formatHour } from '@tonnta/data';
 import type { SwellMapFrame, SwellMapManifest, TileName } from '@tonnta/swell-map';
 
 import { PRO_API_URL } from '@/lib/pricing';
+import { PUBLIC_SURF_SPOTS } from '@/lib/surf-spots';
 
 /** The worker serves the data images the scheduled encoder job writes to R2. */
 export const SWELL_MAP_BASE_URL = `${PRO_API_URL}/swell-map`;
@@ -56,7 +57,7 @@ export interface MapSpot {
 /** Tonnta spots that fall inside the map's grid. */
 export function spotsOnMap(manifest: SwellMapManifest): MapSpot[] {
   const { latNorth, latSouth, lonWest, lonEast } = manifest.grid;
-  return SPOTS.filter(
+  return PUBLIC_SURF_SPOTS.filter(
     (spot) =>
       spot.latitude <= latNorth &&
       spot.latitude >= latSouth &&

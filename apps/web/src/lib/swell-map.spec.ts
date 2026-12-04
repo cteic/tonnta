@@ -63,6 +63,16 @@ describe('frameIndexNearest', () => {
 });
 
 describe('spotsOnMap', () => {
+  it('excludes Fuerteventura pins even inside a large map grid', () => {
+    const ids = spotsOnMap({
+      ...MANIFEST,
+      grid: { ...MANIFEST.grid, latSouth: 20, lonWest: -25 },
+    }).map((spot) => spot.id);
+    expect(ids).toContain('donabate');
+    expect(ids).not.toContain('el-cotillo');
+    expect(ids).not.toContain('corralejo');
+  });
+
   it('marks Donabate and leaves out spots outside the grid', () => {
     const ids = spotsOnMap(MANIFEST).map((spot) => spot.id);
     expect(ids).toContain('donabate');
