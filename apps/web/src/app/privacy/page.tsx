@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { LegalPage, LegalSection as Section } from '@/components/legal-page';
 import { indexingMetadata } from '@/lib/page-metadata';
 
 const BASE_METADATA: Metadata = {
@@ -16,43 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 const UPDATED = '22 October 2026';
 const CONTACT = 'contact@cteic.ie';
 
-const PAGE: React.CSSProperties = {
-  maxWidth: 720,
-  margin: '0 auto',
-  padding: '48px 20px 96px',
-  color: '#C9D4D2',
-  fontSize: 16,
-  lineHeight: 1.6,
-};
-
-const HEADING: React.CSSProperties = {
-  fontFamily: "'Clash Display', sans-serif",
-  fontWeight: 700,
-  color: '#E8ECEB',
-};
-
-const MUTED: React.CSSProperties = { color: '#6E8A90', fontSize: 14 };
-
-interface SectionProps {
-  title: string;
-  children: React.ReactNode;
-}
-
-function Section({ title, children }: SectionProps) {
-  return (
-    <section style={{ marginTop: 40 }}>
-      <h2 style={{ ...HEADING, fontSize: 22, margin: '0 0 12px' }}>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 export default function PrivacyPage() {
   return (
-    <main style={PAGE}>
-      <h1 style={{ ...HEADING, fontSize: 36, margin: 0 }}>Privacy policy</h1>
-      <p style={MUTED}>Last updated {UPDATED}</p>
-
+    <LegalPage title="Privacy policy" updated={UPDATED}>
       <p>
         Tonnta is made by Comhairle Teicneolaíochta Teoranta (cteic), an Irish company, which is the
         data controller for the Tonnta website, the Tonnta app for iOS and Android, and its
@@ -145,6 +112,6 @@ export default function PrivacyPage() {
       <Section title="Changes">
         <p>If this policy changes, we update this page and the date at the top.</p>
       </Section>
-    </main>
+    </LegalPage>
   );
 }
