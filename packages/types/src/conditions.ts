@@ -47,6 +47,8 @@ export interface Spot {
   epaBeachId?: string;
   /** Verdict tuning for this coast; defaults apply when omitted. */
   thresholds?: VerdictThresholds;
+  /** Show the facts only: the engine never rates this spot or picks a board. */
+  factsOnly?: boolean;
 }
 
 export type WindState = 'offshore' | 'cross-off' | 'cross' | 'cross-on' | 'onshore' | 'glassy';
@@ -65,7 +67,7 @@ export interface HourlyConditions {
   weatherCode?: number;
 }
 
-export type Verdict = 'go' | 'maybe' | 'flat' | 'blown';
+export type Verdict = 'go' | 'maybe' | 'flat' | 'blown' | 'unrated';
 
 export type Board = 'sup' | 'foamie' | 'longboard';
 
