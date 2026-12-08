@@ -8,7 +8,7 @@ import {
   DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
-  MOON_CRATERS,
+  moonCraterCircles,
   moonLitPath,
   skyAboveHorizon,
   solarScene,
@@ -102,12 +102,12 @@ function MoonFace({ moon }: { moon: MoonPhase }) {
           </defs>
           <path d={lit} fill="#E9EDF2" />
           <g clipPath={`url(#${clipId})`}>
-            {MOON_CRATERS.map((crater) => (
+            {moonCraterCircles(centre, centre, radius).map((crater) => (
               <circle
-                key={`${crater.x}-${crater.y}`}
-                cx={centre + crater.x * radius}
-                cy={centre + crater.y * radius}
-                r={crater.r * radius}
+                key={`${crater.cx}-${crater.cy}`}
+                cx={crater.cx}
+                cy={crater.cy}
+                r={crater.r}
                 fill="#B7C1CE"
                 opacity={0.8}
               />
