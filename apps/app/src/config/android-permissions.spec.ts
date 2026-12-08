@@ -1,6 +1,6 @@
-import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
 const feature = await loadFeature('./android-permissions.feature');
