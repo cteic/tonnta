@@ -17,7 +17,7 @@ import Svg, {
 
 import {
   discLiftPx,
-  MOON_CRATERS,
+  moonCraterCircles,
   moonLitPath,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
@@ -27,8 +27,12 @@ import {
 } from '@tonnta/data';
 import type { MoonPhase, SolarScene } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
+import { styled } from '@tonnta/ui';
 
+import { placeStars } from '@/lib/eiri-stars';
+import type { PlacedStar } from '@/lib/eiri-stars';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
+import { useTwinkle } from '@/lib/use-twinkle';
 
 /**
  * Éirí on native: the same computed sky, disc, horizon glow and sea bands as
@@ -183,12 +187,12 @@ function MoonFace({ cx, cy, r, moon }: MoonFaceProps) {
           </Defs>
           <Path d={lit} fill="#E9EDF2" />
           <G clipPath="url(#moon-lit)">
-            {MOON_CRATERS.map((crater) => (
+            {moonCraterCircles(cx, cy, r).map((crater) => (
               <Circle
-                key={`${String(crater.x)}-${String(crater.y)}`}
-                cx={cx + crater.x * r}
-                cy={cy + crater.y * r}
-                r={crater.r * r}
+                key={`${String(crater.cx)}-${String(crater.cy)}`}
+                cx={crater.cx}
+                cy={crater.cy}
+                r={crater.r}
                 fill="#B7C1CE"
                 opacity={0.8}
               />
@@ -200,23 +204,6 @@ function MoonFace({ cx, cy, r, moon }: MoonFaceProps) {
   );
 }
 
-/**
- * Star positions as fractions of the sky. They sit only where there are no
- * words: a band above the eyebrow, and low down either side of the moon. A
- * star next to text reads as punctuation.
- */
-const STARS = [
-  { x: 0.08, y: 0.035, size: 2, periodMs: 3400, delayMs: 0 },
-  { x: 0.31, y: 0.06, size: 1.5, periodMs: 4200, delayMs: 900 },
-  { x: 0.52, y: 0.025, size: 2.5, periodMs: 3000, delayMs: 400 },
-  { x: 0.74, y: 0.07, size: 1.5, periodMs: 3800, delayMs: 1500 },
-  { x: 0.93, y: 0.04, size: 2, periodMs: 4600, delayMs: 200 },
-  { x: 0.1, y: 0.8, size: 1.5, periodMs: 5000, delayMs: 700 },
-  { x: 0.24, y: 0.88, size: 2, periodMs: 3600, delayMs: 1100 },
-  { x: 0.78, y: 0.84, size: 2, periodMs: 4400, delayMs: 1800 },
-  { x: 0.9, y: 0.76, size: 1.5, periodMs: 3900, delayMs: 1300 },
-] as const;
-
 interface StarsProps {
   size: Size;
   phase: SolarScene['phase'];
@@ -225,81 +212,54 @@ interface StarsProps {
 
 /** Stars over the night sky. Fewer and dimmer at dusk and before dawn, and still when motion is reduced. */
 function Stars({ size, phase, still }: StarsProps) {
-  const isNight = phase === 'night';
-  const stars = isNight ? STARS : STARS.slice(0, 4);
-  const peak = isNight ? 0.9 : 0.5;
   return (
     <>
-      {stars.map((star) => (
-        <Star
-          key={`${String(star.x)}-${String(star.y)}`}
-          left={star.x * size.width}
-          top={star.y * size.height}
-          size={star.size}
-          periodMs={star.periodMs}
-          delayMs={star.delayMs}
-          peak={peak}
-          still={still}
-        />
+      {placeStars(phase, size.width, size.height).map((star) => (
+        <Star key={star.key} star={star} still={still} />
       ))}
     </>
   );
 }
 
 interface StarProps {
-  left: number;
-  top: number;
-  size: number;
-  periodMs: number;
-  delayMs: number;
-  peak: number;
+  star: PlacedStar;
   still: boolean;
 }
 
 /** One star that fades between dim and bright. It animates opacity only. */
-function Star({ left, top, size, periodMs, delayMs, peak, still }: StarProps) {
-  const opacity = useRef(new Animated.Value(peak * 0.6)).current;
-  useEffect(() => {
-    if (still) {
-      opacity.setValue(peak * 0.6);
-      return undefined;
-    }
-    const half = periodMs / 2;
-    const twinkle = Animated.sequence([
-      Animated.delay(delayMs),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(opacity, {
-            toValue: peak,
-            duration: half,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-          Animated.timing(opacity, {
-            toValue: peak * 0.25,
-            duration: half,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-        ])
-      ),
-    ]);
-    twinkle.start();
-    return () => twinkle.stop();
-  }, [delayMs, opacity, peak, periodMs, still]);
+function Star({ star, still }: StarProps) {
+  const opacity = useTwinkle({
+    periodMs: star.periodMs,
+    delayMs: star.delayMs,
+    peak: star.peak,
+    still,
+  });
+  return <StarDot left={star.left} top={star.top} size={star.size} opacity={opacity} />;
+}
+
+const StarSpeck = styled(Animated.View, {
+  name: 'EiriStar',
+  position: 'absolute',
+  backgroundColor: '#F4F1E6',
+});
+
+interface StarDotProps {
+  left: number;
+  top: number;
+  size: number;
+  opacity: Animated.Value;
+}
+
+function StarDot({ left, top, size, opacity }: StarDotProps) {
   return (
-    <Animated.View
+    <StarSpeck
       testID="eiri-star"
-      style={{
-        position: 'absolute',
-        left,
-        top,
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: '#F4F1E6',
-        opacity,
-      }}
+      left={left}
+      top={top}
+      width={size}
+      height={size}
+      borderRadius={size / 2}
+      style={{ opacity }}
     />
   );
 }

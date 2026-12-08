@@ -2,7 +2,15 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { describe, expect, it } from 'vitest';
 
 import type { MoonPhase } from './lunar';
-import { moonLitPath, moonPhase, SYNODIC_MONTH_DAYS } from './lunar';
+import {
+  MOON_CRATERS,
+  moonCraterCircles,
+  moonLitFraction,
+  moonLitPath,
+  moonLitShape,
+  moonPhase,
+  SYNODIC_MONTH_DAYS,
+} from './lunar';
 
 const feature = await loadFeature('./lunar.feature');
 
@@ -109,37 +117,60 @@ function phaseAt(ageDays: number, litSide: 'left' | 'right'): MoonPhase {
   return { ageDays, illumination, waxing: litSide === 'right', name: 'new', litSide };
 }
 
+describe('moonLitShape', () => {
+  const R = 20;
+  const AGES = [1, 3, 5, 7.4, 9, 11, 13, 16, 18, 20, 22.1, 24, 26, 28.5];
+
+  it.each(AGES)('covers the lit fraction of the face at %s days', (ageDays) => {
+    const phase = phaseAt(ageDays, 'right');
+
+    expect(moonLitFraction(moonLitShape(R, phase), R)).toBeCloseTo(phase.illumination, 2);
+  });
+
+  it.each(['left', 'right'] as const)('lights the %s side when the phase says so', (side) => {
+    const shape = moonLitShape(R, phaseAt(5, side));
+
+    expect(shape).toMatchObject({ kind: 'partial', litSide: side });
+  });
+
+  it('keeps a crescent under half lit and a gibbous moon over half', () => {
+    expect(moonLitFraction(moonLitShape(R, phaseAt(3, 'right')), R)).toBeLessThan(0.5);
+    expect(moonLitFraction(moonLitShape(R, phaseAt(11, 'right')), R)).toBeGreaterThan(0.5);
+  });
+
+  it('makes the line between light and shadow straight at a quarter', () => {
+    const shape = moonLitShape(R, phaseAt(SYNODIC_MONTH_DAYS / 4, 'right'));
+
+    expect(shape.kind === 'partial' ? shape.terminatorRx : undefined).toBeCloseTo(0, 6);
+  });
+
+  it('draws nothing at new moon and the whole disc at full', () => {
+    expect(moonLitShape(R, phaseAt(0, 'right'))).toEqual({ kind: 'dark' });
+    expect(moonLitShape(R, phaseAt(SYNODIC_MONTH_DAYS / 2, 'right'))).toEqual({ kind: 'full' });
+  });
+});
+
 describe('moonLitPath', () => {
-  it('draws the outer edge on the lit side and a terminator that bulges the same way for a crescent', () => {
-    const path = moonLitPath(50, 50, 20, phaseAt(3, 'right'));
+  it('runs between the top and bottom of the disc for a partly lit moon', () => {
+    const path = moonLitPath(50, 50, 20, phaseAt(5, 'right'));
 
-    expect(path).toMatch(/^M 50 30 A 20 20 0 0 1 50 70 A [\d.]+ 20 0 0 0 50 30 Z$/);
+    expect(path).toContain('50 30');
+    expect(path).toContain('50 70');
   });
+});
 
-  it('bulges the terminator into the dark side for a gibbous moon', () => {
-    const path = moonLitPath(50, 50, 20, phaseAt(11, 'right'));
+describe('moonCraterCircles', () => {
+  it('scales every crater with the moon and keeps it inside the disc', () => {
+    const circles = moonCraterCircles(50, 50, 20);
 
-    expect(path).toMatch(/A [\d.]+ 20 0 0 1 50 30 Z$/);
+    expect(circles).toHaveLength(MOON_CRATERS.length);
+    for (const circle of circles) {
+      expect(Math.hypot(circle.cx - 50, circle.cy - 50) + circle.r).toBeLessThanOrEqual(20);
+    }
   });
+});
 
-  it('mirrors both arcs for a moon lit on the left', () => {
-    const path = moonLitPath(50, 50, 20, phaseAt(26, 'left'));
-
-    expect(path).toMatch(/^M 50 30 A 20 20 0 0 0 50 70 A [\d.]+ 20 0 0 1 50 30 Z$/);
-  });
-
-  it('draws a whole circle at full moon', () => {
-    expect(moonLitPath(50, 50, 20, phaseAt(SYNODIC_MONTH_DAYS / 2, 'right'))).toBe(
-      'M 50 30 A 20 20 0 1 1 50 70 A 20 20 0 1 1 50 30 Z'
-    );
-  });
-
-  it('makes a quarter moon a straight line down the middle', () => {
-    const path = moonLitPath(50, 50, 20, phaseAt(SYNODIC_MONTH_DAYS / 4, 'right'));
-
-    expect(path).toContain('A 0.00 20');
-  });
-
+describe('moonPhase', () => {
   it('keeps the age inside one cycle for dates before the reference new moon', () => {
     const phase = moonPhase(new Date('1990-06-01T00:00:00Z'));
 
