@@ -67,26 +67,57 @@ export function moonPhase(date: Date, latitude = 0): MoonPhase {
 /** Below this lit fraction the face is drawn dark, and above `1 -` it is drawn full. */
 const EDGE = 0.01;
 
+/** The lit part of a moon of radius `r`, as geometry rather than drawing commands. */
+export type MoonLitShape =
+  | { kind: 'dark' }
+  | { kind: 'full' }
+  | {
+      kind: 'partial';
+      litSide: 'left' | 'right';
+      /** Half-width of the line between light and shadow, from 0 at a quarter to `r`. */
+      terminatorRx: number;
+      /** True past a quarter, when the terminator bulges into the dark side. */
+      gibbous: boolean;
+    };
+
+export function moonLitShape(r: number, phase: MoonPhase): MoonLitShape {
+  if (phase.illumination < EDGE) return { kind: 'dark' };
+  if (phase.illumination > 1 - EDGE) return { kind: 'full' };
+  return {
+    kind: 'partial',
+    litSide: phase.litSide,
+    terminatorRx: Math.abs(1 - 2 * phase.illumination) * r,
+    gibbous: phase.illumination > 0.5,
+  };
+}
+
+/** The fraction of the face a shape covers: half the disc plus or minus half an ellipse. */
+export function moonLitFraction(shape: MoonLitShape, r: number): number {
+  if (shape.kind === 'dark') return 0;
+  if (shape.kind === 'full') return 1;
+  const half = shape.terminatorRx / r / 2;
+  return shape.gibbous ? 0.5 + half : 0.5 - half;
+}
+
 /**
  * An SVG path for the lit part of a moon of radius `r` centred on (`cx`, `cy`).
  * It follows the outer edge on the lit side, then the curved line between
  * light and shadow, which is half an ellipse. Empty at new moon.
  */
 export function moonLitPath(cx: number, cy: number, r: number, phase: MoonPhase): string {
-  if (phase.illumination < EDGE) {
+  const shape = moonLitShape(r, phase);
+  if (shape.kind === 'dark') {
     return '';
   }
   const top = `${String(cx)} ${String(cy - r)}`;
   const bottom = `${String(cx)} ${String(cy + r)}`;
-  if (phase.illumination > 1 - EDGE) {
+  if (shape.kind === 'full') {
     return `M ${top} A ${String(r)} ${String(r)} 0 1 1 ${bottom} A ${String(r)} ${String(r)} 0 1 1 ${top} Z`;
   }
-  const lightOnRight = phase.litSide === 'right';
-  const gibbous = phase.illumination > 0.5;
+  const lightOnRight = shape.litSide === 'right';
   const outerSweep = lightOnRight ? 1 : 0;
-  const innerSweep = lightOnRight === gibbous ? 1 : 0;
-  const rx = Math.abs(1 - 2 * phase.illumination) * r;
-  return `M ${top} A ${String(r)} ${String(r)} 0 0 ${String(outerSweep)} ${bottom} A ${rx.toFixed(2)} ${String(r)} 0 0 ${String(innerSweep)} ${top} Z`;
+  const innerSweep = lightOnRight === shape.gibbous ? 1 : 0;
+  return `M ${top} A ${String(r)} ${String(r)} 0 0 ${String(outerSweep)} ${bottom} A ${shape.terminatorRx.toFixed(2)} ${String(r)} 0 0 ${String(innerSweep)} ${top} Z`;
 }
 
 export interface MoonCrater {
@@ -105,3 +136,16 @@ export const MOON_CRATERS: readonly MoonCrater[] = [
   { x: 0.42, y: -0.4, r: 0.09 },
   { x: -0.5, y: 0.2, r: 0.1 },
 ];
+
+/** The craters placed on a moon of radius `r` centred on (`cx`, `cy`). */
+export function moonCraterCircles(
+  cx: number,
+  cy: number,
+  r: number
+): { cx: number; cy: number; r: number }[] {
+  return MOON_CRATERS.map((crater) => ({
+    cx: cx + crater.x * r,
+    cy: cy + crater.y * r,
+    r: crater.r * r,
+  }));
+}
