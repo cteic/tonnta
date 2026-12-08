@@ -15,9 +15,9 @@ import Svg, {
 
 import {
   DISC_DIAMETER_PX,
+  discLiftPx,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
-  discLiftPx,
   seaBandPath,
   seaBands,
   skyAboveHorizon,

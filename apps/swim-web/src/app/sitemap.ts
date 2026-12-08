@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 import { BATHING_WATERS } from '@tonnta/data';
 
-import { PRODUCTION_ORIGIN, beachPath } from '@/lib/site';
+import { beachPath, PRODUCTION_ORIGIN } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

@@ -4,12 +4,12 @@ import { headers } from 'next/headers';
 import type { BathingWater } from '@tonnta/types';
 
 import {
-  SITE_DESCRIPTION,
-  SITE_LABEL,
-  SITE_NAME,
   beachPath,
   isProductionHost,
   robotsFor,
+  SITE_DESCRIPTION,
+  SITE_LABEL,
+  SITE_NAME,
 } from './site';
 
 async function robots(): Promise<Metadata['robots']> {
