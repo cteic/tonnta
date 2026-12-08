@@ -62,3 +62,18 @@ Feature: Donabate verdict engine
     Given clean GO waves under a thunderstorm at Donabate
     When I assess the hour for Donabate
     Then the verdict should not be GO and the reason should name the lightning
+
+  Scenario: Wind chop running along the shore is not a GO
+    Given the 30 November hour: 1.4m at 5.6s from 175 degrees with 27km/h wind from 190 degrees
+    When I assess the hour for Donabate
+    Then the verdict should be maybe and the reason should say the waves run along the shore
+
+  Scenario: Waves square to the beach's side still count
+    Given 0.6m waves at 5s from 160 degrees with 12km/h wind from the west-southwest
+    When I assess the hour for Donabate
+    Then the verdict should be go
+
+  Scenario: Strong gusts block a GO under a manageable mean wind
+    Given 0.6m waves at 5s with 20km/h wind from the west-southwest gusting 55km/h
+    When I assess the hour for Donabate
+    Then the verdict should be maybe and the reason should name the gusts

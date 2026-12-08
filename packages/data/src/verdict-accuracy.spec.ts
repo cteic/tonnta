@@ -6,10 +6,10 @@ import { headlineFor } from './headline';
 import { getSpot } from './spots';
 import { findGoodWindows, nextGoodWindow, summarizeDays } from './summary';
 import {
-  DEFAULT_THRESHOLDS,
-  SURF_VERDICT_ENGINE_VERSION,
   assessHour,
+  DEFAULT_THRESHOLDS,
   spotThresholds,
+  SURF_VERDICT_ENGINE_VERSION,
 } from './verdict';
 
 function spotWithId(id: string): Spot {
@@ -49,7 +49,7 @@ const REQUIRED_INPUTS: (keyof Pick<
 
 describe('provisional Donabate short-period uncertainty guard', () => {
   it('versions the rules independently of upstream model issuance', () => {
-    expect(SURF_VERDICT_ENGINE_VERSION).toBe('donabate-short-period-v1');
+    expect(SURF_VERDICT_ENGINE_VERSION).toBe('donabate-wave-angle-gust-v2');
     expect(spotThresholds(donabate).minGoPeriodS).toBe(4);
   });
 
@@ -83,7 +83,9 @@ describe('provisional Donabate short-period uncertainty guard', () => {
   it.each(['el-cotillo', 'corralejo'])('does not silently tune %s', (id) => {
     const spot = spotWithId(id);
     expect(spotThresholds(spot).minGoPeriodS).toBeUndefined();
-    expect(assessHour({ ...hour, waveHeightM: 0.9 }, spot).verdict).toBe('go');
+    expect(
+      assessHour({ ...hour, waveHeightM: 0.9, waveDirectionDeg: spot.facing }, spot).verdict
+    ).toBe('go');
   });
 
   it('retains defaults for a spot with no local tuning', () => {

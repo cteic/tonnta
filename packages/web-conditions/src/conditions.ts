@@ -1,9 +1,9 @@
 import {
-  DEFAULT_SPOT_ID,
   applySwimWaterQuality,
   assessHour,
   assessSwimHour,
   currentHourOf,
+  DEFAULT_SPOT_ID,
   fetchBuoyObservation,
   fetchHourlyConditions,
   fetchTideEvents,

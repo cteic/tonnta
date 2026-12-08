@@ -8,7 +8,8 @@ import type {
 } from '@tonnta/types';
 
 import { hasValidSurfInputs } from './guards';
-import { THUNDERSTORM_REASON, isThunderstorm } from './weather';
+import { compassPoint } from './surf-facts';
+import { isThunderstorm, THUNDERSTORM_REASON } from './weather';
 
 /**
  * The verdict engine — Tonnta's whole point in ~100 lines.
@@ -21,7 +22,7 @@ import { THUNDERSTORM_REASON, isThunderstorm } from './weather';
 export type { VerdictThresholds };
 
 /** Save with exact forecast snapshots; bump whenever surf assessment rules change. */
-export const SURF_VERDICT_ENGINE_VERSION = 'donabate-short-period-v1';
+export const SURF_VERDICT_ENGINE_VERSION = 'donabate-wave-angle-gust-v2';
 
 export const DEFAULT_THRESHOLDS: VerdictThresholds = {
   flatBelowM: 0.3,
@@ -32,6 +33,15 @@ export const DEFAULT_THRESHOLDS: VerdictThresholds = {
 };
 
 const GLASSY_BELOW_KMH = 8;
+
+/**
+ * Waves arriving from more than this angle off the beach's facing run along the
+ * shore or away from it, so modeled height says little about breaking surf.
+ */
+export const MAX_WAVE_ANGLE_DEG = 90;
+
+/** Gusts above this make a sea messy even when the mean wind is under the cap (km/h). */
+export const MAX_GUST_KMH = 45;
 
 /** Smallest angle between two compass bearings, 0–180. */
 function angleBetween(a: number, b: number): number {
@@ -136,6 +146,18 @@ export function assessHour(
   const rideable = waveHeightM >= resolved.goFromM;
 
   if (rideable && windSpeedKmh <= windCap) {
+    if (angleBetween(hour.waveDirectionDeg, spot.facing) > MAX_WAVE_ANGLE_DEG) {
+      return {
+        verdict: 'maybe',
+        reason: `${formatWave(waveHeightM)} from the ${compassPoint(hour.waveDirectionDeg)} runs along the shore, not into the beach. Breaking surf is unconfirmed.`,
+      };
+    }
+    if (hour.windGustKmh > MAX_GUST_KMH) {
+      return {
+        verdict: 'maybe',
+        reason: `${formatWave(waveHeightM)} showing but gusting ${Math.round(hour.windGustKmh)}km/h. Could be messy.`,
+      };
+    }
     if (resolved.minGoPeriodS !== undefined && hour.wavePeriodS < resolved.minGoPeriodS) {
       return {
         verdict: 'maybe',

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
 import { JsonLd, ShellRoot } from '@tonnta/web-shell';
+
 import '@tonnta/web-shell/globals.css';
 
 import { SITE_DESCRIPTION, SITE_LABEL, SITE_NAME, SITE_URL } from '@/lib/site';

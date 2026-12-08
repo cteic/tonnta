@@ -1,6 +1,4 @@
 import {
-  MAX_FORECAST_AGE_MS,
-  MAX_WATER_QUALITY_AGE_MS,
   applySwimWaterQuality,
   assessHour,
   assessSwimHour,
@@ -10,6 +8,8 @@ import {
   headlineFor,
   isForecastFresh,
   isWaterQualityUnknown,
+  MAX_FORECAST_AGE_MS,
+  MAX_WATER_QUALITY_AGE_MS,
   nextGoodWindow,
   sunTimes,
 } from '@tonnta/data';

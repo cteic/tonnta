@@ -1,7 +1,7 @@
 {
   "name": "tonnta-mono",
   "author": "Tonnta",
-  "description": "Tonnta monorepo \u2014 surf conditions for Donabate and beyond",
+  "description": "Tonnta monorepo — surf conditions for Donabate and beyond",
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "private": true,
@@ -33,10 +33,9 @@
   "devDependencies": {
     "@commitlint/cli": "^19.6.0",
     "@commitlint/config-conventional": "^19.6.0",
+    "@cteic/prettier-config": "^1.1.1",
     "@tonnta/eslint-config": "workspace:*",
-    "@tonnta/prettier-config": "workspace:*",
     "@tonnta/tsconfig-config": "workspace:*",
-    "@trivago/prettier-plugin-sort-imports": "^4.0.0",
     "@types/node": "^22.0.0",
     "eslint": "^9.0.0",
     "husky": "^9.1.7",

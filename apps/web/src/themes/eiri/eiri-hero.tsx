@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
 import {
-  DISC_DIAMETER_PX,
   buoyChip,
+  DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
   skyAboveHorizon,
@@ -15,8 +15,7 @@ import {
 } from '@tonnta/data';
 import type { SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
-import { SeaBands, SeaStateLabel } from '@tonnta/web-conditions';
-import { boardTag, surfHourFacts } from '@tonnta/web-conditions';
+import { boardTag, SeaBands, SeaStateLabel, surfHourFacts } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
 
 /**
