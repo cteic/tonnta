@@ -1,9 +1,9 @@
 'use client';
 
 import {
+  boardTag,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
-  boardTag,
   seaBandPath,
   seaBands,
   surfFactsLine,
