@@ -2,10 +2,10 @@
 
 import type { Board, BuoyObservation, HourlyConditions, Spot } from '@tonnta/types';
 import {
-  SeaStateLabel,
   boardTag,
   formatDayName,
   formatHour,
+  SeaStateLabel,
   surfFactsLine,
   surfHourFacts,
 } from '@tonnta/web-conditions';
