@@ -6,6 +6,7 @@ import { MAX_FORECAST_AGE_MS, nextTideAfter, solarScene } from '@tonnta/data';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import type { SpotOutlook } from '@/lib/conditions';
+import { usePinnedSkyClock } from '@/lib/e2e-clock';
 import { formatDayName, formatHour } from '@/lib/format';
 import { surfDayDetail, surfForecastAt } from '@/lib/surf-forecast';
 import type { SurfDayDetail } from '@/lib/surf-forecast';
@@ -27,6 +28,7 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
   const { spot } = outlook;
   const [selectedDate, setSelectedDate] = useState<string | undefined>();
   const clock = useDaylightClock(spot, outlook.loadedAt + MAX_FORECAST_AGE_MS);
+  const skyClock = usePinnedSkyClock() ?? clock;
   const buoy = latestObservation(buoyState);
   const forecast = surfForecastAt(outlook.forecastHours, spot, outlook.loadedAt, clock);
   if (refreshFailed || forecast.status === 'stale') {
@@ -34,7 +36,7 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
   }
 
   const { current, dark, sunrise, firstLight, hours, days } = forecast;
-  const scene = solarScene(new Date(clock), spot.latitude, spot.longitude);
+  const scene = solarScene(new Date(skyClock), spot.latitude, spot.longitude);
   return (
     <>
       <SurfHero
