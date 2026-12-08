@@ -1,3 +1,6 @@
+import { moonPhase } from './lunar';
+import type { MoonPhase } from './lunar';
+
 /**
  * Solar palette engine — Éirí's sky is computed, not fixed.
  *
@@ -26,6 +29,8 @@ export interface SolarScene {
   disc: 'sun' | 'moon';
   /** Disc height above the horizon, 0 (on it) – 1 (high). */
   discAltitude01: number;
+  /** The moon's phase at this instant, seen from this latitude, for drawing the night disc. */
+  moon: MoonPhase;
 }
 
 const RAD = Math.PI / 180;
@@ -80,7 +85,7 @@ function classify(altitudeDeg: number, rising: boolean): SkyPhase {
 
 const SCENES: Record<
   SkyPhase,
-  Omit<SolarScene, 'phase' | 'altitudeDeg' | 'rising' | 'discAltitude01'>
+  Omit<SolarScene, 'phase' | 'altitudeDeg' | 'rising' | 'discAltitude01' | 'moon'>
 > = {
   night: {
     skyStops: ['#080D1A', '#0E1428', '#131F2A'],
@@ -137,7 +142,8 @@ export function solarScene(date: Date, latitude: number, longitude: number): Sol
   const phase = classify(altitudeDeg, rising);
   const base = SCENES[phase];
   const discAltitude01 = Math.min(1, Math.max(0, altitudeDeg / 45));
-  return { phase, altitudeDeg, rising, discAltitude01, ...base };
+  const moon = moonPhase(date, latitude);
+  return { phase, altitudeDeg, rising, discAltitude01, moon, ...base };
 }
 
 export interface SkyStop {

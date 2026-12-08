@@ -45,6 +45,16 @@ export {
   sunPosition,
 } from './solar';
 export type { SkyPhase, SkyStop, SolarScene } from './solar';
+export {
+  MOON_CRATERS,
+  SYNODIC_MONTH_DAYS,
+  moonCraterCircles,
+  moonLitFraction,
+  moonLitPath,
+  moonLitShape,
+  moonPhase,
+} from './lunar';
+export type { MoonCrater, MoonLitShape, MoonPhase, MoonPhaseName } from './lunar';
 export type { SeaState, SeaStateWord } from './sea-state';
 export { findGoodWindows, nextGoodWindow, summarizeDayFacts, summarizeDays } from './summary';
 export type { GoodWindow } from './summary';
