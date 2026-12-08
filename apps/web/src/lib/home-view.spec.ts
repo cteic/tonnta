@@ -149,6 +149,10 @@ describe('Surf site screen', () => {
       expect(html).toContain('data-testid="dark-hero"');
       expect(html).toContain('data-testid="eiri-disc"');
       expect(html).toContain('data-disc="moon"');
+      // The moon is drawn in tonight's phase, not as a plain disc.
+      expect(html).toMatch(
+        /data-moon-phase="(new|waxing crescent|first quarter|waxing gibbous|full|waning gibbous|last quarter|waning crescent)"/
+      );
       const text = visibleText(html);
       expect(text).toContain('Dark now');
       expect(text).toContain('Sunrise is at');
@@ -165,6 +169,29 @@ describe('Surf site screen', () => {
       vi.useRealTimers();
     }
   });
+
+  it.each([
+    { night: '2026-07-15T01:30:00Z', phase: 'new', lit: false },
+    { night: '2026-07-29T01:30:00Z', phase: 'full', lit: true },
+  ])(
+    'draws the $phase moon with its lit face only when the moon is lit',
+    ({ night, phase, lit }) => {
+      const dark: SpotConditions = {
+        ...goConditions(),
+        headline: headlineFor(hours, spot, Date.parse('2026-07-04T01:30:00Z')),
+      };
+      vi.useFakeTimers({ now: Date.parse(night), toFake: ['Date'] });
+      try {
+        const html = render(createElement(HomeView, { conditions: dark }), 'eiri');
+        expect(html).toContain(`data-moon-phase="${phase}"`);
+        // The lit part and its craters, which only show on the lit side.
+        expect(html.includes('fill="#E9EDF2"')).toBe(lit);
+        expect(html.includes('fill="#B7C1CE"')).toBe(lit);
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
 
   it('shows Unknown and no board tag when the current hour is missing', () => {
     const base = goConditions();
