@@ -5,7 +5,9 @@ import type { LayoutChangeEvent } from 'react-native';
 
 import Svg, {
   Circle,
+  ClipPath,
   Defs,
+  G,
   LinearGradient,
   Path,
   RadialGradient,
@@ -14,17 +16,24 @@ import Svg, {
 } from 'react-native-svg';
 
 import {
+  DISC_DIAMETER_PX,
   discLiftPx,
+  moonCraterCircles,
+  moonLitPath,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
   seaBandPath,
   seaBands,
   skyAboveHorizon,
 } from '@tonnta/data';
-import type { SolarScene } from '@tonnta/data';
+import type { MoonPhase, SolarScene } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
+import { styled } from '@tonnta/ui';
 
+import { placeStars } from '@/lib/eiri-stars';
+import type { PlacedStar } from '@/lib/eiri-stars';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
+import { useTwinkle } from '@/lib/use-twinkle';
 
 /**
  * Éirí on native: the same computed sky, disc, horizon glow and sea bands as
@@ -65,8 +74,9 @@ interface EiriSkyProps {
 export function EiriSky({ scene }: EiriSkyProps) {
   const [size, onLayout] = useSize();
   const sun = scene.disc === 'sun';
-  const radius = sun ? 23 : 15;
+  const radius = DISC_DIAMETER_PX[scene.disc] / 2;
   const lift = discLiftPx(scene);
+  const reduceMotion = useReduceMotion();
   return (
     <View
       pointerEvents="none"
@@ -92,7 +102,7 @@ export function EiriSky({ scene }: EiriSkyProps) {
               <Stop
                 offset={0.45}
                 stopColor={sun ? '#FFD28C' : '#DCE4F0'}
-                stopOpacity={sun ? 0.3 + scene.glow * 0.4 : 0.35}
+                stopOpacity={sun ? 0.3 + scene.glow * 0.4 : 0.1 + scene.moon.illumination * 0.3}
               />
               <Stop offset={1} stopColor={sun ? '#FFD28C' : '#DCE4F0'} stopOpacity={0} />
             </RadialGradient>
@@ -111,13 +121,22 @@ export function EiriSky({ scene }: EiriSkyProps) {
             r={radius * 2.2}
             fill="url(#halo)"
           />
-          <Circle
-            cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
-            cy={size.height - lift - radius}
-            r={radius}
-            fill={sun ? '#FFE3AD' : '#E9EDF2'}
-            opacity={scene.phase === 'day' ? 0.55 : 1}
-          />
+          {sun ? (
+            <Circle
+              cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
+              cy={size.height - lift - radius}
+              r={radius}
+              fill="#FFE3AD"
+              opacity={scene.phase === 'day' ? 0.55 : 1}
+            />
+          ) : (
+            <MoonFace
+              cx={size.width * 0.5}
+              cy={size.height - lift - radius}
+              r={radius}
+              moon={scene.moon}
+            />
+          )}
           <Rect
             y={size.height - 1}
             width={size.width}
@@ -127,7 +146,119 @@ export function EiriSky({ scene }: EiriSkyProps) {
           />
         </Svg>
       )}
+      {size === undefined || sun ? null : (
+        <Stars size={size} phase={scene.phase} still={reduceMotion} />
+      )}
     </View>
+  );
+}
+
+interface MoonFaceProps {
+  cx: number;
+  cy: number;
+  r: number;
+  moon: MoonPhase;
+}
+
+/**
+ * The moon in tonight's phase: a dark face with a faint rim, so even a new
+ * moon shows, then the lit part with craters clipped to it.
+ */
+function MoonFace({ cx, cy, r, moon }: MoonFaceProps) {
+  const lit = moonLitPath(cx, cy, r, moon);
+  return (
+    <G testID="eiri-moon">
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill="#1E2836"
+        stroke="rgba(233, 237, 242, 0.28)"
+        strokeWidth={1}
+      />
+      {lit === '' ? null : (
+        <>
+          <Defs>
+            <ClipPath id="moon-lit">
+              <Path d={lit} />
+            </ClipPath>
+          </Defs>
+          <Path d={lit} fill="#E9EDF2" />
+          <G clipPath="url(#moon-lit)">
+            {moonCraterCircles(cx, cy, r).map((crater) => (
+              <Circle
+                key={`${String(crater.cx)}-${String(crater.cy)}`}
+                cx={crater.cx}
+                cy={crater.cy}
+                r={crater.r}
+                fill="#B7C1CE"
+                opacity={0.8}
+              />
+            ))}
+          </G>
+        </>
+      )}
+    </G>
+  );
+}
+
+interface StarsProps {
+  size: Size;
+  phase: SolarScene['phase'];
+  still: boolean;
+}
+
+/** Stars over the night sky. Fewer and dimmer at dusk and before dawn, and still when motion is reduced. */
+function Stars({ size, phase, still }: StarsProps) {
+  return (
+    <>
+      {placeStars(phase, size.width, size.height).map((star) => (
+        <Star key={star.key} star={star} still={still} />
+      ))}
+    </>
+  );
+}
+
+interface StarProps {
+  star: PlacedStar;
+  still: boolean;
+}
+
+/** One star that fades between dim and bright. It animates opacity only. */
+function Star({ star, still }: StarProps) {
+  const opacity = useTwinkle({
+    periodMs: star.periodMs,
+    delayMs: star.delayMs,
+    peak: star.peak,
+    still,
+  });
+  return <StarDot left={star.left} top={star.top} size={star.size} opacity={opacity} />;
+}
+
+const StarSpeck = styled(Animated.View, {
+  name: 'EiriStar',
+  position: 'absolute',
+  backgroundColor: '#F4F1E6',
+});
+
+interface StarDotProps {
+  left: number;
+  top: number;
+  size: number;
+  opacity: Animated.Value;
+}
+
+function StarDot({ left, top, size, opacity }: StarDotProps) {
+  return (
+    <StarSpeck
+      testID="eiri-star"
+      left={left}
+      top={top}
+      width={size}
+      height={size}
+      borderRadius={size / 2}
+      style={{ opacity }}
+    />
   );
 }
 

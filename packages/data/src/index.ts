@@ -1,6 +1,7 @@
 export { SPOTS, DEFAULT_SPOT_ID, getSpot } from './spots';
 export {
   DEFAULT_THRESHOLDS,
+  FACTS_ONLY_REASON,
   SURF_VERDICT_ENGINE_VERSION,
   assessHour,
   classifyWind,
@@ -25,6 +26,9 @@ export {
   compassPoint,
   dayFactsText,
   surfChips,
+  buoyChip,
+  tideChip,
+  nextTideAfter,
   surfFactsLine,
   surfHourFacts,
 } from './surf-facts';
@@ -33,8 +37,25 @@ export { firstLightHeading, nightWords } from './night-words';
 export type { NightWords } from './night-words';
 export { SEA_BAND_DRIFT, SEA_BAND_HEIGHT, seaBandPath, seaBands } from './sea-bands';
 export type { SeaBand } from './sea-bands';
-export { discLiftPx, skyAboveHorizon, solarScene, sunPosition } from './solar';
+export {
+  DISC_DIAMETER_PX,
+  discLiftPx,
+  discTopPx,
+  skyAboveHorizon,
+  solarScene,
+  sunPosition,
+} from './solar';
 export type { SkyPhase, SkyStop, SolarScene } from './solar';
+export {
+  MOON_CRATERS,
+  SYNODIC_MONTH_DAYS,
+  moonCraterCircles,
+  moonLitFraction,
+  moonLitPath,
+  moonLitShape,
+  moonPhase,
+} from './lunar';
+export type { MoonCrater, MoonLitShape, MoonPhase, MoonPhaseName } from './lunar';
 export type { SeaState, SeaStateWord } from './sea-state';
 export { findGoodWindows, nextGoodWindow, summarizeDayFacts, summarizeDays } from './summary';
 export type { GoodWindow } from './summary';
@@ -75,7 +96,7 @@ export { fetchBuoyObservation, fetchTideEvents, fetchTideGaugeReadings } from '.
 export { SLACK_THRESHOLD_M, readingsAfter, tideTrend } from './tide-gauge';
 export { isRecord, isNumberArray, isStringArray, asFiniteNumber } from './guards';
 
-export { isForecastFresh, MAX_FORECAST_AGE_MS } from './freshness';
+export { BUOY_STALE_AFTER_MS, isForecastFresh, MAX_FORECAST_AGE_MS } from './freshness';
 
 export {
   MAX_WATER_QUALITY_AGE_MS,
