@@ -170,6 +170,29 @@ describe('Surf site screen', () => {
     }
   });
 
+  it.each([
+    { night: '2026-07-15T01:30:00Z', phase: 'new', lit: false },
+    { night: '2026-07-29T01:30:00Z', phase: 'full', lit: true },
+  ])(
+    'draws the $phase moon with its lit face only when the moon is lit',
+    ({ night, phase, lit }) => {
+      const dark: SpotConditions = {
+        ...goConditions(),
+        headline: headlineFor(hours, spot, Date.parse('2026-07-04T01:30:00Z')),
+      };
+      vi.useFakeTimers({ now: Date.parse(night), toFake: ['Date'] });
+      try {
+        const html = render(createElement(HomeView, { conditions: dark }), 'eiri');
+        expect(html).toContain(`data-moon-phase="${phase}"`);
+        // The lit part and its craters, which only show on the lit side.
+        expect(html.includes('fill="#E9EDF2"')).toBe(lit);
+        expect(html.includes('fill="#B7C1CE"')).toBe(lit);
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
+
   it('shows Unknown and no board tag when the current hour is missing', () => {
     const base = goConditions();
     const missing: SpotConditions = {
