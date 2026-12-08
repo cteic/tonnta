@@ -34,6 +34,7 @@ const BAND_COLOUR: Record<Verdict, string> = {
   maybe: colors.seaMarginal,
   flat: colors.seaFlat,
   blown: colors.seaBlown,
+  unrated: colors.seaMarginal,
 };
 
 interface ConditionsChartProps {

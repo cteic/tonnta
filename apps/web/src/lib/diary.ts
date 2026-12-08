@@ -44,7 +44,7 @@ const WIND_STATES: readonly WindState[] = [
   'onshore',
   'glassy',
 ];
-const VERDICTS: readonly Verdict[] = ['go', 'maybe', 'flat', 'blown'];
+const VERDICTS: readonly Verdict[] = ['go', 'maybe', 'flat', 'blown', 'unrated'];
 
 export function isRating(value: unknown): value is SessionRating {
   return typeof value === 'string' && RATINGS.some((rating) => rating === value);
