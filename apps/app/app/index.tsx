@@ -4,7 +4,7 @@ import { Platform, Pressable } from 'react-native';
 
 import { Link } from 'expo-router';
 
-import { DEFAULT_SPOT_ID } from '@tonnta/data';
+import { DEFAULT_SPOT_ID, getSpot } from '@tonnta/data';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import { BuoyCard } from '@/components/buoy-card';
@@ -14,6 +14,8 @@ import { OutlookView } from '@/components/outlook-view';
 import { Body, Eyebrow, Screen } from '@/components/screen';
 import { useAnalytics } from '@/lib/analytics';
 import { outlookViewed } from '@/lib/analytics-events';
+import { useBuoy } from '@/lib/use-buoy';
+import type { BuoyState } from '@/lib/use-buoy';
 import type { OutlookState } from '@/lib/use-spot-outlook';
 import { useSpotOutlook } from '@/lib/use-spot-outlook';
 
@@ -82,13 +84,20 @@ function ModeToggle({ mode, onChange }: ModeToggleProps) {
 interface OutlookBodyProps {
   state: OutlookState;
   mode: Mode;
+  buoyState: BuoyState;
 }
 
-function OutlookBody({ state, mode }: OutlookBodyProps) {
+function OutlookBody({ state, mode, buoyState }: OutlookBodyProps) {
   if (Platform.OS !== 'web' && mode === 'surf') {
     const outlook = state.status === 'ready' ? state.outlook : state.previous;
     if (outlook !== undefined) {
-      return <NativeSurfForecast outlook={outlook} refreshFailed={state.status === 'error'} />;
+      return (
+        <NativeSurfForecast
+          outlook={outlook}
+          refreshFailed={state.status === 'error'}
+          buoyState={buoyState}
+        />
+      );
     }
     if (state.status === 'error') return <Body>The surf forecast is unavailable right now.</Body>;
   }
@@ -108,6 +117,7 @@ function OutlookBody({ state, mode }: OutlookBodyProps) {
 
 export default function HomeScreen() {
   const state = useSpotOutlook(DEFAULT_SPOT_ID);
+  const buoyState = useBuoy(IS_NATIVE ? getSpot(DEFAULT_SPOT_ID)?.buoyStationId : undefined);
   const [mode, setMode] = useState<Mode>('surf');
   const { track } = useAnalytics();
   const outlook = state.status === 'ready' ? state.outlook : undefined;
@@ -149,9 +159,9 @@ export default function HomeScreen() {
       </XStack>
 
       {IS_NATIVE ? null : <ModeToggle mode={mode} onChange={setMode} />}
-      <OutlookBody state={state} mode={IS_NATIVE ? 'surf' : mode} />
+      <OutlookBody state={state} mode={IS_NATIVE ? 'surf' : mode} buoyState={buoyState} />
       <LiveTideCard spotId={DEFAULT_SPOT_ID} />
-      {IS_NATIVE ? <BuoyCard spotId={DEFAULT_SPOT_ID} /> : null}
+      {IS_NATIVE ? <BuoyCard spotId={DEFAULT_SPOT_ID} state={buoyState} /> : null}
     </Screen>
   );
 }
