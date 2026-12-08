@@ -4,8 +4,8 @@ import { bathingWaterSlug } from './bathing-water-slug';
 import {
   BATHING_WATERS,
   bathingSeasonOn,
-  bathingWaterSlugForSpot,
   bathingWatersByCounty,
+  bathingWaterSlugForSpot,
   getBathingWater,
 } from './bathing-waters';
 

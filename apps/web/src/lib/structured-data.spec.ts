@@ -6,7 +6,7 @@ import type { Spot } from '@tonnta/types';
 
 import { SITE_URL } from './site';
 import type { StructuredDataGraph } from './structured-data';
-import { ORGANIZATION_ID, PLACE_ID, buildHomeGraph, buildSiteGraph } from './structured-data';
+import { buildHomeGraph, buildSiteGraph, ORGANIZATION_ID, PLACE_ID } from './structured-data';
 
 const feature = await loadFeature('./structured-data.feature');
 

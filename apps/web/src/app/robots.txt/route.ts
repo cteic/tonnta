@@ -1,5 +1,5 @@
 import { buildRobotsTxt } from '@/lib/discoverability';
-import { SITE_URL, isProductionHost } from '@/lib/site';
+import { isProductionHost, SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 

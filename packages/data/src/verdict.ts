@@ -9,7 +9,7 @@ import type {
 
 import { hasValidSurfInputs } from './guards';
 import { compassPoint } from './surf-facts';
-import { THUNDERSTORM_REASON, isThunderstorm } from './weather';
+import { isThunderstorm, THUNDERSTORM_REASON } from './weather';
 
 /**
  * The verdict engine — Tonnta's whole point in ~100 lines.
