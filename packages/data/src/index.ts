@@ -1,6 +1,7 @@
 export { SPOTS, DEFAULT_SPOT_ID, getSpot } from './spots';
 export {
   DEFAULT_THRESHOLDS,
+  FACTS_ONLY_REASON,
   SURF_VERDICT_ENGINE_VERSION,
   assessHour,
   classifyWind,

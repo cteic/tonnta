@@ -34,6 +34,9 @@ export const DEFAULT_THRESHOLDS: VerdictThresholds = {
 
 const GLASSY_BELOW_KMH = 8;
 
+/** The reason given for a spot that shows facts only. */
+export const FACTS_ONLY_REASON = 'No rating for this spot. Read the facts and check locally.';
+
 /**
  * Waves arriving from more than this angle off the beach's facing run along the
  * shore or away from it, so modeled height says little about breaking surf.
@@ -115,6 +118,9 @@ export function assessHour(
       verdict: 'maybe',
       reason: 'Forecast data is invalid; breaking surf is unconfirmed. Check locally.',
     };
+  }
+  if (spot.factsOnly === true) {
+    return { verdict: 'unrated', reason: FACTS_ONLY_REASON };
   }
   const resolved = thresholds ?? spotThresholds(spot);
   const windState = classifyWind(hour.windDirectionDeg, hour.windSpeedKmh, spot);

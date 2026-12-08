@@ -16,4 +16,5 @@ export const VERDICT_LABEL: Record<Verdict, { english: string; irish: string }> 
   maybe: { english: 'MAYBE', irish: "B'fhéidir" },
   flat: { english: 'FLAT', irish: 'Ciúin' },
   blown: { english: 'BLOWN OUT', irish: 'Séidte' },
+  unrated: { english: 'FACTS ONLY', irish: 'Fíricí amháin' },
 };
