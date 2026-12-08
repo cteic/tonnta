@@ -1,29 +1,22 @@
 import { getSpot } from '@tonnta/data';
-import type { BuoyObservation } from '@tonnta/types';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import { buoyFacts } from '@/lib/buoy-facts';
 import { formatHour } from '@/lib/format';
+import { latestObservation } from '@/lib/use-buoy';
 import type { BuoyState } from '@/lib/use-buoy';
-import { useBuoy } from '@/lib/use-buoy';
 import { useNow } from '@/live/use-now';
 
 import { Body, Eyebrow } from './screen';
 
-function latestObservation(state: BuoyState): BuoyObservation | undefined {
-  if (state.status === 'ready') return state.observation;
-  if (state.status === 'error') return state.previous;
-  return undefined;
-}
-
 interface BuoyCardProps {
   spotId: string;
+  state: BuoyState;
 }
 
-export function BuoyCard({ spotId }: BuoyCardProps) {
+export function BuoyCard({ spotId, state }: BuoyCardProps) {
   const spot = getSpot(spotId);
   const stationId = spot?.buoyStationId;
-  const state = useBuoy(stationId);
   const now = useNow(60_000, true);
   const timezone = spot?.timezone ?? 'Europe/Dublin';
 
