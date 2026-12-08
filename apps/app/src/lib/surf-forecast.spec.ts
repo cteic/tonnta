@@ -2,10 +2,10 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
 import {
-  MAX_FORECAST_AGE_MS,
   firstLightLabel,
   getSpot,
   isDaylightHour,
+  MAX_FORECAST_AGE_MS,
   sunTimes,
   surfHourFacts,
 } from '@tonnta/data';

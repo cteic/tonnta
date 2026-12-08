@@ -7,9 +7,9 @@ import { SessionLogger } from '@/components/diary/session-logger';
 
 import {
   BEACH_REPORT_STORAGE_KEY,
-  DIARY_STORAGE_KEY,
   createBeachReport,
   createEntry,
+  DIARY_STORAGE_KEY,
   parseBeachReport,
   parseDiary,
   persistBeachReports,
@@ -20,7 +20,7 @@ import {
   visitTimeCandidates,
 } from './diary';
 import type { BeachReportInput } from './diary';
-import { FORECAST_STORAGE_KEY, captureForecastSnapshots } from './forecast-snapshots';
+import { captureForecastSnapshots, FORECAST_STORAGE_KEY } from './forecast-snapshots';
 import type { LocalStorageLike } from './forecast-snapshots';
 
 const VISIT: BeachReportInput = {

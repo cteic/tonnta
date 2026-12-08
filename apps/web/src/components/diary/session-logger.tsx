@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { DEFAULT_SPOT_ID, SPOTS, getSpot } from '@tonnta/data';
+import { DEFAULT_SPOT_ID, getSpot, SPOTS } from '@tonnta/data';
 import type { Board } from '@tonnta/types';
 
 import type {
@@ -13,8 +13,8 @@ import type {
   VisitKind,
 } from '@/lib/diary';
 import {
-  DIARY_STORAGE_KEY,
   createBeachReport,
+  DIARY_STORAGE_KEY,
   isBoard,
   isRating,
   isVisitKind,

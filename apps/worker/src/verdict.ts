@@ -1,12 +1,12 @@
 import {
-  DEFAULT_SPOT_ID,
-  SURF_VERDICT_ENGINE_VERSION,
   assessHour,
+  DEFAULT_SPOT_ID,
   fetchHourlyConditions,
   getSpot,
   isDaylightHour,
   isForecastFresh,
   isRecord,
+  SURF_VERDICT_ENGINE_VERSION,
 } from '@tonnta/data';
 import type { Board, HourlyConditions, Spot, Verdict } from '@tonnta/types';
 

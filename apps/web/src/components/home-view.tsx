@@ -9,8 +9,8 @@ import {
   SeaHero,
   SunCard,
   TideCard,
-  Warnings,
   useLiveConditions,
+  Warnings,
 } from '@tonnta/web-conditions';
 import { ThemePicker, useAppTheme } from '@tonnta/web-shell';
 

@@ -2,7 +2,7 @@ import { isDaylight, isDaylightHour, isForecastFresh, seaStateFor, sunTimes } fr
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import { CHART_HOURS } from './conditions';
-import { WIND_STATE_LABEL, formatHour } from './format';
+import { formatHour, WIND_STATE_LABEL } from './format';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;

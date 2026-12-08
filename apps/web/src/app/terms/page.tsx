@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { LegalPage, LegalSection } from '@/components/legal-page';
 import { indexingMetadata } from '@/lib/page-metadata';
-import { PRICE_ANNUAL_EUR, PRICE_FOUNDER_EUR, formatEuro } from '@/lib/pricing';
+import { formatEuro, PRICE_ANNUAL_EUR, PRICE_FOUNDER_EUR } from '@/lib/pricing';
 
 const BASE_METADATA: Metadata = {
   title: 'Terms of service',
