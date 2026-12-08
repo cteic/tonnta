@@ -64,6 +64,27 @@ export function moonPhase(date: Date, latitude = 0): MoonPhase {
   return { ageDays, illumination, waxing, name, litSide };
 }
 
+/** How each phase reads after "Tonight's moon is". */
+const PHASE_WORDS: Record<MoonPhaseName, string> = {
+  new: 'new',
+  'waxing crescent': 'a waxing crescent',
+  'first quarter': 'at first quarter',
+  'waxing gibbous': 'waxing gibbous',
+  full: 'full',
+  'waning gibbous': 'waning gibbous',
+  'last quarter': 'at last quarter',
+  'waning crescent': 'a waning crescent',
+};
+
+/**
+ * The words beside the drawn moon. The sky draws the moon whenever the sun is
+ * down, whether or not the real moon has risen, so the words name it as
+ * tonight's phase rather than the moon in the sky now.
+ */
+export function moonPhaseLabel(moon: MoonPhase): string {
+  return `Tonight's moon is ${PHASE_WORDS[moon.name]}.`;
+}
+
 /** Below this lit fraction the face is drawn dark, and above `1 -` it is drawn full. */
 const EDGE = 0.01;
 

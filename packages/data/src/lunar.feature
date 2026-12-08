@@ -34,3 +34,13 @@ Feature: Moon phase for the night sky
     Given the clock reads 2024-01-11T11:57:00Z at Donabate
     When I draw the lit part of the moon
     Then the shape is empty
+
+  Scenario: The sky names a quarter moon as tonight's phase
+    Given the clock reads 2024-01-18T03:52:00Z at Donabate
+    When I name tonight's moon
+    Then the words read "Tonight's moon is at first quarter."
+
+  Scenario: The sky names a new moon as tonight's phase
+    Given the clock reads 2024-01-11T11:57:00Z at Donabate
+    When I name tonight's moon
+    Then the words read "Tonight's moon is new."
