@@ -16,11 +16,11 @@ import Svg, {
 } from 'react-native-svg';
 
 import {
+  discLiftPx,
   MOON_CRATERS,
+  moonLitPath,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
-  discLiftPx,
-  moonLitPath,
   seaBandPath,
   seaBands,
   skyAboveHorizon,

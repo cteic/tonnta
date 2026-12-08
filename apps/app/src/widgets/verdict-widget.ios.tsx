@@ -1,4 +1,4 @@
-import { type WidgetEnvironment, createWidget } from 'expo-widgets';
+import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import { Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {

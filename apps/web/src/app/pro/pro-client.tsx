@@ -8,11 +8,11 @@ import { existingPushEndpoint } from '@/lib/alerts';
 import {
   CHECKOUT_URL_ANNUAL,
   CHECKOUT_URL_FOUNDER,
+  formatEuro,
   FOUNDER_CAP,
   PRICE_ANNUAL_EUR,
   PRICE_FOUNDER_EUR,
   PRO_API_URL,
-  formatEuro,
 } from '@/lib/pricing';
 
 const CARD: React.CSSProperties = {

@@ -2,7 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { describe, expect, it } from 'vitest';
 
 import type { MoonPhase } from './lunar';
-import { SYNODIC_MONTH_DAYS, moonLitPath, moonPhase } from './lunar';
+import { moonLitPath, moonPhase, SYNODIC_MONTH_DAYS } from './lunar';
 
 const feature = await loadFeature('./lunar.feature');
 

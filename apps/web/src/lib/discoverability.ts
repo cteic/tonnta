@@ -44,6 +44,7 @@ const FIXED_PATHS: readonly PublicPath[] = [
   { path: '/pro', priority: 0.5, changeFrequency: 'monthly' },
   { path: '/about', priority: 0.4, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'monthly' },
+  { path: '/terms', priority: 0.2, changeFrequency: 'monthly' },
 ];
 
 /**

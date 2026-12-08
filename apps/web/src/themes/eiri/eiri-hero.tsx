@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
 
 import {
-  MOON_CRATERS,
   discLiftPx,
+  MOON_CRATERS,
   moonLitPath,
   skyAboveHorizon,
   solarScene,
@@ -13,8 +13,13 @@ import {
 } from '@tonnta/data';
 import type { MoonPhase, SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
-import { SeaBands, SeaStateLabel } from '@tonnta/web-conditions';
-import { boardTag, formatHour, surfHourFacts } from '@tonnta/web-conditions';
+import {
+  boardTag,
+  formatHour,
+  SeaBands,
+  SeaStateLabel,
+  surfHourFacts,
+} from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
 
 /**

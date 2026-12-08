@@ -11,7 +11,7 @@ import {
 } from '@tonnta/data';
 import type { SolarScene } from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
-import { Text, XStack, YStack, colors } from '@tonnta/ui';
+import { colors, Text, XStack, YStack } from '@tonnta/ui';
 
 import { formatHour } from '@/lib/format';
 
