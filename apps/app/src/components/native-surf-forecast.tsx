@@ -9,7 +9,8 @@ import type { SpotOutlook } from '@/lib/conditions';
 import { formatDayName, formatHour } from '@/lib/format';
 import { surfDayDetail, surfForecastAt } from '@/lib/surf-forecast';
 import type { SurfDayDetail } from '@/lib/surf-forecast';
-import { latestObservation, useBuoy } from '@/lib/use-buoy';
+import { latestObservation } from '@/lib/use-buoy';
+import type { BuoyState } from '@/lib/use-buoy';
 import { useDaylightClock } from '@/lib/use-daylight-clock';
 
 import { ConditionsChart } from './conditions-chart';
@@ -19,13 +20,14 @@ import { SurfHero } from './surf-hero';
 interface NativeSurfForecastProps {
   outlook: SpotOutlook;
   refreshFailed: boolean;
+  buoyState: BuoyState;
 }
 
-export function NativeSurfForecast({ outlook, refreshFailed }: NativeSurfForecastProps) {
+export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: NativeSurfForecastProps) {
   const { spot } = outlook;
   const [selectedDate, setSelectedDate] = useState<string | undefined>();
   const clock = useDaylightClock(spot, outlook.loadedAt + MAX_FORECAST_AGE_MS);
-  const buoy = latestObservation(useBuoy(spot.buoyStationId));
+  const buoy = latestObservation(buoyState);
   const forecast = surfForecastAt(outlook.forecastHours, spot, outlook.loadedAt, clock);
   if (refreshFailed || forecast.status === 'stale') {
     return <Body>The surf forecast is out of date. Waiting for updated data.</Body>;
