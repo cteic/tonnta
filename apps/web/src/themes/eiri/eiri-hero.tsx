@@ -3,16 +3,19 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
-import { discLiftPx, skyAboveHorizon, solarScene, surfChips } from '@tonnta/data';
+import {
+  buoyChip,
+  DISC_DIAMETER_PX,
+  discLiftPx,
+  discTopPx,
+  skyAboveHorizon,
+  solarScene,
+  surfChips,
+  tideChip,
+} from '@tonnta/data';
 import type { SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
-import {
-  boardTag,
-  formatHour,
-  SeaBands,
-  SeaStateLabel,
-  surfHourFacts,
-} from '@tonnta/web-conditions';
+import { boardTag, SeaBands, SeaStateLabel, surfHourFacts } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
 
 /**
@@ -45,7 +48,7 @@ function skyGradient(scene: SolarScene): string {
   return `linear-gradient(180deg, ${css.join(', ')})`;
 }
 
-function useScene(latitude: number, longitude: number): SolarScene {
+function useScene(latitude: number, longitude: number) {
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -57,7 +60,7 @@ function useScene(latitude: number, longitude: number): SolarScene {
     };
   }, []);
 
-  return solarScene(now, latitude, longitude);
+  return { scene: solarScene(now, latitude, longitude), now: now.getTime() };
 }
 
 function GlassChip({ value, label, scene }: { value: string; label: string; scene: SolarScene }) {
@@ -113,7 +116,7 @@ export function EiriHero({
   night,
 }: EiriHeroProps) {
   const { theme } = useAppTheme();
-  const scene = useScene(latitude, longitude);
+  const { scene, now } = useScene(latitude, longitude);
   const facts = surfHourFacts(hour);
   const tag = boardTag(board);
   // One sea colour whatever the forecast: the bands show the sea, not a judgement.
@@ -140,8 +143,8 @@ export function EiriHero({
             position: 'absolute',
             left: scene.phase === 'day' ? '76%' : '50%',
             bottom: discLiftPx(scene),
-            width: scene.disc === 'sun' ? 46 : 30,
-            height: scene.disc === 'sun' ? 46 : 30,
+            width: DISC_DIAMETER_PX[scene.disc],
+            height: DISC_DIAMETER_PX[scene.disc],
             transform: 'translateX(-50%)',
             borderRadius: '50%',
             background: scene.disc === 'sun' ? '#FFE3AD' : '#E9EDF2',
@@ -179,7 +182,8 @@ export function EiriHero({
             zIndex: 2,
             maxWidth: 720,
             margin: '0 auto',
-            padding: '30px 24px clamp(72px, 24vw, 118px)',
+            // keep the words clear of the disc, however high the sun climbs
+            padding: `30px 24px max(clamp(72px, 24vw, 118px), ${discTopPx(scene) + 24}px)`,
           }}
         >
           {night !== undefined ? (
@@ -301,20 +305,11 @@ export function EiriHero({
               : surfChips(hour).map((chip) => (
                   <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
                 ))}
-            {buoy?.waveHeightM !== undefined ? (
-              <GlassChip
-                value={buoy.waveHeightM.toFixed(2)}
-                label={`${buoy.stationId} live`}
-                scene={scene}
-              />
-            ) : null}
-            {nextTide !== undefined ? (
-              <GlassChip
-                value={formatHour(nextTide.time, timezone)}
-                label={`${nextTide.kind} tide`}
-                scene={scene}
-              />
-            ) : null}
+            {[buoyChip(buoy, now), tideChip(nextTide, timezone)].map((chip) =>
+              chip === undefined ? null : (
+                <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+              )
+            )}
           </div>
         </div>
       )}
