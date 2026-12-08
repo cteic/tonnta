@@ -2,7 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
 import type { SolarScene } from './solar';
-import { discLiftPx, skyAboveHorizon, solarScene } from './solar';
+import { discLiftPx, discTopPx, skyAboveHorizon, solarScene } from './solar';
 
 const feature = await loadFeature('./solar.feature');
 
@@ -152,9 +152,13 @@ describeFeature(feature, ({ Scenario }) => {
       if (scene === undefined) throw new Error('scene not computed');
       expect(discLiftPx(scene)).toBe(6);
     });
+    And('the top of the moon sits 36px above the horizon', () => {
+      if (scene === undefined) throw new Error('scene not computed');
+      expect(discTopPx(scene)).toBe(36);
+    });
   });
 
-  Scenario('The highest sun lifts no more than 156px', ({ Given, When, Then }) => {
+  Scenario('The highest sun lifts no more than 156px', ({ Given, When, Then, And }) => {
     let scene: SolarScene | undefined;
 
     Given('the clock reads 2026-06-21T12:00:00Z at Donabate', () => {
@@ -166,6 +170,10 @@ describeFeature(feature, ({ Scenario }) => {
     Then('the disc sits 156px above the horizon', () => {
       if (scene === undefined) throw new Error('scene not computed');
       expect(discLiftPx(scene)).toBe(156);
+    });
+    And('the top of the sun sits 202px above the horizon', () => {
+      if (scene === undefined) throw new Error('scene not computed');
+      expect(discTopPx(scene)).toBe(202);
     });
   });
 });

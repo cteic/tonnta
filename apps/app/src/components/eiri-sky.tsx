@@ -16,6 +16,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import {
+  DISC_DIAMETER_PX,
   discLiftPx,
   moonCraterCircles,
   moonLitPath,
@@ -73,7 +74,7 @@ interface EiriSkyProps {
 export function EiriSky({ scene }: EiriSkyProps) {
   const [size, onLayout] = useSize();
   const sun = scene.disc === 'sun';
-  const radius = sun ? 23 : MOON_RADIUS;
+  const radius = DISC_DIAMETER_PX[scene.disc] / 2;
   const lift = discLiftPx(scene);
   const reduceMotion = useReduceMotion();
   return (
@@ -151,9 +152,6 @@ export function EiriSky({ scene }: EiriSkyProps) {
     </View>
   );
 }
-
-/** The moon is a little larger than the old plain disc, so its phase and craters read. */
-const MOON_RADIUS = 18;
 
 interface MoonFaceProps {
   cx: number;
