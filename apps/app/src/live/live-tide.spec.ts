@@ -2,7 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
 import type { LiveTideState } from './live-tide';
-import { EMPTY_LIVE_TIDE, applyLiveMessage, formatLevel, formatSince } from './live-tide';
+import { applyLiveMessage, EMPTY_LIVE_TIDE, formatLevel, formatSince } from './live-tide';
 import type { SseMessage, SseParser } from './sse';
 import { createSseParser } from './sse';
 

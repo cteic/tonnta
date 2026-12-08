@@ -16,10 +16,10 @@ import { chartScrubbed } from '@/lib/analytics-events';
 import type { ChartHour } from '@/lib/conditions';
 import {
   BOARD_LABEL,
-  VERDICT_LABEL,
   formatDayName,
   formatHour,
   formatHourRange,
+  VERDICT_LABEL,
 } from '@/lib/format';
 import type { SurfChartHour } from '@/lib/surf-forecast';
 import { surfChartHourLabel } from '@/lib/surf-forecast';

@@ -7,7 +7,7 @@ import { fetch } from 'expo/fetch';
 import type { LiveStatus } from './live-connection';
 import { createLiveConnection } from './live-connection';
 import type { LiveTideState } from './live-tide';
-import { EMPTY_LIVE_TIDE, applyLiveMessage } from './live-tide';
+import { applyLiveMessage, EMPTY_LIVE_TIDE } from './live-tide';
 
 export type { LiveStatus } from './live-connection';
 

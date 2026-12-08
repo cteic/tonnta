@@ -13,7 +13,7 @@ import {
 } from '@tonnta/data';
 import type { SolarScene, SurfChip } from '@tonnta/data';
 import type { BuoyObservation, HourlyConditions, Spot, TideEvent } from '@tonnta/types';
-import { Text, XStack, YStack, colors } from '@tonnta/ui';
+import { colors, Text, XStack, YStack } from '@tonnta/ui';
 
 import { formatHour } from '@/lib/format';
 
