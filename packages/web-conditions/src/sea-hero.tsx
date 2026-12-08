@@ -33,6 +33,7 @@ const VERDICT_SEA: Record<string, string> = {
   maybe: '#557D86',
   flat: '#9FB8B3',
   blown: '#4A5A61',
+  unrated: '#557D86',
 };
 
 export function SeaBands({

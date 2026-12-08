@@ -1,10 +1,11 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
-import type { HourlyConditions, Spot, VerdictResult, WindState } from '@tonnta/types';
+import type { DailySummary, HourlyConditions, Spot, VerdictResult, WindState } from '@tonnta/types';
 
 import { BATHING_WATERS } from './bathing-waters';
 import { getSpot, SPOTS } from './spots';
+import { summarizeDays } from './summary';
 import { assessHour, classifyWind, FACTS_ONLY_REASON } from './verdict';
 import { THUNDERSTORM_REASON } from './weather';
 
@@ -84,10 +85,30 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
         result = assessHour(hourAt(spot, Number(variables.height), Number(variables.period)), spot);
       });
       Then('it is not rated and has no board', () => {
-        expect(result).toEqual({ verdict: 'maybe', reason: FACTS_ONLY_REASON });
+        expect(result).toEqual({ verdict: 'unrated', reason: FACTS_ONLY_REASON });
       });
     }
   );
+
+  Scenario("Mullaghmore Head's daily summary carries no rating", ({ Given, When, Then }) => {
+    let spot: Spot;
+    let days: DailySummary[];
+    Given('Mullaghmore Head with a clean 15 km/h offshore wind', () => {
+      spot = spotOrThrow('mullaghmore-head');
+    });
+    When('a day of 3.5 m swell at 14 s is summarised', () => {
+      const hours = [11, 12, 13, 14].map((hour) => ({
+        ...hourAt(spot, 3.5, 14),
+        time: `2026-11-28T${String(hour)}:00:00Z`,
+      }));
+      days = summarizeDays(hours, spot);
+    });
+    Then('the day is not rated and has no board', () => {
+      expect(days).toHaveLength(1);
+      expect(days[0]?.verdict).toBe('unrated');
+      expect(days[0]?.board).toBeUndefined();
+    });
+  });
 
   Scenario('A thunderstorm still shows at Mullaghmore Head', ({ Given, When, Then }) => {
     let spot: Spot;
