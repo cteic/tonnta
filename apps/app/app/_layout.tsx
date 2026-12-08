@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
-import { TamaguiProvider, colors, tamaguiConfig } from '@tonnta/ui';
+import { colors, tamaguiConfig, TamaguiProvider } from '@tonnta/ui';
 
 import { AnalyticsProvider } from '@/lib/analytics';
 
