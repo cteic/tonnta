@@ -1,6 +1,6 @@
 'use client';
 
-import { UNKNOWN, dayFactsText, sunTimes } from '@tonnta/data';
+import { dayFactsText, sunTimes, UNKNOWN } from '@tonnta/data';
 import type { BuoyObservation, DayFacts, Spot, TideEvent } from '@tonnta/types';
 import type { ThemeTokens } from '@tonnta/web-shell';
 import { useAppTheme } from '@tonnta/web-shell';
