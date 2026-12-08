@@ -2,13 +2,15 @@ import { useState } from 'react';
 
 import { Pressable } from 'react-native';
 
-import { MAX_FORECAST_AGE_MS, solarScene } from '@tonnta/data';
+import { MAX_FORECAST_AGE_MS, nextTideAfter, solarScene } from '@tonnta/data';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import type { SpotOutlook } from '@/lib/conditions';
 import { formatDayName, formatHour } from '@/lib/format';
 import { surfDayDetail, surfForecastAt } from '@/lib/surf-forecast';
 import type { SurfDayDetail } from '@/lib/surf-forecast';
+import { latestObservation } from '@/lib/use-buoy';
+import type { BuoyState } from '@/lib/use-buoy';
 import { useDaylightClock } from '@/lib/use-daylight-clock';
 
 import { ConditionsChart } from './conditions-chart';
@@ -18,12 +20,14 @@ import { SurfHero } from './surf-hero';
 interface NativeSurfForecastProps {
   outlook: SpotOutlook;
   refreshFailed: boolean;
+  buoyState: BuoyState;
 }
 
-export function NativeSurfForecast({ outlook, refreshFailed }: NativeSurfForecastProps) {
+export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: NativeSurfForecastProps) {
   const { spot } = outlook;
   const [selectedDate, setSelectedDate] = useState<string | undefined>();
   const clock = useDaylightClock(spot, outlook.loadedAt + MAX_FORECAST_AGE_MS);
+  const buoy = latestObservation(buoyState);
   const forecast = surfForecastAt(outlook.forecastHours, spot, outlook.loadedAt, clock);
   if (refreshFailed || forecast.status === 'stale') {
     return <Body>The surf forecast is out of date. Waiting for updated data.</Body>;
@@ -40,6 +44,9 @@ export function NativeSurfForecast({ outlook, refreshFailed }: NativeSurfForecas
         dark={dark}
         sunrise={sunrise}
         firstLight={firstLight}
+        buoy={buoy}
+        now={clock}
+        nextTide={nextTideAfter(outlook.tides, clock)}
         loadedAt={outlook.loadedAt}
       />
       <ConditionsChart mode="surf" spotId={spot.id} hours={hours} timezone={spot.timezone} />
@@ -141,18 +148,11 @@ function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
             key={hour.time}
             gap="$1"
             accessible
-            accessibilityLabel={`${formatHour(hour.time, timezone)}. ${hour.seaState === undefined ? '' : `${hour.seaState}. `}${hour.facts}`}
+            accessibilityLabel={`${formatHour(hour.time, timezone)}. ${hour.facts}`}
           >
-            <XStack gap="$3" alignItems="baseline">
-              <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$color">
-                {formatHour(hour.time, timezone)}
-              </Text>
-              {hour.seaState === undefined ? null : (
-                <Text fontFamily="$body" fontSize="$3" fontWeight="600" color="$accent">
-                  {hour.seaState}
-                </Text>
-              )}
-            </XStack>
+            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$color">
+              {formatHour(hour.time, timezone)}
+            </Text>
             <Body muted>{hour.facts}</Body>
           </YStack>
         ))

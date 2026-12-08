@@ -1,10 +1,9 @@
+import { BUOY_STALE_AFTER_MS } from '@tonnta/data';
 import type { BuoyObservation } from '@tonnta/types';
 
 const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
 
-/** Buoys report hourly; three missed reports means the reading is no longer current. */
-export const BUOY_STALE_AFTER_MS = 3 * HOUR_MS;
+export { BUOY_STALE_AFTER_MS };
 
 export interface BuoyFact {
   label: string;
