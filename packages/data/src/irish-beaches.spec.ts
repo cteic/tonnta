@@ -4,8 +4,8 @@ import { expect } from 'vitest';
 import type { HourlyConditions, Spot, VerdictResult, WindState } from '@tonnta/types';
 
 import { BATHING_WATERS } from './bathing-waters';
-import { SPOTS, getSpot } from './spots';
-import { FACTS_ONLY_REASON, assessHour, classifyWind } from './verdict';
+import { getSpot, SPOTS } from './spots';
+import { assessHour, classifyWind, FACTS_ONLY_REASON } from './verdict';
 import { THUNDERSTORM_REASON } from './weather';
 
 const feature = await loadFeature('./irish-beaches.feature');
