@@ -2,7 +2,7 @@
   "name": "@tonnta/app",
   "version": "1.0.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": "Tonnta universal app \u2014 web, iOS and Android from one Expo Router codebase",
   "main": "expo-router/entry",
   "expo": {
