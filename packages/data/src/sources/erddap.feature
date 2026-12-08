@@ -25,15 +25,26 @@ Feature: Reading Marine Institute ERDDAP responses
     And the tide events are an empty list
     And the tide gauge readings are an empty list
 
-  Scenario: An empty window answered with 404
+  Scenario: An empty window answered with 404 is no data, not an error
     Given ERDDAP answers with its saved "no matching results" 404
-    Then the tide gauge readings are an empty list
-    And fetching the buoy observation throws "ERDDAP IWBNetwork: HTTP 404"
-    And fetching the tide events throws "ERDDAP tides: HTTP 404"
+    Then the buoy observation is undefined
+    And the tide events are an empty list
+    And the tide gauge readings are an empty list
 
-  Scenario: A missing column throws
-    Given ERDDAP returns the saved responses with one value column removed
-    Then fetching the buoy observation throws "ERDDAP: missing column WaveHeight"
+  Scenario: Any other 404 still throws
+    Given ERDDAP answers 404 because the dataset is not found
+    Then fetching the buoy observation throws "ERDDAP IWBNetwork: HTTP 404"
+    And fetching the tide events throws "ERDDAP tides: HTTP 404"
+    And fetching the tide gauge readings throws "ERDDAP tide gauge: HTTP 404"
+
+  Scenario: A missing buoy measurement column drops only that field
+    Given ERDDAP returns the saved M2 response without the WaveHeight column
+    Then the buoy observation has no wave height
+    And it keeps the 13:00 UTC time, the wave period, the wind and the sea temperature
+
+  Scenario: A missing required column throws
+    Given ERDDAP returns the saved responses with a required column removed
+    Then fetching the buoy observation throws "ERDDAP: missing column time"
     And fetching the tide events throws "ERDDAP: missing column tide_time_category"
     And fetching the tide gauge readings throws "ERDDAP: missing column Water_Level_OD_Malin"
 

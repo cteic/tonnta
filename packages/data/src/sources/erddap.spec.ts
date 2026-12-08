@@ -97,6 +97,14 @@ function unitOf(fixture: ErddapFixture, column: string): string | null | undefin
   return fixture.table.columnUnits[fixture.table.columnNames.indexOf(column)];
 }
 
+/** The buoy observation parsed from `fixture`, using a fetch of its own. */
+async function fetchBuoyObservationWith(
+  fixture: ErddapFixture
+): Promise<BuoyObservation | undefined> {
+  const own: typeof fetch = async () => new Response(JSON.stringify(fixture), { status: 200 });
+  return fetchBuoyObservation('M2', own);
+}
+
 describeFeature(feature, ({ AfterEachScenario, Scenario }) => {
   AfterEachScenario(() => {
     vi.unstubAllGlobals();
@@ -215,33 +223,76 @@ describeFeature(feature, ({ AfterEachScenario, Scenario }) => {
     });
   });
 
-  Scenario('An empty window answered with 404', ({ Given, Then, And }) => {
+  Scenario('An empty window answered with 404 is no data, not an error', ({ Given, Then, And }) => {
     Given('ERDDAP answers with its saved "no matching results" 404', () => {
       stubErddap(() => ({ body: ERDDAP_NO_ROWS_404, status: 404 }));
     });
-    Then('the tide gauge readings are an empty list', async () => {
+    Then('the buoy observation is undefined', async () => {
+      await expect(fetchBuoyObservation('M2')).resolves.toBeUndefined();
+    });
+    And('the tide events are an empty list', async () => {
+      await expect(fetchTideEvents('Skerries')).resolves.toEqual([]);
+    });
+    And('the tide gauge readings are an empty list', async () => {
       await expect(fetchTideGaugeReadings('Skerries Harbour')).resolves.toEqual([]);
     });
-    And('fetching the buoy observation throws "ERDDAP IWBNetwork: HTTP 404"', async () => {
+  });
+
+  Scenario('Any other 404 still throws', ({ Given, Then, And }) => {
+    Given('ERDDAP answers 404 because the dataset is not found', () => {
+      stubErddap(() => ({
+        body: 'Error {\n    code=404;\n    message="Not Found: Resource not found.";\n}\n',
+        status: 404,
+      }));
+    });
+    Then('fetching the buoy observation throws "ERDDAP IWBNetwork: HTTP 404"', async () => {
       await expect(fetchBuoyObservation('M2')).rejects.toThrow('ERDDAP IWBNetwork: HTTP 404');
     });
     And('fetching the tide events throws "ERDDAP tides: HTTP 404"', async () => {
       await expect(fetchTideEvents('Skerries')).rejects.toThrow('ERDDAP tides: HTTP 404');
     });
+    And('fetching the tide gauge readings throws "ERDDAP tide gauge: HTTP 404"', async () => {
+      await expect(fetchTideGaugeReadings('Skerries Harbour')).rejects.toThrow(
+        'ERDDAP tide gauge: HTTP 404'
+      );
+    });
   });
 
-  Scenario('A missing column throws', ({ Given, Then, And }) => {
-    Given('ERDDAP returns the saved responses with one value column removed', () => {
+  Scenario('A missing buoy measurement column drops only that field', ({ Given, Then, And }) => {
+    let observation: BuoyObservation | undefined;
+    Given('ERDDAP returns the saved M2 response without the WaveHeight column', () => {
+      stubErddap(byDataset(withoutColumn(BUOY, 'WaveHeight'), TIDES, GAUGE));
+    });
+    Then('the buoy observation has no wave height', async () => {
+      observation = await fetchBuoyObservation('M2');
+      expect(observation).toBeDefined();
+      expect(observation?.waveHeightM).toBeUndefined();
+    });
+    And(
+      'it keeps the 13:00 UTC time, the wave period, the wind and the sea temperature',
+      async () => {
+        const full = await fetchBuoyObservationWith(BUOY);
+        expect(observation).toEqual({ ...full, waveHeightM: undefined });
+        expect(observation?.time).toContain('T13:00:00');
+        expect(observation?.wavePeriodS).toBeDefined();
+        expect(observation?.windSpeedKmh).toBeDefined();
+        expect(observation?.seaTempC).toBeDefined();
+      }
+    );
+  });
+
+  Scenario('A missing required column throws', ({ Given, Then, And }) => {
+    Given('ERDDAP returns the saved responses with a required column removed', () => {
       stubErddap(
         byDataset(
-          withoutColumn(BUOY, 'WaveHeight'),
+          withoutColumn(BUOY, 'time'),
           withoutColumn(TIDES, 'tide_time_category'),
           withoutColumn(GAUGE, 'Water_Level_OD_Malin')
         )
       );
     });
-    Then('fetching the buoy observation throws "ERDDAP: missing column WaveHeight"', async () => {
-      await expect(fetchBuoyObservation('M2')).rejects.toThrow('ERDDAP: missing column WaveHeight');
+    Then('fetching the buoy observation throws "ERDDAP: missing column time"', async () => {
+      await expect(fetchBuoyObservation('M2')).rejects.toThrow('ERDDAP: missing column time');
     });
     And('fetching the tide events throws "ERDDAP: missing column tide_time_category"', async () => {
       await expect(fetchTideEvents('Skerries')).rejects.toThrow(
