@@ -37,7 +37,7 @@ export interface WidgetTimelineEntry {
 }
 
 const HOUR_MS = 3_600_000;
-const VERDICTS: readonly string[] = ['go', 'maybe', 'flat', 'blown', 'dark'];
+const VERDICTS: readonly string[] = ['go', 'maybe', 'flat', 'blown', 'unrated', 'dark'];
 const BOARDS: readonly string[] = ['sup', 'foamie', 'longboard'];
 
 function isTime(value: unknown): value is string {
@@ -91,6 +91,7 @@ const VERDICT_BACKGROUND: Record<Verdict, string> = {
   maybe: colors.seaMarginal,
   flat: colors.seaFlat,
   blown: colors.seaBlown,
+  unrated: colors.seaMarginal,
 };
 const FALLBACK_TIMEZONE = 'Europe/Dublin';
 
