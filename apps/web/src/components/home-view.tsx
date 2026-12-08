@@ -48,7 +48,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
         spotName={spot.name}
         hour={conditions.currentHour}
         buoy={conditions.buoy}
-        nextTide={conditions.tides[0]}
+        tides={conditions.tides}
         latitude={spot.latitude}
         longitude={spot.longitude}
         timezone={spot.timezone}

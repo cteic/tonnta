@@ -166,6 +166,26 @@ describe('Surf site screen', () => {
     }
   });
 
+  it('never shows a tide that has already turned as the next tide on the Éirí hero', () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    try {
+      const cached: SpotConditions = {
+        ...goConditions(),
+        // A cached response still leads with the morning low that has passed.
+        tides: [
+          { time: '2026-07-04T06:10:00Z', kind: 'low', heightM: -1.7 },
+          { time: '2026-07-04T15:00:00Z', kind: 'high', heightM: 1.9 },
+        ],
+      };
+      const text = visibleText(render(createElement(HomeView, { conditions: cached }), 'eiri'));
+      expect(text).toContain('Waves now');
+      expect(text).toContain('high tide');
+      expect(text).not.toContain('low tide');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows Unknown and no board tag when the current hour is missing', () => {
     const base = goConditions();
     const missing: SpotConditions = {
