@@ -167,3 +167,15 @@ export function skyAboveHorizon(scene: SolarScene): SkyStop[] {
 export function discLiftPx(scene: SolarScene): number {
   return Math.round(6 + Math.min(150, scene.discAltitude01 * 260));
 }
+
+/** How wide the disc is drawn: the sun is larger than the moon. */
+export const DISC_DIAMETER_PX = { sun: 46, moon: 30 } as const;
+
+/**
+ * How far the disc's upper edge sits above the horizon, in pixels. Words
+ * above the horizon need at least this much room under them, or the disc
+ * draws over them.
+ */
+export function discTopPx(scene: SolarScene): number {
+  return discLiftPx(scene) + DISC_DIAMETER_PX[scene.disc];
+}
