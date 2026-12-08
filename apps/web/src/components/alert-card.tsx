@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { useAppTheme } from '@tonnta/web-shell';
 
 import {
-  DEFAULT_ALERT_THRESHOLDS,
   buildSubscribePayload,
+  DEFAULT_ALERT_THRESHOLDS,
   detectAlertSupport,
   urlBase64ToUint8Array,
 } from '@/lib/alerts';

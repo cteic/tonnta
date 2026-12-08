@@ -6,10 +6,10 @@ import { headlineFor } from './headline';
 import { getSpot } from './spots';
 import { findGoodWindows, nextGoodWindow, summarizeDays } from './summary';
 import {
-  DEFAULT_THRESHOLDS,
-  SURF_VERDICT_ENGINE_VERSION,
   assessHour,
+  DEFAULT_THRESHOLDS,
   spotThresholds,
+  SURF_VERDICT_ENGINE_VERSION,
 } from './verdict';
 
 function spotWithId(id: string): Spot {

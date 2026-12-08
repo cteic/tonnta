@@ -2,7 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
 import type { LiveFetch, LiveResponse, LiveStatus, Schedule } from './live-connection';
-import { STALL_TIMEOUT_MS, createLiveConnection } from './live-connection';
+import { createLiveConnection, STALL_TIMEOUT_MS } from './live-connection';
 
 const feature = await loadFeature('./live-connection.feature');
 

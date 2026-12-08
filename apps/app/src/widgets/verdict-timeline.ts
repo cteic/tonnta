@@ -1,14 +1,14 @@
 import {
-  MAX_FORECAST_AGE_MS,
   getSpot,
   isDaylightHour,
   isForecastFresh,
   isRecord,
+  MAX_FORECAST_AGE_MS,
 } from '@tonnta/data';
 import type { Board, Verdict } from '@tonnta/types';
 import { colors } from '@tonnta/ui/theme';
 
-import { BOARD_LABEL, VERDICT_LABEL, formatDayName, formatHour } from '../lib/format';
+import { BOARD_LABEL, formatDayName, formatHour, VERDICT_LABEL } from '../lib/format';
 import type { VerdictWidgetProps } from './verdict-widget-props';
 
 /** One hour of the worker's v2 timeline. No widget has shipped, so v2 is the only format. */

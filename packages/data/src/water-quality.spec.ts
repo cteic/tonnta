@@ -10,10 +10,10 @@ import type {
 
 import { assessSwimHour } from './swim';
 import {
-  MAX_WATER_QUALITY_AGE_MS,
   applySwimWaterQuality,
   getWaterQualityStatus,
   isWaterQualityUnknown,
+  MAX_WATER_QUALITY_AGE_MS,
   waterQualityMessage,
 } from './water-quality';
 
