@@ -120,7 +120,7 @@ export function assessHour(
     };
   }
   if (spot.factsOnly === true) {
-    return { verdict: 'maybe', reason: FACTS_ONLY_REASON };
+    return { verdict: 'unrated', reason: FACTS_ONLY_REASON };
   }
   const resolved = thresholds ?? spotThresholds(spot);
   const windState = classifyWind(hour.windDirectionDeg, hour.windSpeedKmh, spot);

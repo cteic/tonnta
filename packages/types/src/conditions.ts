@@ -67,7 +67,7 @@ export interface HourlyConditions {
   weatherCode?: number;
 }
 
-export type Verdict = 'go' | 'maybe' | 'flat' | 'blown';
+export type Verdict = 'go' | 'maybe' | 'flat' | 'blown' | 'unrated';
 
 export type Board = 'sup' | 'foamie' | 'longboard';
 
