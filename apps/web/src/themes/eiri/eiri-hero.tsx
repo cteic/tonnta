@@ -8,6 +8,7 @@ import {
   DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
+  nextTideAfter,
   skyAboveHorizon,
   solarScene,
   surfChips,
@@ -32,7 +33,8 @@ interface EiriHeroProps {
   spotName: string;
   hour?: HourlyConditions | undefined;
   buoy?: BuoyObservation | undefined;
-  nextTide?: TideEvent | undefined;
+  /** The tide turns; the hero shows the first one still to come on its own clock. */
+  tides?: TideEvent[] | undefined;
   latitude: number;
   longitude: number;
   timezone: string;
@@ -109,7 +111,7 @@ export function EiriHero({
   spotName,
   hour,
   buoy,
-  nextTide,
+  tides = [],
   latitude,
   longitude,
   timezone,
@@ -305,7 +307,7 @@ export function EiriHero({
               : surfChips(hour).map((chip) => (
                   <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
                 ))}
-            {[buoyChip(buoy, now), tideChip(nextTide, timezone)].map((chip) =>
+            {[buoyChip(buoy, now), tideChip(nextTideAfter(tides, now), timezone)].map((chip) =>
               chip === undefined ? null : (
                 <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
               )
