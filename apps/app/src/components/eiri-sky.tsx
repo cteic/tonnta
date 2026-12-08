@@ -14,6 +14,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import {
+  DISC_DIAMETER_PX,
   discLiftPx,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
@@ -65,7 +66,7 @@ interface EiriSkyProps {
 export function EiriSky({ scene }: EiriSkyProps) {
   const [size, onLayout] = useSize();
   const sun = scene.disc === 'sun';
-  const radius = sun ? 23 : 15;
+  const radius = DISC_DIAMETER_PX[scene.disc] / 2;
   const lift = discLiftPx(scene);
   return (
     <View

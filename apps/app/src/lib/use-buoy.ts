@@ -48,3 +48,10 @@ export function useBuoy(stationId: string | undefined): BuoyState {
 
   return state;
 }
+
+/** The reading to show: the latest, or the last good one while a refresh has failed. */
+export function latestObservation(state: BuoyState): BuoyObservation | undefined {
+  if (state.status === 'ready') return state.observation;
+  if (state.status === 'error') return state.previous;
+  return undefined;
+}
