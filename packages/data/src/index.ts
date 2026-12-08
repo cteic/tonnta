@@ -53,6 +53,7 @@ export {
   moonLitPath,
   moonLitShape,
   moonPhase,
+  moonPhaseLabel,
 } from './lunar';
 export type { MoonCrater, MoonLitShape, MoonPhase, MoonPhaseName } from './lunar';
 export type { SeaState, SeaStateWord } from './sea-state';

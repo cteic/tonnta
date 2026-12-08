@@ -9,6 +9,7 @@ import {
   moonLitPath,
   moonLitShape,
   moonPhase,
+  moonPhaseLabel,
   SYNODIC_MONTH_DAYS,
 } from './lunar';
 
@@ -108,6 +109,28 @@ describeFeature(feature, ({ Scenario }) => {
     });
     Then('the shape is empty', () => {
       expect(path).toBe('');
+    });
+  });
+
+  Scenario("The sky names a quarter moon as tonight's phase", ({ Given, When, Then }) => {
+    let words = '';
+    Given('the clock reads 2024-01-18T03:52:00Z at Donabate', () => undefined);
+    When("I name tonight's moon", () => {
+      words = moonPhaseLabel(moonPhase(new Date('2024-01-18T03:52:00Z'), latitudeOf('Donabate')));
+    });
+    Then(`the words read "Tonight's moon is at first quarter."`, () => {
+      expect(words).toBe("Tonight's moon is at first quarter.");
+    });
+  });
+
+  Scenario("The sky names a new moon as tonight's phase", ({ Given, When, Then }) => {
+    let words = '';
+    Given('the clock reads 2024-01-11T11:57:00Z at Donabate', () => undefined);
+    When("I name tonight's moon", () => {
+      words = moonPhaseLabel(moonPhase(new Date('2024-01-11T11:57:00Z'), latitudeOf('Donabate')));
+    });
+    Then(`the words read "Tonight's moon is new."`, () => {
+      expect(words).toBe("Tonight's moon is new.");
     });
   });
 });

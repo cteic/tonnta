@@ -5,6 +5,7 @@ import {
   discTopPx,
   firstLightHeading,
   firstLightLabel,
+  moonPhaseLabel,
   nightWords,
   surfChips,
   surfFactsLine,
@@ -76,6 +77,19 @@ export function SurfHero({
         ) : (
           <DayWords spot={spot} hour={current} scene={scene} />
         )}
+        {scene.disc === 'moon' ? (
+          <Text
+            testID="moon-phase"
+            marginTop="$5"
+            fontFamily="$body"
+            fontSize={13}
+            lineHeight={18}
+            color={scene.textMuted}
+            textAlign="center"
+          >
+            {moonPhaseLabel(scene.moon)}
+          </Text>
+        ) : null}
       </YStack>
       <YStack gap="$4" padding="$10" paddingTop="$5" paddingBottom={SEA_BANDS_TALL}>
         <EiriSea hour={current} colour={colors.seaMarginal} />
