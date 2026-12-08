@@ -95,7 +95,7 @@ export function buildTimeline(
   };
 }
 
-const VERDICTS: readonly string[] = ['go', 'maybe', 'flat', 'blown', 'dark'];
+const VERDICTS: readonly string[] = ['go', 'maybe', 'flat', 'blown', 'unrated', 'dark'];
 const BOARDS: readonly string[] = ['sup', 'foamie', 'longboard'];
 
 function isHourVerdict(value: unknown): value is HourVerdict {

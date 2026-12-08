@@ -50,7 +50,7 @@ const WIND_STATES: readonly WindState[] = [
   'onshore',
   'glassy',
 ];
-const VERDICTS: readonly Verdict[] = ['go', 'maybe', 'flat', 'blown'];
+const VERDICTS: readonly Verdict[] = ['go', 'maybe', 'flat', 'blown', 'unrated'];
 const BOARDS: readonly Board[] = ['sup', 'foamie', 'longboard'];
 
 function isWindState(value: unknown): value is WindState {

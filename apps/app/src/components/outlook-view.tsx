@@ -31,6 +31,7 @@ const VERDICT_SEA_TOKEN: Record<Verdict, string> = {
   maybe: '$seaMarginal',
   flat: '$seaFlat',
   blown: '$seaBlown',
+  unrated: '$seaMarginal',
 };
 
 function conditionsLine(hour: HourlyConditions): string {
