@@ -4,10 +4,10 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect } from 'vitest';
 
-import { DEFAULT_THEME_ID, THEMES, ThemeProvider } from '@tonnta/web-shell';
+import { DEFAULT_THEME_ID, ThemeProvider, THEMES } from '@tonnta/web-shell';
 import type { ThemeId } from '@tonnta/web-shell';
 
-import { PRICE_ANNUAL_EUR, PRICE_FOUNDER_EUR, formatEuro } from '@/lib/pricing';
+import { formatEuro, PRICE_ANNUAL_EUR, PRICE_FOUNDER_EUR } from '@/lib/pricing';
 
 import TermsPage from './page';
 

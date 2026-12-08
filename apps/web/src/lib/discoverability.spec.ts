@@ -6,7 +6,7 @@ import { expect } from 'vitest';
 import { DEFAULT_SPOT_ID, SPOTS } from '@tonnta/data';
 
 import { buildRobotsMetadata, buildRobotsTxt, buildSitemapEntries } from './discoverability';
-import { PRODUCTION_ORIGIN, isProductionHost } from './site';
+import { isProductionHost, PRODUCTION_ORIGIN } from './site';
 
 const feature = await loadFeature('./discoverability.feature');
 

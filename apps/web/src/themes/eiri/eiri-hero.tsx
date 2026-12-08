@@ -6,8 +6,13 @@ import { useEffect, useState } from 'react';
 import { discLiftPx, skyAboveHorizon, solarScene, surfChips } from '@tonnta/data';
 import type { SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
-import { SeaBands, SeaStateLabel } from '@tonnta/web-conditions';
-import { boardTag, formatHour, surfHourFacts } from '@tonnta/web-conditions';
+import {
+  boardTag,
+  formatHour,
+  SeaBands,
+  SeaStateLabel,
+  surfHourFacts,
+} from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
 
 /**
