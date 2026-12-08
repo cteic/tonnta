@@ -1,10 +1,10 @@
 import {
   DEFAULT_SPOT_ID,
+  getSpot,
+  isRecord,
   MAX_FORECAST_AGE_MS,
   MAX_WATER_QUALITY_AGE_MS,
   SPOTS,
-  getSpot,
-  isRecord,
   sunTimes,
   waterQualityMessage,
 } from '@tonnta/data';
@@ -12,14 +12,14 @@ import type { Spot, TideEvent } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 import {
   BOARD_LABEL,
-  VERDICT_LABEL,
-  WIND_STATE_LABEL,
   compassPoint,
+  conditionsAt,
   formatDayName,
   formatHour,
   formatHourRange,
+  VERDICT_LABEL,
+  WIND_STATE_LABEL,
 } from '@tonnta/web-conditions';
-import { conditionsAt } from '@tonnta/web-conditions';
 
 import { SITE_NAME, SITE_URL } from '@/lib/site';
 
