@@ -1,4 +1,14 @@
-import type { Board, DayFacts, HourlyConditions, WindState } from '@tonnta/types';
+import type {
+  Board,
+  BuoyObservation,
+  DayFacts,
+  HourlyConditions,
+  TideEvent,
+  WindState,
+} from '@tonnta/types';
+
+import { isBuoyFresh } from './freshness';
+import { formatHour } from './time-format';
 
 export const WIND_STATE_LABEL: Record<WindState, string> = {
   offshore: 'offshore',
@@ -121,6 +131,29 @@ export function surfChips(hour: HourlyConditions): SurfChip[] {
       label: `km/h ${WIND_STATE_SHORT[hour.windState]}`,
     },
   ];
+}
+
+/** Show a recent, measured offshore wave height, not a live beach prediction. */
+export function buoyChip(buoy: BuoyObservation | undefined, now: number): SurfChip | undefined {
+  if (
+    buoy?.waveHeightM === undefined ||
+    !Number.isFinite(buoy.waveHeightM) ||
+    !isBuoyFresh(buoy.time, now)
+  ) {
+    return undefined;
+  }
+  return { value: `${buoy.waveHeightM.toFixed(2)} m`, label: `${buoy.stationId} buoy` };
+}
+
+/** The next high or low tide as a hero chip, in the spot's own clock. */
+export function tideChip(tide: TideEvent | undefined, timezone: string): SurfChip | undefined {
+  if (tide === undefined) return undefined;
+  return { value: formatHour(tide.time, timezone), label: `${tide.kind} tide` };
+}
+
+/** The first tide still to come, so a turn that has passed never shows as next. */
+export function nextTideAfter(tides: TideEvent[], nowMs: number): TideEvent | undefined {
+  return tides.find((tide) => Date.parse(tide.time) > nowMs);
 }
 
 /** The board tag text, or undefined when the engine gives no board. */
