@@ -28,7 +28,6 @@ import {
 } from '@tonnta/data';
 import type { MoonPhase, SolarScene } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
-import { styled } from '@tonnta/ui';
 
 import { placeStars } from '@/lib/eiri-stars';
 import type { PlacedStar } from '@/lib/eiri-stars';
@@ -235,12 +234,6 @@ function Star({ star, still }: StarProps) {
   return <StarDot left={star.left} top={star.top} size={star.size} opacity={opacity} />;
 }
 
-const StarSpeck = styled(Animated.View, {
-  name: 'EiriStar',
-  position: 'absolute',
-  backgroundColor: '#F4F1E6',
-});
-
 interface StarDotProps {
   left: number;
   top: number;
@@ -250,14 +243,20 @@ interface StarDotProps {
 
 function StarDot({ left, top, size, opacity }: StarDotProps) {
   return (
-    <StarSpeck
+    // A plain Animated.View: Tamagui's animation driver cannot take a twinkling
+    // opacity and crashes the night sky, as the sea bands below also avoid.
+    <Animated.View
       testID="eiri-star"
-      left={left}
-      top={top}
-      width={size}
-      height={size}
-      borderRadius={size / 2}
-      style={{ opacity }}
+      style={{
+        position: 'absolute',
+        left,
+        top,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#F4F1E6',
+        opacity,
+      }}
     />
   );
 }
