@@ -54,7 +54,7 @@ function localStamp(isoTime: string, timezone: string): LocalStamp | undefined {
   return { date: `${year}-${month}-${day}`, hour: Number(hour) };
 }
 
-const VERDICT_RANK: Record<Verdict, number> = { go: 3, maybe: 2, flat: 1, blown: 0 };
+const VERDICT_RANK: Record<Verdict, number> = { go: 4, maybe: 3, flat: 2, unrated: 1, blown: 0 };
 
 function dominantWindState(states: WindState[]): WindState {
   const counts = new Map<WindState, number>();

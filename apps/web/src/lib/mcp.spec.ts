@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { describe, expect, it } from 'vitest';
 
-import { getSpot, isRecord, sunTimes } from '@tonnta/data';
+import { FACTS_ONLY_REASON, getSpot, isRecord, sunTimes } from '@tonnta/data';
 import type { HourlyConditions, Spot, VerdictResult } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 
@@ -211,6 +211,34 @@ describeFeature(feature, ({ Scenario }) => {
       expect(resultOf(response).structuredContent).toMatchObject({
         source: `${SITE_URL}/s/el-cotillo`,
       });
+    });
+  });
+
+  Scenario('An agent asks about a spot that shows facts only', ({ Given, When, Then }) => {
+    let body: unknown;
+    let response: JsonRpcResponse | undefined;
+
+    Given('conditions at Mullaghmore Head, which has no rating', () => {
+      body = {
+        jsonrpc: '2.0',
+        id: 9,
+        method: 'tools/call',
+        params: { name: SURF_TOOL_NAME, arguments: { spot_id: 'mullaghmore-head' } },
+      };
+    });
+    When('the agent calls get_surf_conditions for that spot', async () => {
+      const unrated: VerdictResult = { verdict: 'unrated', reason: FACTS_ONLY_REASON };
+      const conditions = conditionsFixture();
+      conditions.spot = spotNamed('mullaghmore-head');
+      conditions.now = unrated;
+      conditions.headline = { kind: 'verdict', hour: CURRENT_HOUR, result: unrated };
+      response = await handleMcpRequest(body, dependencies(conditions));
+    });
+    Then('the summary says it shows facts only and never MAYBE', () => {
+      const text = firstText(resultOf(response).content);
+      expect(text).toContain('FACTS ONLY');
+      expect(text).not.toContain('MAYBE');
+      expect(resultOf(response).structuredContent).toMatchObject({ verdict: 'unrated' });
     });
   });
 
