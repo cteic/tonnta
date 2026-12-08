@@ -50,8 +50,10 @@ Feature: Solar palette engine
     When I compute the solar scene
     Then the disc is a moon
     And the disc sits 6px above the horizon
+    And the top of the moon sits 36px above the horizon
 
   Scenario: The highest sun lifts no more than 156px
     Given the clock reads 2026-06-21T12:00:00Z at Donabate
     When I compute the solar scene
     Then the disc sits 156px above the horizon
+    And the top of the sun sits 202px above the horizon

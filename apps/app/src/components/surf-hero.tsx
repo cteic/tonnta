@@ -1,16 +1,18 @@
 import {
   assessHour,
   boardTag,
+  buoyChip,
+  discTopPx,
   firstLightHeading,
   firstLightLabel,
   nightWords,
-  seaStateFor,
   surfChips,
   surfFactsLine,
   surfHourFacts,
+  tideChip,
 } from '@tonnta/data';
-import type { SolarScene } from '@tonnta/data';
-import type { HourlyConditions, Spot } from '@tonnta/types';
+import type { SolarScene, SurfChip } from '@tonnta/data';
+import type { BuoyObservation, HourlyConditions, Spot, TideEvent } from '@tonnta/types';
 import { colors, Text, XStack, YStack } from '@tonnta/ui';
 
 import { formatHour } from '@/lib/format';
@@ -18,13 +20,15 @@ import { formatHour } from '@/lib/format';
 import { EiriSea, EiriSky, SEA_BANDS_TALL, WATER_TEXT, WATER_TEXT_MUTED } from './eiri-sky';
 
 /**
- * The surf hero, in the same words as the website's Éirí hero: the wave
- * height, the sea-state word and its rule, the facts and a plain board tag.
- * No verdict and no advice. After dark it shows the shared night words.
+ * Regional forecast measurements by day and a plain board tag, with the
+ * first-light facts after dark. No verdict, sea-state rating or advice.
  */
 
-/** Room under the words for a sun or moon sitting on the horizon. */
+/** Least room under the words, for a sun or moon sitting on the horizon. */
 const SKY_CLEARANCE = 118;
+
+/** Gap kept between the top of the disc and the words above it. */
+const DISC_GAP = 24;
 
 /** The website's warm eyebrow over the wave height. */
 const EYEBROW_WARM = '#FFE0AA';
@@ -36,6 +40,9 @@ interface SurfHeroProps {
   dark: boolean;
   sunrise: string | undefined;
   firstLight: HourlyConditions | undefined;
+  buoy: BuoyObservation | undefined;
+  now: number;
+  nextTide: TideEvent | undefined;
   loadedAt: number;
 }
 
@@ -46,6 +53,9 @@ export function SurfHero({
   dark,
   sunrise,
   firstLight,
+  buoy,
+  now,
+  nextTide,
   loadedAt,
 }: SurfHeroProps) {
   return (
@@ -55,7 +65,11 @@ export function SurfHero({
       backgroundColor={scene.water}
       testID={dark ? 'dark-hero' : 'surf-hero'}
     >
-      <YStack gap="$2" padding="$10" paddingBottom={SKY_CLEARANCE}>
+      <YStack
+        gap="$2"
+        padding="$10"
+        paddingBottom={Math.max(SKY_CLEARANCE, discTopPx(scene) + DISC_GAP)}
+      >
         <EiriSky scene={scene} />
         {dark ? (
           <NightWords spot={spot} sunrise={sunrise} firstLight={firstLight} scene={scene} />
@@ -65,7 +79,12 @@ export function SurfHero({
       </YStack>
       <YStack gap="$4" padding="$10" paddingTop="$5" paddingBottom={SEA_BANDS_TALL}>
         <EiriSea hour={current} colour={colors.seaMarginal} />
-        {dark || current === undefined ? null : <WaterFacts hour={current} />}
+        {dark || current === undefined ? null : (
+          <WaterFacts
+            hour={current}
+            extraChips={[buoyChip(buoy, now), tideChip(nextTide, spot.timezone)]}
+          />
+        )}
         <Text
           fontFamily="$body"
           fontSize="$2"
@@ -88,7 +107,6 @@ interface DayWordsProps {
 
 function DayWords({ spot, hour, scene }: DayWordsProps) {
   const facts = surfHourFacts(hour);
-  const seaState = hour === undefined ? undefined : seaStateFor(hour);
   const tag = boardTag(hour === undefined ? undefined : assessHour(hour, spot).board);
   return (
     <YStack alignItems="center" gap="$2" marginTop="$6">
@@ -115,29 +133,6 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
       >
         {facts.waveHeight}
       </Text>
-      {seaState === undefined ? null : (
-        <YStack alignItems="center" testID="surf-sea-state">
-          <Text
-            fontFamily="$display"
-            fontSize={28}
-            lineHeight={32}
-            fontWeight="600"
-            color={scene.text}
-          >
-            {seaState.word}
-          </Text>
-          <Text
-            fontFamily="$mono"
-            fontSize={11}
-            lineHeight={16}
-            letterSpacing={0.7}
-            color={scene.textMuted}
-            textAlign="center"
-          >
-            {seaState.rule}
-          </Text>
-        </YStack>
-      )}
       <Text
         fontFamily="$mono"
         fontSize={13}
@@ -229,10 +224,13 @@ function NightWords({ spot, sunrise, firstLight, scene }: NightWordsProps) {
 
 interface WaterFactsProps {
   hour: HourlyConditions;
+  /** The buoy and next-tide chips, each missing when there is no reading. */
+  extraChips: (SurfChip | undefined)[];
 }
 
-function WaterFacts({ hour }: WaterFactsProps) {
+function WaterFacts({ hour, extraChips }: WaterFactsProps) {
   const facts = surfHourFacts(hour);
+  const chips = [...surfChips(hour), ...extraChips].filter((chip) => chip !== undefined);
   return (
     <YStack gap="$4">
       <Text
@@ -244,11 +242,12 @@ function WaterFacts({ hour }: WaterFactsProps) {
       >
         {`wind ${facts.windSpeed} ${facts.windDirection} · ${facts.windState}`}
       </Text>
-      <XStack gap="$3">
-        {surfChips(hour).map((chip) => (
+      <XStack gap="$3" flexWrap="wrap" testID="surf-chips">
+        {chips.map((chip) => (
           <YStack
             key={chip.label}
-            flex={1}
+            flexGrow={1}
+            flexBasis="40%"
             alignItems="center"
             paddingVertical="$4"
             borderRadius={14}
