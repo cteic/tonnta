@@ -21,7 +21,7 @@ Feature: The worker entry point
     Then the response allows only https://tonnta.surf
 
   Scenario: A browser subscribes and then unsubscribes
-    Given an empty subscription table
+    Given no browser has subscribed to alerts
     When a browser subscribes with a push service endpoint and no preferences
     Then the subscribe is answered 200
     And the subscription is stored for Donabate with the default thresholds
@@ -30,7 +30,7 @@ Feature: The worker entry point
     And no subscription is stored
 
   Scenario: An invalid subscription is refused
-    Given an empty subscription table
+    Given no browser has subscribed to alerts
     When a browser subscribes with a non push service endpoint, an unknown spot, a missing key and a body that is not JSON
     Then each request is answered 400
     And no subscription is stored

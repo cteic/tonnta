@@ -221,7 +221,7 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     const endpoint = `${FCM}/round-trip`;
     let subscribed: Response | undefined;
     let unsubscribed: Response | undefined;
-    Given('an empty subscription table', () => {
+    Given('no browser has subscribed to alerts', () => {
       expect(subscriptions(db)).toEqual([]);
     });
     When('a browser subscribes with a push service endpoint and no preferences', async () => {
@@ -257,7 +257,7 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     const db = createTestDatabase();
     const env = workerEnv(db);
     const statuses: number[] = [];
-    Given('an empty subscription table', () => {
+    Given('no browser has subscribed to alerts', () => {
       expect(subscriptions(db)).toEqual([]);
     });
     When(
