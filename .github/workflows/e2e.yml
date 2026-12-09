@@ -1,11 +1,20 @@
 name: E2E
 
-# Maestro smoke flows on an Android emulator. Label a pull request `e2e` to
-# run them; each run is a release build plus an emulator boot, about 25
-# minutes, so it is not on every push. Free on this public repository.
+# Maestro smoke flows on an Android emulator: a release build plus an
+# emulator boot, about 25 minutes. They run on every pull request and push to
+# dev that touches the app or a shared package, and on demand. Free on this
+# public repository.
 on:
   pull_request:
-    types: [labeled, synchronize]
+    paths: &app-paths
+      - 'apps/app/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/e2e.yml'
+  push:
+    branches: [dev]
+    paths: *app-paths
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,7 +26,6 @@ concurrency:
 jobs:
   android-maestro:
     name: Maestro on Android
-    if: contains(github.event.pull_request.labels.*.name, 'e2e')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -49,6 +57,9 @@ jobs:
         working-directory: apps/app
         env:
           TAMAGUI_TARGET: native
+          # Lets the night-sky flow pin the sky's clock with tonnta://?sky=night.
+          # Store builds never set it.
+          EXPO_PUBLIC_E2E: '1'
         run: |
           pnpm exec expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64

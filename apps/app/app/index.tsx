@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { Platform, Pressable } from 'react-native';
 
+import { useURL } from 'expo-linking';
 import { Link } from 'expo-router';
 
 import { DEFAULT_SPOT_ID, getSpot } from '@tonnta/data';
@@ -14,6 +15,7 @@ import { OutlookView } from '@/components/outlook-view';
 import { Body, Eyebrow, Screen } from '@/components/screen';
 import { useAnalytics } from '@/lib/analytics';
 import { outlookViewed } from '@/lib/analytics-events';
+import { E2E_BUILD, nextMoonClock, pinSkyClock, skyFromUrl } from '@/lib/e2e-clock';
 import { useBuoy } from '@/lib/use-buoy';
 import type { BuoyState } from '@/lib/use-buoy';
 import type { OutlookState } from '@/lib/use-spot-outlook';
@@ -115,7 +117,20 @@ function OutlookBody({ state, mode, buoyState }: OutlookBodyProps) {
   return <OutlookView outlook={state.outlook} mode={mode} />;
 }
 
+/** In an end-to-end build, `tonnta://?sky=night` shows the night sky at any hour. */
+function useE2eSky() {
+  // The raw link, not the route params: Expo Router drops the query of a link to the root.
+  const sky = skyFromUrl(useURL());
+  useEffect(() => {
+    if (!E2E_BUILD || sky !== 'night') return;
+    const spot = getSpot(DEFAULT_SPOT_ID);
+    if (spot === undefined) return;
+    pinSkyClock(nextMoonClock(Date.now(), spot.latitude, spot.longitude));
+  }, [sky]);
+}
+
 export default function HomeScreen() {
+  useE2eSky();
   const state = useSpotOutlook(DEFAULT_SPOT_ID);
   const buoyState = useBuoy(IS_NATIVE ? getSpot(DEFAULT_SPOT_ID)?.buoyStationId : undefined);
   const [mode, setMode] = useState<Mode>('surf');
