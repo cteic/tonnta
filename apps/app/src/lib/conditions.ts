@@ -101,7 +101,34 @@ export function chartHoursAt(hours: HourlyConditions[], spot: Spot, now: number)
   });
 }
 
-export async function loadSpotOutlook(spotId: string = DEFAULT_SPOT_ID): Promise<SpotOutlook> {
+/** How long the surf screen waits for tide predictions before showing the forecast without them. */
+export const TIDE_WAIT_MS = 10_000;
+
+/** `fallback` if `promise` has not settled within `ms`, so one slow source never holds the screen. */
+function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(fallback);
+    }, ms);
+  });
+  return Promise.race([promise, late]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
+export interface LoadOutlookOptions {
+  /**
+   * Check the EPA bathing-water status. Only the swim view uses it, and the
+   * EPA can take up to 30 seconds, so the surf-only native app skips it.
+   */
+  waterQuality?: boolean;
+}
+
+export async function loadSpotOutlook(
+  spotId: string = DEFAULT_SPOT_ID,
+  { waterQuality: checkWaterQuality = true }: LoadOutlookOptions = {}
+): Promise<SpotOutlook> {
   const spot = getSpot(spotId);
   if (spot === undefined) {
     throw new Error(`Unknown spot: ${spotId}`);
@@ -111,9 +138,13 @@ export async function loadSpotOutlook(spotId: string = DEFAULT_SPOT_ID): Promise
   const [hours, tides, quality] = await Promise.all([
     fetchHourlyConditions(spot),
     spot.tideStationId !== undefined
-      ? fetchTideEvents(spot.tideStationId, 3).catch((): TideEvent[] => [])
+      ? within(
+          fetchTideEvents(spot.tideStationId, 3).catch((): TideEvent[] => []),
+          TIDE_WAIT_MS,
+          []
+        )
       : Promise.resolve<TideEvent[]>([]),
-    spot.epaBeachId !== undefined
+    checkWaterQuality && spot.epaBeachId !== undefined
       ? fetchWaterQualityAlert(spot.epaBeachId)
           .then((alert) => ({
             alert,
