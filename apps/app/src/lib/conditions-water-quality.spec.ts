@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  fetchForecastFromWorker,
   fetchHourlyConditions,
   fetchTideEvents,
   fetchWaterQualityAlert,
@@ -14,6 +15,7 @@ import { loadSpotOutlook, retainKnownWaterQualityRestriction, swimOutlookAt } fr
 
 vi.mock('@tonnta/data', async (importOriginal) => ({
   ...(await importOriginal<typeof DataModule>()),
+  fetchForecastFromWorker: vi.fn(),
   fetchHourlyConditions: vi.fn(),
   fetchTideEvents: vi.fn(),
   fetchWaterQualityAlert: vi.fn(),
@@ -46,6 +48,7 @@ const activeRestriction: WaterQualityAlert = {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
+  vi.mocked(fetchForecastFromWorker).mockRejectedValue(new Error('worker not deployed'));
   vi.mocked(fetchHourlyConditions).mockResolvedValue(calmHours);
   vi.mocked(fetchTideEvents).mockResolvedValue([]);
   vi.mocked(fetchWaterQualityAlert).mockResolvedValue(undefined);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import type { SpotOutlook } from './conditions';
 import { loadSpotOutlook, retainKnownWaterQualityRestriction } from './conditions';
@@ -51,7 +51,8 @@ export function useSpotOutlook(spotId: string): OutlookState {
       loading = true;
       setState(outlookRefreshState(lastOutlook, 'loading'));
       try {
-        const downloaded = await loadSpotOutlook(spotId);
+        // Native is surf only, so it never waits on the swim view's bathing-water check.
+        const downloaded = await loadSpotOutlook(spotId, { waterQuality: Platform.OS === 'web' });
         if (!cancelled) {
           const outlook = retainKnownWaterQualityRestriction(downloaded, lastOutlook, Date.now());
           lastOutlook = outlook;
