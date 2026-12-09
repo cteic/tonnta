@@ -84,6 +84,9 @@ jobs:
             adb install apps/app/android/app/build/outputs/apk/release/app-release.apk
             # Let the system finish its first-boot work before the flows start.
             sleep 60
+            # Diagnostic (throwaway branch only): how long each upstream takes from the runner, and DNS on the emulator.
+            for u in "https://marine-api.open-meteo.com/v1/marine?latitude=53.487&longitude=-6.107&hourly=wave_height" "https://api.open-meteo.com/v1/forecast?latitude=53.487&longitude=-6.107&hourly=wind_speed_10m" "https://tonnta-worker.pete-9c4.workers.dev/health"; do curl -s -o /dev/null -w "runner %{http_code} %{time_total}s $u\n" --max-time 60 "$u"; done
+            adb shell "ping -c 1 -W 5 marine-api.open-meteo.com; ping -c 1 -W 5 api.open-meteo.com; ping -c 1 -W 5 tonnta-worker.pete-9c4.workers.dev" || true
             # Keep screenshots and the device's crash and app logs, so a failed run shows why.
             maestro test apps/app/.maestro --format junit --output maestro-report.xml --debug-output maestro-debug --flatten-debug-output || (adb logcat -d -b crash -b main -v time > maestro-debug/logcat.txt; exit 1)
 
