@@ -82,12 +82,12 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('Modelled stations say so', ({ Then, And }) => {
-    Then('"Lahinch_MODELLED" reads "Lahinch (modelled)"', () => {
-      expect(tideStationLabel('Lahinch_MODELLED')).toBe('Lahinch (modelled)');
-    });
-    And('"Union_Hall" reads "Union Hall"', () => {
+  Scenario('Station IDs read as place names', ({ Then, And }) => {
+    Then('"Union_Hall" reads "Union Hall"', () => {
       expect(tideStationLabel('Union_Hall')).toBe('Union Hall');
+    });
+    And('"Skerries" reads "Skerries"', () => {
+      expect(tideStationLabel('Skerries')).toBe('Skerries');
     });
   });
 });

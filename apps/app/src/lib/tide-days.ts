@@ -61,12 +61,7 @@ export function tideDays(tides: TideEvent[], timezone: string, nowMs: number): T
   return days;
 }
 
-/**
- * The prediction station as people would say it. Stations the Marine
- * Institute models rather than measures are marked as modelled.
- */
+/** The prediction station as people would say it: "Union_Hall" reads "Union Hall". */
 export function tideStationLabel(stationId: string): string {
-  const modelled = stationId.endsWith('_MODELLED');
-  const name = stationId.replace(/_MODELLED$/, '').replaceAll('_', ' ');
-  return modelled ? `${name} (modelled)` : name;
+  return stationId.replaceAll('_', ' ');
 }

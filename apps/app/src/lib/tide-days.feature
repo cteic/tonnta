@@ -18,6 +18,6 @@ Feature: Tide times for the chosen spot
     And -1.86 m reads "−1.9 m"
     And 0.02 m reads "0.0 m"
 
-  Scenario: Modelled stations say so
-    Then "Lahinch_MODELLED" reads "Lahinch (modelled)"
-    And "Union_Hall" reads "Union Hall"
+  Scenario: Station IDs read as place names
+    Then "Union_Hall" reads "Union Hall"
+    And "Skerries" reads "Skerries"
