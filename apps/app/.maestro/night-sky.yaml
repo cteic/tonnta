@@ -5,8 +5,9 @@
 appId: ie.tonnta.app
 ---
 # Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
-- launchApp:
-    clearState: true
+# The link then cold-starts the app. Opened into a running app, the home screen
+# can miss it and keep the real sky.
+- clearState
 - openLink: ${NIGHT_LINK || 'tonnta://?sky=night'}
 - runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
