@@ -1,0 +1,48 @@
+# Spots: the home header opens the picker, a new spot drives the whole
+# screen, the choice survives a relaunch, and Donabate can be chosen back.
+appId: ie.tonnta.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- assertVisible: '.*Donabate.*'
+- tapOn:
+    id: 'open-spots'
+- extendedWaitUntil:
+    visible:
+      id: 'spot-donabate'
+    timeout: 10000
+- assertVisible:
+    id: 'spot-donabate'
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: 'spot-lahinch'
+    timeout: 10000
+- tapOn:
+    id: 'spot-lahinch'
+# Back on home, now showing Lahinch.
+- extendedWaitUntil:
+    visible: '.*Lahinch.*'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+# The choice survives a relaunch.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: '.*Lahinch.*'
+    timeout: 30000
+# Choose Donabate again.
+- tapOn:
+    id: 'open-spots'
+- tapOn:
+    id: 'spot-donabate'
+- extendedWaitUntil:
+    visible: '.*Donabate.*'
+    timeout: 10000
