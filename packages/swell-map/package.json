@@ -2,7 +2,7 @@
   "name": "@tonnta/swell-map",
   "version": "0.1.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "description": "Swell map data images: the manifest contract, the decoder and the poster-ink colouring",
   "exports": {
