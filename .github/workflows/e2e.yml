@@ -60,6 +60,7 @@ jobs:
           # Lets the night-sky flow pin the sky's clock with tonnta://?sky=night.
           # Store builds never set it.
           EXPO_PUBLIC_E2E: '1'
+          EXPO_PUBLIC_FORECAST_URL: https://ci-tonnta-worker.pete-9c4.workers.dev/forecast
         run: |
           pnpm exec expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
