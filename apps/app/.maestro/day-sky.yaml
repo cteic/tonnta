@@ -4,15 +4,19 @@
 appId: ie.tonnta.app
 ---
 # Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
-- launchApp:
-    clearState: true
+# The link then cold-starts the app. Opened into a running app, the home screen
+# can miss it and keep the real sky.
+- clearState
 - openLink: ${DAY_LINK || 'tonnta://?sky=day'}
 - runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'surf-wave-height|dark-heading'
     timeout: 30000
-# The moon's phase line only shows under the night sky.
-- assertNotVisible:
-    id: 'moon-phase'
+# The moon's phase line only shows under the night sky. Waiting, not a single
+# check, gives the pinned clock time to apply after the first render.
+- extendedWaitUntil:
+    notVisible:
+      id: 'moon-phase'
+    timeout: 10000
 - assertNotVisible: 'Render Error'
