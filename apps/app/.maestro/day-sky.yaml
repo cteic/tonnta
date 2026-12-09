@@ -7,6 +7,7 @@ appId: ie.tonnta.app
 - launchApp:
     clearState: true
 - openLink: ${DAY_LINK || 'tonnta://?sky=day'}
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'surf-wave-height|dark-heading'

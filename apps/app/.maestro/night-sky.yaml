@@ -8,6 +8,7 @@ appId: ie.tonnta.app
 - launchApp:
     clearState: true
 - openLink: ${NIGHT_LINK || 'tonnta://?sky=night'}
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'moon-phase'

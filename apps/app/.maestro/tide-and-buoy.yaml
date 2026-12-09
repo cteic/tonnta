@@ -6,6 +6,7 @@ appId: ie.tonnta.app
 # Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
 - launchApp:
     clearState: true
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'surf-wave-height|dark-heading'

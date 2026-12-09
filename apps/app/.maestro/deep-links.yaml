@@ -8,6 +8,7 @@ appId: ie.tonnta.app
 - launchApp:
     clearState: true
 - openLink: ${(BASE_LINK || 'tonnta://') + 'pro'}
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'surf-wave-height|dark-heading'
