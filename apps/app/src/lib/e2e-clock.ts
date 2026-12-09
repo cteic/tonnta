@@ -38,7 +38,12 @@ export function discForSky(sky: string | undefined): 'sun' | 'moon' | undefined 
 export function skyFromUrl(url: string | null): string | undefined {
   if (url === null) return undefined;
   const match = /[?&]sky=([^&#]*)/.exec(url);
-  return match?.[1] === undefined ? undefined : decodeURIComponent(match[1]);
+  if (match?.[1] === undefined) return undefined;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return undefined;
+  }
 }
 
 let pinned: number | undefined;

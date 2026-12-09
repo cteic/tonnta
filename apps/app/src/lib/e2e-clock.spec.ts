@@ -69,6 +69,8 @@ describe('skyFromUrl', () => {
     ['tonnta://?sky=night', 'night'],
     ['exp://127.0.0.1:8081/--/?sky=night', 'night'],
     ['tonnta://?spot=donabate&sky=night#top', 'night'],
+    ['tonnta://?sky=n%69ght', 'night'],
+    ['tonnta://?sky=%E0%A4%A', undefined],
     ['tonnta://', undefined],
     [null, undefined],
   ])('reads the sky from %s', (url, sky) => {
