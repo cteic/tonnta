@@ -7,7 +7,7 @@ import { fetch } from 'expo/fetch';
 import type { LiveStatus } from './live-connection';
 import { createLiveConnection } from './live-connection';
 import type { LiveTideState } from './live-tide';
-import { applyLiveMessage, EMPTY_LIVE_TIDE } from './live-tide';
+import { applySpotLiveMessage, EMPTY_LIVE_TIDE, liveTideFor } from './live-tide';
 
 export type { LiveStatus } from './live-connection';
 
@@ -28,7 +28,9 @@ export interface LiveTide {
 }
 
 export function useLiveTide(spotId: string): LiveTide {
-  const [state, dispatch] = useReducer(applyLiveMessage, EMPTY_LIVE_TIDE);
+  // Readings stay tagged with their spot, so switching spot never shows the last gauge.
+  const [held, dispatch] = useReducer(applySpotLiveMessage, { spotId, tide: EMPTY_LIVE_TIDE });
+  const state = liveTideFor(held, spotId);
   const [status, setStatus] = useState<LiveStatus>('connecting');
   const [lastActivityAt, setLastActivityAt] = useState<number>();
 
@@ -36,7 +38,9 @@ export function useLiveTide(spotId: string): LiveTide {
     const connection = createLiveConnection({
       url: `${LIVE_URL}?spot=${encodeURIComponent(spotId)}`,
       fetchImpl: fetch,
-      onMessage: dispatch,
+      onMessage: (message) => {
+        dispatch({ spotId, message });
+      },
       onStatus: setStatus,
       onActivity: setLastActivityAt,
     });
