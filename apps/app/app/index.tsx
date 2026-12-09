@@ -160,7 +160,20 @@ export default function HomeScreen() {
           </Text>
           <Eyebrow>Domhnach Bat · Donabate</Eyebrow>
         </YStack>
-        {IS_NATIVE ? null : (
+        {IS_NATIVE ? (
+          <Link href="/settings" asChild>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              testID="open-settings"
+              hitSlop={12}
+            >
+              <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+                Settings
+              </Text>
+            </Pressable>
+          </Link>
+        ) : (
           <XStack gap="$7">
             {NAV_LINKS.map((link) => (
               <Link key={link.href} href={link.href}>
