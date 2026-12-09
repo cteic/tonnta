@@ -119,7 +119,7 @@ exports[`versioned surf spot profile baseline > pins every scoring input and map
     },
     "region": "County Mayo",
     "tideGaugeId": "Roonagh Pier",
-    "tideStationId": "Achill_Island_MODELLED",
+    "tideStationId": "Achill_Island",
     "timezone": "Europe/Dublin",
   },
   {
@@ -148,7 +148,7 @@ exports[`versioned surf spot profile baseline > pins every scoring input and map
     },
     "region": "County Clare",
     "tideGaugeId": "Inishmore",
-    "tideStationId": "Lahinch_MODELLED",
+    "tideStationId": "Lahinch",
     "timezone": "Europe/Dublin",
   },
   {
@@ -261,7 +261,7 @@ exports[`versioned surf spot profile baseline > pins every scoring input and map
       "version": "garrettstown-v1",
     },
     "region": "County Cork",
-    "tideStationId": "Kinsale_MODELLED",
+    "tideStationId": "Kinsale",
     "timezone": "Europe/Dublin",
   },
   {
@@ -397,7 +397,7 @@ exports[`versioned surf spot profile baseline > pins every scoring input and map
       "version": "magheramore-v1",
     },
     "region": "County Wicklow",
-    "tideStationId": "Wicklow_MODELLED",
+    "tideStationId": "Wicklow",
     "timezone": "Europe/Dublin",
   },
   {
