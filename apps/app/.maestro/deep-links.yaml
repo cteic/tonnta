@@ -1,0 +1,29 @@
+# Web-only screens stay closed on native: a link to Pro, the session log or a
+# spot page lands on the home screen. Native v1 sells nothing, and a store
+# reviewer must never reach a purchase screen. Pass BASE_LINK (ending in a
+# slash) to point the flow at another host, for example Expo Go.
+appId: ie.tonnta.app
+---
+# Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
+- launchApp:
+    clearState: true
+- openLink: ${(BASE_LINK || 'tonnta://') + 'pro'}
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- assertNotVisible: 'Pro'
+- openLink: ${(BASE_LINK || 'tonnta://') + 'log'}
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- assertNotVisible: 'Loga'
+- openLink: ${(BASE_LINK || 'tonnta://') + 's/donabate'}
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- assertNotVisible:
+    id: 'mode-swim'
+- assertNotVisible: 'Render Error'

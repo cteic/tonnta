@@ -1,0 +1,29 @@
+# Tide and buoy facts: the live tide height is always labelled against mean
+# sea level, and the buoy card credits its source. Selects by visible text,
+# which iOS and Android both expose, rather than container test IDs.
+appId: ie.tonnta.app
+---
+# Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: 'TIDE · .*GAUGE|Tide · .* gauge'
+    timeout: 20000
+# Either the gauge has a reading, labelled against mean sea level, or it says it is waiting.
+- scrollUntilVisible:
+    element:
+      text: '.*mean sea level.*|Waiting for the gauge.*'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: 'Offshore buoy.*'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Data: Marine Institute.*'
+    timeout: 10000
