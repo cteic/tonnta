@@ -15,3 +15,14 @@ Feature: The surf screen loads without waiting on slow side sources
     Given the forecast and tides answer at once
     When the outlook loads with the water-quality check
     Then the EPA is asked for Donabate's beach
+
+  Scenario: The worker answers, so Open-Meteo is not asked
+    Given the worker has the forecast
+    When the outlook loads
+    Then the forecast comes from the worker
+    And Open-Meteo is never asked
+
+  Scenario: The worker fails, so the app asks Open-Meteo itself
+    Given the worker answers with an error
+    When the outlook loads
+    Then the forecast comes from Open-Meteo

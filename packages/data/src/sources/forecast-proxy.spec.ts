@@ -67,7 +67,8 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
   Scenario('Malformed hours are dropped, not trusted', ({ Given, Then }) => {
     let raw: unknown;
     Given('a payload with one good hour and one hour missing its wave height', () => {
-      const { waveHeightM: _dropped, ...broken } = GOOD;
+      const broken: Record<string, unknown> = { ...GOOD };
+      delete broken.waveHeightM;
       raw = payload('donabate', [GOOD, broken]);
     });
     Then('only the good hour is kept', () => {
