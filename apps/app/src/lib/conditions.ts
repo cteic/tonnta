@@ -104,15 +104,24 @@ export function chartHoursAt(hours: HourlyConditions[], spot: Spot, now: number)
 /** How long the surf screen waits for tide predictions before showing the forecast without them. */
 export const TIDE_WAIT_MS = 10_000;
 
-/** `fallback` if `promise` has not settled within `ms`, so one slow source never holds the screen. */
-function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+/**
+ * `fallback` if `request` has not settled within `ms`, so one slow source never
+ * holds the screen. The signal then aborts, so the request does not keep running.
+ */
+function within<T>(
+  request: (signal: AbortSignal) => Promise<T>,
+  ms: number,
+  fallback: T
+): Promise<T> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<T>((resolve) => {
     timer = setTimeout(() => {
       resolve(fallback);
+      controller.abort();
     }, ms);
   });
-  return Promise.race([promise, late]).finally(() => {
+  return Promise.race([request(controller.signal), late]).finally(() => {
     if (timer !== undefined) clearTimeout(timer);
   });
 }
@@ -125,6 +134,11 @@ export interface LoadOutlookOptions {
   waterQuality?: boolean;
 }
 
+/** Native is surf only, so it never waits on the swim view's bathing-water check. */
+export function outlookOptionsFor(platform: string): LoadOutlookOptions {
+  return { waterQuality: platform === 'web' };
+}
+
 export async function loadSpotOutlook(
   spotId: string = DEFAULT_SPOT_ID,
   { waterQuality: checkWaterQuality = true }: LoadOutlookOptions = {}
@@ -134,12 +148,16 @@ export async function loadSpotOutlook(
     throw new Error(`Unknown spot: ${spotId}`);
   }
 
+  const { tideStationId } = spot;
   // Tides and water quality only feed Snámh; if they fail, the surf verdict still stands.
   const [hours, tides, quality] = await Promise.all([
     fetchHourlyConditions(spot),
-    spot.tideStationId !== undefined
+    tideStationId !== undefined
       ? within(
-          fetchTideEvents(spot.tideStationId, 3).catch((): TideEvent[] => []),
+          (signal) =>
+            fetchTideEvents(tideStationId, 3, (input, init) =>
+              fetch(input, { ...init, signal })
+            ).catch((): TideEvent[] => []),
           TIDE_WAIT_MS,
           []
         )
