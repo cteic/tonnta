@@ -10,6 +10,10 @@ Feature: Reading the worker's forecast
     Given a payload with one good hour and one hour missing its wave height
     Then only the good hour is kept
 
+  Scenario: Hours without a real UTC time are dropped
+    Given a payload with one good hour and hours timed "not-a-date", "2026-02-30T12:00:00Z" and "2026-12-09T12:00:00"
+    Then only the correctly timed hour is kept
+
   Scenario: A payload for another spot is refused
     Given a payload for Lahinch
     Then reading it as Donabate's gives nothing

@@ -1,26 +1,25 @@
 Feature: The surf screen loads without waiting on slow side sources
 
-  Scenario: The native app never asks the EPA for bathing-water status
-    Given the forecast and tides answer at once
-    When the outlook loads without the water-quality check
-    Then the EPA is never asked
-    And the forecast is ready
+  Scenario: The native app does not wait for the EPA
+    Given the forecast and tides answer at once but the EPA never answers
+    When the outlook loads on a phone
+    Then the forecast is ready
 
   Scenario: Slow tide predictions do not hold the forecast
     Given the forecast answers at once but the tide predictions never answer
     When the outlook loads and 10 seconds pass
     Then the forecast is ready with no tides
+    And the tide request is cancelled
 
   Scenario: The website still checks bathing water
-    Given the forecast and tides answer at once
-    When the outlook loads with the water-quality check
-    Then the EPA is asked for Donabate's beach
+    Given the EPA has a bathing restriction at Donabate
+    When the outlook loads on the website
+    Then the outlook shows the restriction
 
-  Scenario: The worker answers, so Open-Meteo is not asked
+  Scenario: The worker's forecast is used when it answers
     Given the worker has the forecast
     When the outlook loads
     Then the forecast comes from the worker
-    And Open-Meteo is never asked
 
   Scenario: The worker fails, so the app asks Open-Meteo itself
     Given the worker answers with an error

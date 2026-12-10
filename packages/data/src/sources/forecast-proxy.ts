@@ -27,9 +27,18 @@ function isWindState(value: unknown): value is WindState {
   return WIND_STATES.some((state) => state === value);
 }
 
-/** One hour from the payload, or undefined when a required field is missing or not a number. */
+/** A real UTC time such as "2026-12-09T12:00:00Z", as the Open-Meteo reader writes it. */
+function isUtcTime(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.endsWith('Z')) return false;
+  const timeMs = Date.parse(value);
+  return (
+    Number.isFinite(timeMs) && new Date(timeMs).toISOString().slice(0, 16) === value.slice(0, 16)
+  );
+}
+
+/** One hour from the payload, or undefined when its time or a required number is not valid. */
 export function parseHourlyConditions(value: unknown): HourlyConditions | undefined {
-  if (!isRecord(value) || typeof value.time !== 'string' || !isWindState(value.windState)) {
+  if (!isRecord(value) || !isUtcTime(value.time) || !isWindState(value.windState)) {
     return undefined;
   }
   const waveHeightM = asFiniteNumber(value.waveHeightM);
