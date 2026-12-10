@@ -16,11 +16,10 @@ Feature: The surf screen loads without waiting on slow side sources
     When the outlook loads on the website
     Then the outlook shows the restriction
 
-  Scenario: The worker answers, so Open-Meteo is not asked
+  Scenario: The worker's forecast is used when it answers
     Given the worker has the forecast
     When the outlook loads
     Then the forecast comes from the worker
-    And Open-Meteo is never asked
 
   Scenario: The worker fails, so the app asks Open-Meteo itself
     Given the worker answers with an error

@@ -76,6 +76,20 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     });
   });
 
+  Scenario('Hours without a real UTC time are dropped', ({ Given, Then }) => {
+    let raw: unknown;
+    Given(
+      'a payload with one good hour and hours timed "not-a-date", "2026-02-30T12:00:00Z" and "2026-12-09T12:00:00"',
+      () => {
+        const badTimes = ['not-a-date', '2026-02-30T12:00:00Z', '2026-12-09T12:00:00'];
+        raw = payload('donabate', [GOOD, ...badTimes.map((time) => ({ ...GOOD, time }))]);
+      }
+    );
+    Then('only the correctly timed hour is kept', () => {
+      expect(parseForecastPayload(raw, 'donabate')?.hours).toEqual([GOOD]);
+    });
+  });
+
   Scenario('A payload for another spot is refused', ({ Given, Then }) => {
     let raw: unknown;
     Given('a payload for Lahinch', () => {
