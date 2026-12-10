@@ -37,5 +37,5 @@ appId: ie.tonnta.app
 # not the panel's container ID, works on iOS as well as Android.
 - scrollUntilVisible:
     element:
-      text: 'Sunrise \d\d:\d\d · sunset \d\d:\d\d'
+      text: 'Sunrise \d{1,2}:\d\d · sunset \d\d:\d\d'
     timeout: 10000
