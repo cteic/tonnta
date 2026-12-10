@@ -15,3 +15,13 @@ Feature: The surf screen loads without waiting on slow side sources
     Given the EPA has a bathing restriction at Donabate
     When the outlook loads on the website
     Then the outlook shows the restriction
+
+  Scenario: The worker's forecast is used when it answers
+    Given the worker has the forecast
+    When the outlook loads
+    Then the forecast comes from the worker
+
+  Scenario: The worker fails, so the app asks Open-Meteo itself
+    Given the worker answers with an error
+    When the outlook loads
+    Then the forecast comes from Open-Meteo

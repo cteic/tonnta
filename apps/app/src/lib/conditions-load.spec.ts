@@ -1,7 +1,12 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect, vi } from 'vitest';
 
-import { fetchHourlyConditions, fetchTideEvents, fetchWaterQualityAlert } from '@tonnta/data';
+import {
+  fetchForecastFromWorker,
+  fetchHourlyConditions,
+  fetchTideEvents,
+  fetchWaterQualityAlert,
+} from '@tonnta/data';
 import type * as DataModule from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 
@@ -10,6 +15,7 @@ import { loadSpotOutlook, outlookOptionsFor, TIDE_WAIT_MS } from './conditions';
 
 vi.mock('@tonnta/data', async (importOriginal) => ({
   ...(await importOriginal<typeof DataModule>()),
+  fetchForecastFromWorker: vi.fn(),
   fetchHourlyConditions: vi.fn(),
   fetchTideEvents: vi.fn(),
   fetchWaterQualityAlert: vi.fn(),
@@ -30,8 +36,12 @@ const HOURS: HourlyConditions[] = Array.from({ length: 24 }, (_, i) => ({
   seaTempC: 10,
 }));
 
+/** The worker's copy differs from Open-Meteo's, so a test can tell which one was used. */
+const WORKER_HOURS = HOURS.map((hour) => ({ ...hour, waveHeightM: 0.9 }));
+
 function answerAtOnce() {
   vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  vi.mocked(fetchForecastFromWorker).mockReset().mockRejectedValue(new Error('worker down'));
   vi.mocked(fetchHourlyConditions).mockReset().mockResolvedValue(HOURS);
   vi.mocked(fetchTideEvents).mockReset().mockResolvedValue([]);
   vi.mocked(fetchWaterQualityAlert).mockReset().mockResolvedValue(undefined);
@@ -100,6 +110,31 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     });
     Then('the outlook shows the restriction', () => {
       expect(outlook?.waterQualityStatus).toBe('restricted');
+    });
+  });
+
+  Scenario("The worker's forecast is used when it answers", ({ Given, When, Then }) => {
+    let outlook: SpotOutlook | undefined;
+    Given('the worker has the forecast', () => {
+      answerAtOnce();
+      vi.mocked(fetchForecastFromWorker).mockResolvedValue(WORKER_HOURS);
+    });
+    When('the outlook loads', async () => {
+      outlook = await loadSpotOutlook('donabate', { waterQuality: false });
+    });
+    Then('the forecast comes from the worker', () => {
+      expect(outlook?.forecastHours).toEqual(WORKER_HOURS);
+    });
+  });
+
+  Scenario('The worker fails, so the app asks Open-Meteo itself', ({ Given, When, Then }) => {
+    let outlook: SpotOutlook | undefined;
+    Given('the worker answers with an error', answerAtOnce);
+    When('the outlook loads', async () => {
+      outlook = await loadSpotOutlook('donabate', { waterQuality: false });
+    });
+    Then('the forecast comes from Open-Meteo', () => {
+      expect(outlook?.forecastHours).toEqual(HOURS);
     });
   });
 });

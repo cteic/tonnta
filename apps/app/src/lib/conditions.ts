@@ -4,6 +4,7 @@ import {
   assessSwimHour,
   currentHourOf,
   DEFAULT_SPOT_ID,
+  fetchForecastFromWorker,
   fetchHourlyConditions,
   fetchTideEvents,
   fetchWaterQualityAlert,
@@ -101,6 +102,23 @@ export function chartHoursAt(hours: HourlyConditions[], spot: Spot, now: number)
   });
 }
 
+/** The worker's cached forecast. Override to point a dev build at `wrangler dev`. */
+export const FORECAST_URL =
+  process.env.EXPO_PUBLIC_FORECAST_URL ?? 'https://tonnta-worker.pete-9c4.workers.dev/forecast';
+
+/**
+ * The spot's forecast hours: from the worker, which caches Open-Meteo at the
+ * edge, or from Open-Meteo directly if the worker is slow, down or not yet
+ * deployed with this route.
+ */
+export async function forecastHours(spot: Spot): Promise<HourlyConditions[]> {
+  try {
+    return await fetchForecastFromWorker(spot, FORECAST_URL);
+  } catch {
+    return fetchHourlyConditions(spot);
+  }
+}
+
 /** How long the surf screen waits for tide predictions before showing the forecast without them. */
 export const TIDE_WAIT_MS = 10_000;
 
@@ -151,7 +169,7 @@ export async function loadSpotOutlook(
   const { tideStationId } = spot;
   // Tides and water quality only feed Snámh; if they fail, the surf verdict still stands.
   const [hours, tides, quality] = await Promise.all([
-    fetchHourlyConditions(spot),
+    forecastHours(spot),
     tideStationId !== undefined
       ? within(
           (signal) =>
