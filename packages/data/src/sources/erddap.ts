@@ -42,6 +42,23 @@ function columnIndex(table: ErddapTable, name: string): number {
   return index;
 }
 
+/** A finite number from a column the reading can do without, or undefined when the column is absent. */
+function optionalNumber(table: ErddapTable, row: unknown[], name: string): number | undefined {
+  const index = table.columnNames.indexOf(name);
+  return index === -1 ? undefined : asFiniteNumber(row[index]);
+}
+
+/**
+ * ERDDAP answers a query window that holds no rows with a 404 rather than an
+ * empty table. Only that 404 means "no data"; any other 404, such as a renamed
+ * dataset, is still an error, so a broken URL never passes as a quiet sea.
+ */
+async function isEmptyWindow(response: Response): Promise<boolean> {
+  if (response.status !== 404) return false;
+  const body = await response.text();
+  return body.includes('Your query produced no matching results');
+}
+
 /** Latest observation from a weather buoy (e.g. M2 for Donabate). */
 export async function fetchBuoyObservation(
   stationId: string,
@@ -51,6 +68,9 @@ export async function fetchBuoyObservation(
     'time,station_id,WaveHeight,WavePeriod,WindSpeed,WindDirection,SeaTemperature' +
     `&station_id=%22${encodeURIComponent(stationId)}%22&time%3E=now-2days`;
   const response = await fetchImpl(`${ERDDAP_BASE}/IWBNetwork.json?${query}`);
+  if (await isEmptyWindow(response)) {
+    return undefined;
+  }
   if (!response.ok) {
     throw new Error(`ERDDAP IWBNetwork: HTTP ${response.status}`);
   }
@@ -68,16 +88,17 @@ export async function fetchBuoyObservation(
   if (typeof time !== 'string') {
     return undefined;
   }
-  const windSpeedKnots = asFiniteNumber(lastRow[columnIndex(table, 'WindSpeed')]);
+  // Each measurement is optional: a column the buoy stops sending drops only that field.
+  const windSpeedKnots = optionalNumber(table, lastRow, 'WindSpeed');
   const observation: BuoyObservation = {
     stationId,
     time,
     source: 'marine-institute',
   };
-  const waveHeightM = asFiniteNumber(lastRow[columnIndex(table, 'WaveHeight')]);
-  const wavePeriodS = asFiniteNumber(lastRow[columnIndex(table, 'WavePeriod')]);
-  const windDirectionDeg = asFiniteNumber(lastRow[columnIndex(table, 'WindDirection')]);
-  const seaTempC = asFiniteNumber(lastRow[columnIndex(table, 'SeaTemperature')]);
+  const waveHeightM = optionalNumber(table, lastRow, 'WaveHeight');
+  const wavePeriodS = optionalNumber(table, lastRow, 'WavePeriod');
+  const windDirectionDeg = optionalNumber(table, lastRow, 'WindDirection');
+  const seaTempC = optionalNumber(table, lastRow, 'SeaTemperature');
   if (waveHeightM !== undefined) observation.waveHeightM = waveHeightM;
   if (wavePeriodS !== undefined) observation.wavePeriodS = wavePeriodS;
   if (windSpeedKnots !== undefined) observation.windSpeedKmh = windSpeedKnots * KNOTS_TO_KMH;
@@ -99,8 +120,7 @@ export async function fetchTideGaugeReadings(
     'time,station_id,Water_Level_OD_Malin' +
     `&station_id=%22${encodeURIComponent(stationId)}%22&time%3E=now-${minutes}minutes`;
   const response = await fetchImpl(`${ERDDAP_BASE}/IrishNationalTideGaugeNetwork.json?${query}`);
-  // ERDDAP answers an empty window with 404 rather than an empty table.
-  if (response.status === 404) {
+  if (await isEmptyWindow(response)) {
     return [];
   }
   if (!response.ok) {
@@ -137,6 +157,9 @@ export async function fetchTideEvents(
     'time,stationID,tide_time_category,Water_Level_ODMalin' +
     `&stationID=%22${encodeURIComponent(stationId)}%22&time%3E=now&time%3C=now%2B${days}days`;
   const response = await fetchImpl(`${ERDDAP_BASE}/IMI_TidePrediction_HighLow.json?${query}`);
+  if (await isEmptyWindow(response)) {
+    return [];
+  }
   if (!response.ok) {
     throw new Error(`ERDDAP tides: HTTP ${response.status}`);
   }
