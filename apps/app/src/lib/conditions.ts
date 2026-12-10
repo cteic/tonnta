@@ -101,19 +101,68 @@ export function chartHoursAt(hours: HourlyConditions[], spot: Spot, now: number)
   });
 }
 
-export async function loadSpotOutlook(spotId: string = DEFAULT_SPOT_ID): Promise<SpotOutlook> {
+/** How long the surf screen waits for tide predictions before showing the forecast without them. */
+export const TIDE_WAIT_MS = 10_000;
+
+/**
+ * `fallback` if `request` has not settled within `ms`, so one slow source never
+ * holds the screen. The signal then aborts, so the request does not keep running.
+ */
+function within<T>(
+  request: (signal: AbortSignal) => Promise<T>,
+  ms: number,
+  fallback: T
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(fallback);
+      controller.abort();
+    }, ms);
+  });
+  return Promise.race([request(controller.signal), late]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
+export interface LoadOutlookOptions {
+  /**
+   * Check the EPA bathing-water status. Only the swim view uses it, and the
+   * EPA can take up to 30 seconds, so the surf-only native app skips it.
+   */
+  waterQuality?: boolean;
+}
+
+/** Native is surf only, so it never waits on the swim view's bathing-water check. */
+export function outlookOptionsFor(platform: string): LoadOutlookOptions {
+  return { waterQuality: platform === 'web' };
+}
+
+export async function loadSpotOutlook(
+  spotId: string = DEFAULT_SPOT_ID,
+  { waterQuality: checkWaterQuality = true }: LoadOutlookOptions = {}
+): Promise<SpotOutlook> {
   const spot = getSpot(spotId);
   if (spot === undefined) {
     throw new Error(`Unknown spot: ${spotId}`);
   }
 
+  const { tideStationId } = spot;
   // Tides and water quality only feed Snámh; if they fail, the surf verdict still stands.
   const [hours, tides, quality] = await Promise.all([
     fetchHourlyConditions(spot),
-    spot.tideStationId !== undefined
-      ? fetchTideEvents(spot.tideStationId, 3).catch((): TideEvent[] => [])
+    tideStationId !== undefined
+      ? within(
+          (signal) =>
+            fetchTideEvents(tideStationId, 3, (input, init) =>
+              fetch(input, { ...init, signal })
+            ).catch((): TideEvent[] => []),
+          TIDE_WAIT_MS,
+          []
+        )
       : Promise.resolve<TideEvent[]>([]),
-    spot.epaBeachId !== undefined
+    checkWaterQuality && spot.epaBeachId !== undefined
       ? fetchWaterQualityAlert(spot.epaBeachId)
           .then((alert) => ({
             alert,
