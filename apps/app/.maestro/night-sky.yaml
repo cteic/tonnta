@@ -4,8 +4,12 @@
 # the flow at another host, for example Expo Go during local work.
 appId: ie.tonnta.app
 ---
-- launchApp
+# Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
+# The link then cold-starts the app. Opened into a running app, the home screen
+# can miss it and keep the real sky.
+- clearState
 - openLink: ${NIGHT_LINK || 'tonnta://?sky=night'}
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'moon-phase'
