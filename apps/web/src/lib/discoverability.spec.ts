@@ -1,5 +1,6 @@
 import type { Metadata, MetadataRoute } from 'next';
 
+import { readFileSync } from 'node:fs';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
@@ -179,12 +180,11 @@ describeFeature(feature, ({ Scenario }) => {
       entries = buildSitemapEntries(origin, lastModified);
     });
     Then(
-      'it lists the home page, the session log, the Pro page, the about page, the privacy policy and the terms as absolute URLs',
+      'it lists the home page, the session log, the about page, the privacy policy and the terms as absolute URLs',
       () => {
-        expect(entries.slice(0, 6).map((entry) => entry.url)).toEqual([
+        expect(entries.slice(0, 5).map((entry) => entry.url)).toEqual([
           `${origin}/`,
           `${origin}/log`,
-          `${origin}/pro`,
           `${origin}/about`,
           `${origin}/privacy`,
           `${origin}/terms`,
@@ -208,6 +208,20 @@ describeFeature(feature, ({ Scenario }) => {
     And('the home page is the highest priority entry', () => {
       expect(entries[0]?.priority).toBe(1);
       expect(entries[0]?.changeFrequency).toBe('hourly');
+    });
+  });
+
+  Scenario('Nothing points crawlers at the retired Pro page', ({ Given, Then }) => {
+    let urls: string[] = [];
+    let siteGuide = '';
+
+    Given('the sitemap entries and the site guide for LLMs', () => {
+      urls = buildSitemapEntries(PRODUCTION_ORIGIN, new Date()).map((entry) => entry.url);
+      siteGuide = readFileSync(new URL('../../public/llms.txt', import.meta.url), 'utf8');
+    });
+    Then('neither mentions the Pro page', () => {
+      expect(urls).not.toContain(`${PRODUCTION_ORIGIN}/pro`);
+      expect(siteGuide).not.toContain('/pro');
     });
   });
 
