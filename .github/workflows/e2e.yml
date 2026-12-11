@@ -76,14 +76,23 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # A freshly booted emulator on a small runner stalls Android's own
+          # System UI, which then covers the app with a "not responding" dialog.
+          cores: 4
+          ram-size: 4096M
           script: |
             adb install apps/app/android/app/build/outputs/apk/release/app-release.apk
-            maestro test apps/app/.maestro --format junit --output maestro-report.xml
+            # Let the system finish its first-boot work before the flows start.
+            sleep 60
+            # Keep screenshots and the device's crash and app logs, so a failed run shows why.
+            maestro test apps/app/.maestro --format junit --output maestro-report.xml --debug-output maestro-debug --flatten-debug-output || (adb logcat -d -b crash -b main -v time > maestro-debug/logcat.txt; exit 1)
 
       - name: Upload Maestro report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: maestro-report
-          path: maestro-report.xml
+          path: |
+            maestro-report.xml
+            maestro-debug/
           if-no-files-found: ignore

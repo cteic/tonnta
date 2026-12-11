@@ -26,14 +26,14 @@ export const SPOT_PROFILE_PROVENANCE = {
     calibration: 'provisional',
   },
   'keel-achill': {
-    version: 'keel-achill-v1',
+    version: 'keel-achill-v2',
     scope: 'ireland-surf-beta',
     source: 'packages/data/src/spots.ts',
     evidence: 'docs/surf-spot-profiles.md#keel-achill',
     calibration: 'provisional',
   },
   lahinch: {
-    version: 'lahinch-v1',
+    version: 'lahinch-v2',
     scope: 'ireland-surf-beta',
     source: 'packages/data/src/spots.ts',
     evidence: 'docs/surf-spot-profiles.md#lahinch',
@@ -61,7 +61,7 @@ export const SPOT_PROFILE_PROVENANCE = {
     calibration: 'provisional',
   },
   garrettstown: {
-    version: 'garrettstown-v1',
+    version: 'garrettstown-v2',
     scope: 'ireland-surf-beta',
     source: 'packages/data/src/spots.ts',
     evidence: 'docs/surf-spot-profiles.md#garrettstown',
@@ -96,7 +96,7 @@ export const SPOT_PROFILE_PROVENANCE = {
     calibration: 'provisional',
   },
   magheramore: {
-    version: 'magheramore-v1',
+    version: 'magheramore-v2',
     scope: 'ireland-surf-beta',
     source: 'packages/data/src/spots.ts',
     evidence: 'docs/surf-spot-profiles.md#magheramore',
