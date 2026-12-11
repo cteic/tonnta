@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect, vi } from 'vitest';
 
-import type { Env } from './index';
+import type { WorkerContext, WorkerEnv } from './index';
 import worker from './index';
 import { createTestDatabase } from './testing/sqlite-d1';
 import type { TestDatabase } from './testing/sqlite-d1';
@@ -20,33 +20,30 @@ const WWW = 'https://www.tonnta.surf';
 const NOON_ON_THE_4TH = Date.parse('2026-07-04T11:00:00Z');
 const ROSSNOWLAGH_LATITUDE = '54.555';
 
-/**
- * `Env` names the full Cloudflare binding types. The routes and cron here use only the
- * D1 calls the SQLite fake answers, so the fake stands in for the binding.
- */
-function workerEnv(db: TestDatabase): Env {
-  const env = {
+function workerEnv(db: TestDatabase): WorkerEnv {
+  return {
     DB: db,
-    CACHE: {},
+    CACHE: {
+      get: () => Promise.resolve(null),
+      put: () => Promise.resolve(),
+    },
     SITE_ORIGIN: SITE,
     ALLOWED_ORIGINS: WWW,
     VAPID_PUBLIC_KEY: 'public',
     VAPID_PRIVATE_KEY: 'private',
     VAPID_SUBJECT: 'mailto:alerts@tonnta.test',
   };
-  return env as unknown as Env;
 }
 
 /** Collects what the handler hands to `waitUntil`, so a test can await it. */
-function testContext(): { ctx: ExecutionContext; settled: () => Promise<unknown> } {
+function testContext(): { ctx: WorkerContext; settled: () => Promise<unknown> } {
   const pending: Promise<unknown>[] = [];
-  const ctx = {
+  const ctx: WorkerContext = {
     waitUntil: (promise: Promise<unknown>) => {
       pending.push(promise);
     },
-    passThroughOnException: () => undefined,
   };
-  return { ctx: ctx as unknown as ExecutionContext, settled: () => Promise.all(pending) };
+  return { ctx, settled: () => Promise.all(pending) };
 }
 
 interface CallOptions {
@@ -55,7 +52,7 @@ interface CallOptions {
 }
 
 async function call(
-  env: Env,
+  env: WorkerEnv,
   method: string,
   path: string,
   { origin, body }: CallOptions = {}
@@ -70,9 +67,9 @@ async function call(
   return worker.fetch(request, env, testContext().ctx);
 }
 
-async function runCron(env: Env): Promise<void> {
+async function runCron(env: WorkerEnv): Promise<void> {
   const { ctx, settled } = testContext();
-  await worker.scheduled(new Event('scheduled') as unknown as ScheduledEvent, env, ctx);
+  await worker.scheduled(new Event('scheduled'), env, ctx);
   await settled();
 }
 
@@ -178,7 +175,7 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
   });
 
   Scenario('A preflight from an allowed site names that site', ({ Given, When, Then, And }) => {
-    let env: Env | undefined;
+    let env: WorkerEnv | undefined;
     let response: Response | undefined;
     Given('https://www.tonnta.surf is on the allow-list', () => {
       env = workerEnv(createTestDatabase());
@@ -201,7 +198,7 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
   });
 
   Scenario('A preflight from any other site keeps the site origin', ({ Given, When, Then }) => {
-    let env: Env | undefined;
+    let env: WorkerEnv | undefined;
     let response: Response | undefined;
     Given('https://www.tonnta.surf is on the allow-list', () => {
       env = workerEnv(createTestDatabase());
