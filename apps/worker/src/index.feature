@@ -1,0 +1,57 @@
+Feature: The worker entry point
+
+  Scenario: An unknown path is not found
+    When a browser asks for /nowhere
+    Then the worker answers 404 with an error body
+
+  Scenario: A known path with the wrong method is not found
+    When a browser sends GET to /subscribe
+    Then the worker answers 404 with an error body
+
+  Scenario: A preflight from an allowed site names that site
+    Given https://www.tonnta.surf is on the allow-list
+    When https://www.tonnta.surf sends a preflight for /subscribe
+    Then the worker answers 204
+    And the response allows https://www.tonnta.surf to POST and DELETE
+    And the response varies by origin
+
+  Scenario: A preflight from any other site keeps the site origin
+    Given https://www.tonnta.surf is on the allow-list
+    When https://example.com sends a preflight for /subscribe
+    Then the response allows only https://tonnta.surf
+
+  Scenario: A browser subscribes and then unsubscribes
+    Given no browser has subscribed to alerts
+    When a browser subscribes with a push service endpoint and no preferences
+    Then the subscribe is answered 200
+    And the subscription is stored for Donabate with the default thresholds
+    When the same browser unsubscribes
+    Then the unsubscribe is answered 200
+    And no subscription is stored
+
+  Scenario: An invalid subscription is refused
+    Given no browser has subscribed to alerts
+    When a browser subscribes with a non push service endpoint, an unknown spot, a missing key and a body that is not JSON
+    Then each request is answered 400
+    And no subscription is stored
+    And an unsubscribe without an endpoint is answered 400
+
+  Scenario: One spot's failing forecast does not stop the alerts for another
+    Given a Rossnowlagh subscriber stored before a Donabate subscriber
+    And the Rossnowlagh forecast fails and Donabate has a GO window this afternoon
+    When the alert cron runs at noon
+    Then only the Donabate subscriber is sent an alert
+    And the Donabate subscriber is marked as alerted
+
+  Scenario: A subscriber still cooling down is not alerted again
+    Given a Donabate subscriber alerted 13 hours ago and one never alerted
+    And Donabate has a GO window this afternoon
+    When the alert cron runs at noon
+    Then only the subscriber never alerted is sent an alert
+
+  Scenario: A subscription the push service has dropped is deleted
+    Given two Donabate subscribers whose push service answers 410 for one and 500 for the other
+    And Donabate has a GO window this afternoon
+    When the alert cron runs at noon
+    Then the subscription answered 410 is deleted
+    And the subscription answered 500 is kept
