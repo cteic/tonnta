@@ -122,7 +122,8 @@ export async function loadSpotConditions(
     warnings.push('Tide times are unavailable right now.');
   }
   const buoy = buoyResult.status === 'fulfilled' ? buoyResult.value : undefined;
-  if (buoyResult.status === 'rejected') {
+  // A failed fetch and a buoy with no reading in its window read the same to a surfer.
+  if (spot.buoyStationId !== undefined && buoy === undefined) {
     warnings.push("The buoy hasn't reported — forecast only.");
   }
 

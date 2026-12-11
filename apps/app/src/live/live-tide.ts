@@ -1,6 +1,7 @@
 import { isRecord } from '@tonnta/data';
 import type { TideGaugeReading, TideTrend } from '@tonnta/types';
 
+import type { LiveStatus } from './live-connection';
 import type { SseMessage } from './sse';
 
 /** What the live tide card shows, folded from the worker's `/live` stream. */
@@ -110,4 +111,14 @@ export function applySpotLiveMessage(held: SpotLiveTide, action: SpotLiveMessage
 /** The readings to show for `spotId`: empty until its own gauge has spoken. */
 export function liveTideFor(held: SpotLiveTide, spotId: string): LiveTideState {
   return held.spotId === spotId ? held.tide : EMPTY_LIVE_TIDE;
+}
+
+export interface SpotConnection {
+  spotId: string;
+  status: LiveStatus;
+  lastActivityAt?: number;
+}
+
+export function connectionFor(held: SpotConnection, spotId: string): SpotConnection {
+  return held.spotId === spotId ? held : { spotId, status: 'connecting' };
 }

@@ -1,0 +1,13 @@
+{
+  "table": {
+    "columnNames": ["time", "station_id", "Water_Level_OD_Malin"],
+    "columnTypes": ["String", "String", "float"],
+    "columnUnits": ["UTC", null, "metres"],
+    "rows": [
+      ["2026-12-08T13:05:00Z", "Skerries Harbour", 0.669],
+      ["2026-12-08T13:10:00Z", "Skerries Harbour", 0.589],
+      ["2026-12-08T13:15:00Z", "Skerries Harbour", 0.521],
+      ["2026-12-08T13:20:00Z", "Skerries Harbour", 0.447]
+    ]
+  }
+}

@@ -38,3 +38,9 @@ Feature: Following the live tide gauge stream
     When the spot changes to Lahinch before its gauge has spoken
     Then the card shows no readings for Lahinch
     And Lahinch's first snapshot replaces nothing from Donabate
+
+  Scenario: Changing spot does not carry the last gauge's live status
+    Given a live connection held for Donabate
+    When the spot changes to Lahinch before its stream has reported
+    Then the card shows Lahinch as connecting
+    And it shows no activity time from Donabate

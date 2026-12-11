@@ -1,10 +1,11 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
-import type { LiveTideState, SpotLiveTide } from './live-tide';
+import type { LiveTideState, SpotConnection, SpotLiveTide } from './live-tide';
 import {
   applyLiveMessage,
   applySpotLiveMessage,
+  connectionFor,
   EMPTY_LIVE_TIDE,
   formatLevel,
   formatSince,
@@ -168,4 +169,21 @@ describeFeature(feature, ({ Scenario }) => {
       expect(liveTideFor(held, 'lahinch').readings).toHaveLength(2);
     });
   });
+
+  Scenario(
+    "Changing spot does not carry the last gauge's live status",
+    ({ Given, When, Then, And }) => {
+      const held: SpotConnection = { spotId: 'donabate', status: 'live', lastActivityAt: START };
+      Given('a live connection held for Donabate', () => {
+        expect(connectionFor(held, 'donabate')).toBe(held);
+      });
+      When('the spot changes to Lahinch before its stream has reported', () => undefined);
+      Then('the card shows Lahinch as connecting', () => {
+        expect(connectionFor(held, 'lahinch').status).toBe('connecting');
+      });
+      And('it shows no activity time from Donabate', () => {
+        expect(connectionFor(held, 'lahinch').lastActivityAt).toBeUndefined();
+      });
+    }
+  );
 });

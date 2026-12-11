@@ -6,8 +6,8 @@ import { fetch } from 'expo/fetch';
 
 import type { LiveStatus } from './live-connection';
 import { createLiveConnection } from './live-connection';
-import type { LiveTideState } from './live-tide';
-import { applySpotLiveMessage, EMPTY_LIVE_TIDE, liveTideFor } from './live-tide';
+import type { LiveTideState, SpotConnection } from './live-tide';
+import { applySpotLiveMessage, connectionFor, EMPTY_LIVE_TIDE, liveTideFor } from './live-tide';
 
 export type { LiveStatus } from './live-connection';
 
@@ -31,8 +31,11 @@ export function useLiveTide(spotId: string): LiveTide {
   // Readings stay tagged with their spot, so switching spot never shows the last gauge.
   const [held, dispatch] = useReducer(applySpotLiveMessage, { spotId, tide: EMPTY_LIVE_TIDE });
   const state = liveTideFor(held, spotId);
-  const [status, setStatus] = useState<LiveStatus>('connecting');
-  const [lastActivityAt, setLastActivityAt] = useState<number>();
+  const [heldConnection, setConnection] = useState<SpotConnection>({
+    spotId,
+    status: 'connecting',
+  });
+  const { status, lastActivityAt } = connectionFor(heldConnection, spotId);
 
   useEffect(() => {
     const connection = createLiveConnection({
@@ -41,8 +44,12 @@ export function useLiveTide(spotId: string): LiveTide {
       onMessage: (message) => {
         dispatch({ spotId, message });
       },
-      onStatus: setStatus,
-      onActivity: setLastActivityAt,
+      onStatus: (next) => {
+        setConnection((current) => ({ ...connectionFor(current, spotId), status: next }));
+      },
+      onActivity: (at) => {
+        setConnection((current) => ({ ...connectionFor(current, spotId), lastActivityAt: at }));
+      },
     });
     if (AppState.currentState === 'active') connection.resume();
     const subscription = AppState.addEventListener('change', (next) => {
