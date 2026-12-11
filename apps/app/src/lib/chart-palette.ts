@@ -19,7 +19,7 @@ export function chartPalette(theme: ThemeName): ChartPalette {
       nightOpacity: 0.12,
       wave: colors.inkOnLight,
       wind: colors.mutedOnLight,
-      marker: colors.dawnAmberDeep,
+      marker: colors.inkOnLight,
       label: colors.mutedOnLight,
     };
   }

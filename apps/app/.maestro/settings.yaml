@@ -4,6 +4,7 @@ appId: ie.tonnta.app
 ---
 - launchApp:
     clearState: true
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'surf-wave-height|dark-heading'
@@ -42,6 +43,7 @@ appId: ie.tonnta.app
 # The choice survives a relaunch.
 - stopApp
 - launchApp
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'surf-wave-height|dark-heading'
