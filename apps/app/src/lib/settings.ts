@@ -34,6 +34,10 @@ export function spotTitle(spot: Spot): string {
   return spot.irishName === undefined ? spot.name : `${spot.irishName} · ${spot.name}`;
 }
 
+export function spotPlace(spot: Spot): string {
+  return spot.irishName === undefined ? spot.region : `${spot.irishName} · ${spot.region}`;
+}
+
 export interface ThemePreferenceOption {
   value: ThemePreference;
   label: string;

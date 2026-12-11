@@ -10,6 +10,7 @@ import {
   DATA_SOURCES,
   parseSettings,
   resolveTheme,
+  spotPlace,
   spotTitle,
   versionLabel,
 } from './settings';
@@ -152,6 +153,18 @@ describeFeature(feature, ({ Scenario }) => {
       const strandhill = getSpot('strandhill');
       if (strandhill === undefined) throw new Error('Strandhill missing');
       expect(spotTitle(strandhill)).toBe('Strandhill');
+    });
+  });
+
+  Scenario('The spot list says where each spot is', ({ Then, And }) => {
+    Then("Donabate's place puts its Irish name before its region", () => {
+      const donabate = appSpot('donabate');
+      expect(spotPlace(donabate)).toBe(`Domhnach Bat · ${donabate.region}`);
+    });
+    And('a spot with no Irish name shows its region alone', () => {
+      const strandhill = getSpot('strandhill');
+      if (strandhill === undefined) throw new Error('Strandhill missing');
+      expect(spotPlace(strandhill)).toBe(strandhill.region);
     });
   });
 });

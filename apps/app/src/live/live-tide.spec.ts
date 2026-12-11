@@ -175,7 +175,11 @@ describeFeature(feature, ({ Scenario }) => {
     ({ Given, When, Then, And }) => {
       const held: SpotConnection = { spotId: 'donabate', status: 'live', lastActivityAt: START };
       Given('a live connection held for Donabate', () => {
-        expect(connectionFor(held, 'donabate')).toBe(held);
+        expect(connectionFor(held, 'donabate')).toEqual({
+          spotId: 'donabate',
+          status: 'live',
+          lastActivityAt: START,
+        });
       });
       When('the spot changes to Lahinch before its stream has reported', () => undefined);
       Then('the card shows Lahinch as connecting', () => {

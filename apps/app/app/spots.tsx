@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import { Heading, Screen } from '@/components/screen';
-import { APP_SPOTS } from '@/lib/settings';
+import { APP_SPOTS, spotPlace } from '@/lib/settings';
 import { updateSettings, useSettings } from '@/lib/settings-store';
 
 function goBack() {
@@ -46,8 +46,6 @@ function SpotList({ selectedId, onSelect }: SpotListProps) {
     <YStack gap="$3" accessibilityRole="radiogroup">
       {APP_SPOTS.map((spot) => {
         const selected = spot.id === selectedId;
-        const place =
-          spot.irishName === undefined ? spot.region : `${spot.irishName} · ${spot.region}`;
         return (
           <Pressable
             key={spot.id}
@@ -73,7 +71,7 @@ function SpotList({ selectedId, onSelect }: SpotListProps) {
                   {spot.name}
                 </Text>
                 <Text fontFamily="$body" fontSize="$3" color="$colorMuted">
-                  {place}
+                  {spotPlace(spot)}
                 </Text>
               </YStack>
               {selected ? (
