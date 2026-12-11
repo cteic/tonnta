@@ -50,3 +50,7 @@ Feature: App settings
   Scenario: The home header puts the Irish name first
     Then Donabate reads "Domhnach Bat · Donabate"
     And a spot with no Irish name reads as its English name
+
+  Scenario: The spot list says where each spot is
+    Then Donabate's place puts its Irish name before its region
+    And a spot with no Irish name shows its region alone
