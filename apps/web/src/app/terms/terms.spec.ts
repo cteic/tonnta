@@ -7,8 +7,6 @@ import { expect } from 'vitest';
 import { DEFAULT_THEME_ID, ThemeProvider, THEMES } from '@tonnta/web-shell';
 import type { ThemeId } from '@tonnta/web-shell';
 
-import { formatEuro, PRICE_ANNUAL_EUR, PRICE_FOUNDER_EUR } from '@/lib/pricing';
-
 import TermsPage from './page';
 
 const feature = await loadFeature('./terms.feature');
@@ -36,14 +34,14 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('The terms show the current Pro prices', ({ Given, Then, And }) => {
+  Scenario('The terms offer nothing for sale', ({ Given, Then, And }) => {
     let html = '';
     Given('the terms page', () => {
       html = renderTerms();
     });
-    Then('it shows the same annual and founder prices as the Pro page', () => {
-      expect(html).toContain(formatEuro(PRICE_ANNUAL_EUR));
-      expect(html).toContain(formatEuro(PRICE_FOUNDER_EUR));
+    Then('it mentions no Pro plan and no price', () => {
+      expect(html).not.toContain('Tonnta Pro');
+      expect(html).not.toContain('€');
     });
     And('it links to the privacy policy', () => {
       expect(html).toContain('href="/privacy"');

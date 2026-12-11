@@ -3,12 +3,10 @@ import Link from 'next/link';
 
 import { LegalPage, LegalSection } from '@/components/legal-page';
 import { indexingMetadata } from '@/lib/page-metadata';
-import { formatEuro, PRICE_ANNUAL_EUR, PRICE_FOUNDER_EUR } from '@/lib/pricing';
 
 const BASE_METADATA: Metadata = {
   title: 'Terms of service',
-  description:
-    'The terms for using the Tonnta website and app: what Tonnta is, what it is not, and how Pro works.',
+  description: 'The terms for using the Tonnta website and app: what Tonnta is and what it is not.',
   alternates: { canonical: '/terms' },
 };
 
@@ -16,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...BASE_METADATA, ...(await indexingMetadata()) };
 }
 
-const UPDATED = '4 December 2026';
+const UPDATED = '11 December 2026';
 const CONTACT = 'contact@cteic.ie';
 
 export default function TermsPage() {
@@ -51,19 +49,6 @@ export default function TermsPage() {
           We show the data as our sources give it. It can be late, wrong or missing, for example
           when a buoy goes offline. We do not promise that Tonnta is accurate, complete or always
           available.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="Tonnta Pro">
-        <p>
-          The daily conditions are free. Tonnta Pro adds surf alerts. It costs{' '}
-          {formatEuro(PRICE_ANNUAL_EUR)} a year, or {formatEuro(PRICE_FOUNDER_EUR)} once for the
-          founder deal. Prices include VAT.
-        </p>
-        <p>
-          Our checkout provider sells Pro to you as merchant of record. Its terms cover payment,
-          renewal and refunds, and you see them at checkout. The founder deal covers the Pro
-          features that exist at launch. Major new features may be offered separately.
         </p>
       </LegalSection>
 
