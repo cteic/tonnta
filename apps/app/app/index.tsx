@@ -211,7 +211,7 @@ export default function HomeScreen() {
 
       {IS_NATIVE ? null : <ModeToggle mode={mode} onChange={setMode} />}
       <OutlookBody state={state} mode={IS_NATIVE ? 'surf' : mode} buoyState={buoyState} />
-      <LiveTideCard spotId={spot.id} />
+      {spot.tideGaugeId !== undefined ? <LiveTideCard spotId={spot.id} /> : null}
       {IS_NATIVE && spot.buoyStationId !== undefined ? (
         <BuoyCard spotId={spot.id} state={buoyState} />
       ) : null}
