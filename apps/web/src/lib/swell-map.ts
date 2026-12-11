@@ -1,10 +1,10 @@
 import { formatDayName, formatHour, SPOTS } from '@tonnta/data';
 import type { SwellMapFrame, SwellMapManifest, TileName } from '@tonnta/swell-map';
 
-import { PRO_API_URL } from '@/lib/pricing';
+import { ALERTS_URL } from '@/lib/site';
 
 /** The worker serves the data images the scheduled encoder job writes to R2. */
-export const SWELL_MAP_BASE_URL = `${PRO_API_URL}/swell-map`;
+export const SWELL_MAP_BASE_URL = `${ALERTS_URL}/swell-map`;
 
 export const SWELL_MAP_TIMEZONE = 'Europe/Dublin';
 

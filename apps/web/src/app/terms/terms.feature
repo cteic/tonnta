@@ -1,7 +1,7 @@
 Feature: Terms of service
 
   The store listings link to these terms, so they must say plainly what
-  Tonnta is not, and show the Pro prices the Pro page charges.
+  Tonnta is not. Nothing is on sale, so they quote no prices.
 
   Scenario: The terms say Tonnta is not a safety service
     Given the terms page
@@ -9,9 +9,9 @@ Feature: Terms of service
     And it says Tonnta is not a safety or rescue service
     And it gives the emergency numbers
 
-  Scenario: The terms show the current Pro prices
+  Scenario: The terms offer nothing for sale
     Given the terms page
-    Then it shows the same annual and founder prices as the Pro page
+    Then it mentions no Pro plan and no price
     And it links to the privacy policy
 
   Scenario: The terms are readable in every theme
