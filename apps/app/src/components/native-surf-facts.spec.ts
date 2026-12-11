@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import { OPEN_METEO_CREDIT_LINKS } from '../lib/open-meteo-credit';
+
 const hero = readFileSync(new URL('./surf-hero.tsx', import.meta.url), 'utf8');
 const outlook = readFileSync(new URL('./native-surf-forecast.tsx', import.meta.url), 'utf8');
 
@@ -17,6 +19,15 @@ describe('Native surf facts presentation', () => {
       'boardTag(hour === undefined ? undefined : assessHour(hour, spot).board)'
     );
     expect(hero).toContain('tag === undefined ? null');
+  });
+
+  it('links to Open-Meteo and its licence beside the forecast', () => {
+    expect(OPEN_METEO_CREDIT_LINKS.map((link) => link.url)).toEqual([
+      'https://open-meteo.com/',
+      'https://creativecommons.org/licenses/by/4.0/',
+    ]);
+    expect(hero).toContain('<ForecastCredit />');
+    expect(hero).toContain('Linking.openURL(link.url)');
   });
 
   it('gives the same time and measured forecast facts to screen readers as the day drawer displays', () => {
