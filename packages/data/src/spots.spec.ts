@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 
 import type { HourlyConditions, Spot, VerdictResult } from '@tonnta/types';
 
-import { getSpot } from './spots';
+import { getSpot, SPOTS } from './spots';
 import { assessHour, classifyWind, spotThresholds } from './verdict';
 
 const feature = await loadFeature('./spots.feature');
@@ -131,4 +131,97 @@ describeFeature(feature, ({ Scenario }) => {
       expect(goFromM).toBe(0.8);
     });
   });
+  Scenario(
+    'Every Irish spot names a real Marine Institute tide station',
+    ({ Given, Then, And }) => {
+      // Station IDs from the ERDDAP datasets IMI_TidePrediction_HighLow and
+      // IrishNationalTideGaugeNetwork (distinct station IDs, 9 December 2026).
+      // An unknown ID makes ERDDAP answer 404, and the spot shows no tides.
+      const PREDICTION_STATIONS = new Set([
+        'Achill_Island',
+        'Aranmore',
+        'Arklow',
+        'Ballycotton',
+        'Ballyglass',
+        'Bray_Harbour',
+        'Buncranna',
+        'Carrigaholt',
+        'Castletownbere',
+        'Clare_Island',
+        'Crosshaven',
+        'Dingle',
+        'Dublin_Port',
+        'Dungarvan',
+        'Dunmore',
+        'Fenit',
+        'Galway',
+        'Howth',
+        'Inishmore',
+        'Killary_Harbour',
+        'Killybegs',
+        'Kilrush',
+        'Kinsale',
+        'Lahinch',
+        'Letterfrack',
+        'Malin_Head',
+        'Port_Oriel',
+        'Ringaskiddy',
+        'Roonagh',
+        'Rossaveel',
+        'Rosslare',
+        'Skerries',
+        'Sligo',
+        'Tom_Clarke_Bridge',
+        'Tory_Island',
+        'Union_Hall',
+        'Wexford',
+        'Wicklow',
+      ]);
+      const GAUGES = new Set([
+        'Aranmore Island - Leabgarrow',
+        'Ballycotton Harbour',
+        'Ballyglass Harbour',
+        'Buncranna',
+        'Castletownbere Port',
+        'Dingle Harbour',
+        'Dublin Port',
+        'Dunmore East Harbour',
+        'Galway Port',
+        'Galway Port 2',
+        'Howth Water Level 1',
+        'Howth Water Level 2',
+        'Inishmore',
+        'Killybegs Port',
+        'Kilrush Lough',
+        'Kinvara - Unreferenced',
+        'Malin Head - Portmore Pier',
+        'Roonagh Pier',
+        'Rosslare',
+        'Skerries Harbour',
+        'Sligo',
+        'Union Hall Harbor',
+        'Union Hall Harbor 2',
+        'Wexford Harbour',
+      ]);
+      const irish = SPOTS.filter((spot) => spot.country === 'IE');
+      Given(
+        'the tide prediction stations and tide gauges the Marine Institute published on 9 December 2026',
+        () => undefined
+      );
+      Then("every spot's tide prediction station is one of them", () => {
+        const unknown = irish
+          .filter((spot) => spot.tideStationId !== undefined)
+          .filter((spot) => !PREDICTION_STATIONS.has(spot.tideStationId ?? ''))
+          .map((spot) => `${spot.id}: ${spot.tideStationId ?? ''}`);
+        expect(unknown).toEqual([]);
+      });
+      And("every spot's tide gauge is one of them", () => {
+        const unknown = irish
+          .filter((spot) => spot.tideGaugeId !== undefined)
+          .filter((spot) => !GAUGES.has(spot.tideGaugeId ?? ''))
+          .map((spot) => `${spot.id}: ${spot.tideGaugeId ?? ''}`);
+        expect(unknown).toEqual([]);
+      });
+    }
+  );
 });

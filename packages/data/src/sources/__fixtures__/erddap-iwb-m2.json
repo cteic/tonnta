@@ -1,0 +1,20 @@
+{
+  "table": {
+    "columnNames": [
+      "time",
+      "station_id",
+      "WaveHeight",
+      "WavePeriod",
+      "WindSpeed",
+      "WindDirection",
+      "SeaTemperature"
+    ],
+    "columnTypes": ["String", "String", "double", "double", "double", "double", "double"],
+    "columnUnits": ["UTC", null, "meters", "seconds", "knots", "degrees true", "degrees_C"],
+    "rows": [
+      ["2026-12-08T11:00:00Z", "M2", 0.703, 3.398, 13.434, 202, 13.154],
+      ["2026-12-08T12:00:00Z", "M2", 0.703, 3.398, 15.142, 216, 13.152],
+      ["2026-12-08T13:00:00Z", "M2", 0.703, 3.516, 14.117, 227, 13.149]
+    ]
+  }
+}

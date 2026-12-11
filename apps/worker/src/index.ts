@@ -11,6 +11,7 @@ import {
   upcomingAlertWindow,
 } from './alerts';
 import { allowedOrigins, withCors } from './cors';
+import { handleForecast } from './forecast';
 import { handleLive } from './live';
 import { handleConfirm, handleFounderCount, handleRestore } from './pro';
 import { handleSwellMap, isSwellMapPath } from './swell-map';
@@ -203,6 +204,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
   if (url.pathname === '/health') {
     return json({ ok: true }, 200, env);
+  }
+  if (url.pathname === '/forecast' && request.method === 'GET') {
+    return handleForecast(url, env.CACHE);
   }
   if (url.pathname === '/verdict' && request.method === 'GET') {
     return handleVerdict(url, env.CACHE);

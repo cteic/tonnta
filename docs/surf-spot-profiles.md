@@ -77,17 +77,17 @@ The north-west buoy M4 has not reported since 29 March 2026, so the Donegal,
 Sligo and Mayo beaches have no buoy mapping. Do not map them to M4 until it is
 back.
 
-| id           | facing | buoy              | tide prediction        | gauge             | EPA                  |
-| ------------ | ------ | ----------------- | ---------------------- | ----------------- | -------------------- |
-| rossnowlagh  | 264    | none (M4 offline) | Killybegs              | Killybegs Port    | IENWBWC010_0000_0200 |
-| strandhill   | 296    | none (M4 offline) | Sligo                  | Sligo             | none                 |
-| keel-achill  | 224    | none (M4 offline) | Achill_Island_MODELLED | Roonagh Pier      | IEWEBWC250_0000_0200 |
-| lahinch      | 235    | M3                | Lahinch_MODELLED       | Inishmore         | IESHBWC100_0000_0100 |
-| inch-kerry   | 247    | M3                | Dingle                 | Dingle Harbour    | IESWBWC230_0000_0200 |
-| brandon-bay  | 314    | M3                | Fenit                  | none              | none                 |
-| inchydoney   | 153    | M3                | Union_Hall             | Union Hall Harbor | IESWBWC100_0000_0100 |
-| garrettstown | 188    | M3                | Kinsale_MODELLED       | none              | IESWBWC090_0000_0200 |
-| brittas-bay  | 113    | M2                | Arklow                 | none              | IEEABWC140_0000_0300 |
+| id           | facing | buoy              | tide prediction | gauge             | EPA                  |
+| ------------ | ------ | ----------------- | --------------- | ----------------- | -------------------- |
+| rossnowlagh  | 264    | none (M4 offline) | Killybegs       | Killybegs Port    | IENWBWC010_0000_0200 |
+| strandhill   | 296    | none (M4 offline) | Sligo           | Sligo             | none                 |
+| keel-achill  | 224    | none (M4 offline) | Achill_Island   | Roonagh Pier      | IEWEBWC250_0000_0200 |
+| lahinch      | 235    | M3                | Lahinch         | Inishmore         | IESHBWC100_0000_0100 |
+| inch-kerry   | 247    | M3                | Dingle          | Dingle Harbour    | IESWBWC230_0000_0200 |
+| brandon-bay  | 314    | M3                | Fenit           | none              | none                 |
+| inchydoney   | 153    | M3                | Union_Hall      | Union Hall Harbor | IESWBWC100_0000_0100 |
+| garrettstown | 188    | M3                | Kinsale         | none              | IESWBWC090_0000_0200 |
+| brittas-bay  | 113    | M2                | Arklow          | none              | IEEABWC140_0000_0300 |
 
 Each beach below has its own anchor for `spot-profiles.ts`.
 
