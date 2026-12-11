@@ -1,12 +1,41 @@
-# Home screen smoke: the app launches and the verdict heading renders once
-# the forecast has loaded. Run with `maestro test .maestro` from apps/app
-# against a booted iOS simulator that has the app installed.
+# Home screen smoke: the app launches and the surf hero heading renders once
+# the forecast has loaded: the wave height by day, the night words after dark.
+# Run with `maestro test .maestro` from apps/app against a booted iOS simulator
+# that has the app installed.
 appId: ie.tonnta.app
 ---
-- launchApp
+# Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
+- launchApp:
+    clearState: true
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
-      id: 'verdict-heading'
+      id: 'surf-wave-height|dark-heading'
     timeout: 20000
 - assertVisible:
+    id: 'surf-wave-height|dark-heading'
+- assertNotVisible:
     id: 'verdict-heading'
+- assertNotVisible:
+    id: 'surf-rating'
+- assertNotVisible: 'Next good window'
+- assertNotVisible:
+    id: 'surf-sea-state'
+- assertNotVisible:
+    id: 'mode-swim'
+- assertNotVisible: 'Pro'
+- scrollUntilVisible:
+    element:
+      id: 'surf-day-.*'
+    timeout: 20000
+- assertNotVisible:
+    id: 'surf-day-detail'
+- tapOn:
+    id: 'surf-day-.*'
+    index: 1
+# The day panel opens with that day's sunrise and sunset. Matching the text,
+# not the panel's container ID, works on iOS as well as Android.
+- scrollUntilVisible:
+    element:
+      text: 'Sunrise \d{1,2}:\d\d · sunset \d\d:\d\d'
+    timeout: 10000

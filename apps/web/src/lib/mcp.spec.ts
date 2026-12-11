@@ -1,17 +1,17 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { describe, expect, it } from 'vitest';
 
-import { getSpot, isRecord, sunTimes } from '@tonnta/data';
+import { FACTS_ONLY_REASON, getSpot, isRecord, sunTimes } from '@tonnta/data';
 import type { HourlyConditions, Spot, VerdictResult } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 
 import type { JsonRpcResponse } from './mcp';
 import {
-  MCP_PROTOCOL_VERSION,
-  SURF_TOOL_NAME,
   buildConditionsPayload,
   buildConditionsSummary,
   handleMcpRequest,
+  MCP_PROTOCOL_VERSION,
+  SURF_TOOL_NAME,
 } from './mcp';
 import { SITE_URL } from './site';
 
@@ -53,6 +53,7 @@ function conditionsFixture(): SpotConditions {
     headline: { kind: 'verdict', hour: CURRENT_HOUR, result: NOW_VERDICT },
     currentHour: CURRENT_HOUR,
     days: [],
+    dayFacts: [],
     hours: [CURRENT_HOUR],
     tides: [{ time: '2026-08-18T14:20:00.000Z', kind: 'high', heightM: 3.9 }],
     swimNow: { verdict: 'ok', reason: 'Choppy but swimmable.', nearHighTide: true },
@@ -210,6 +211,34 @@ describeFeature(feature, ({ Scenario }) => {
       expect(resultOf(response).structuredContent).toMatchObject({
         source: `${SITE_URL}/s/el-cotillo`,
       });
+    });
+  });
+
+  Scenario('An agent asks about a spot that shows facts only', ({ Given, When, Then }) => {
+    let body: unknown;
+    let response: JsonRpcResponse | undefined;
+
+    Given('conditions at Mullaghmore Head, which has no rating', () => {
+      body = {
+        jsonrpc: '2.0',
+        id: 9,
+        method: 'tools/call',
+        params: { name: SURF_TOOL_NAME, arguments: { spot_id: 'mullaghmore-head' } },
+      };
+    });
+    When('the agent calls get_surf_conditions for that spot', async () => {
+      const unrated: VerdictResult = { verdict: 'unrated', reason: FACTS_ONLY_REASON };
+      const conditions = conditionsFixture();
+      conditions.spot = spotNamed('mullaghmore-head');
+      conditions.now = unrated;
+      conditions.headline = { kind: 'verdict', hour: CURRENT_HOUR, result: unrated };
+      response = await handleMcpRequest(body, dependencies(conditions));
+    });
+    Then('the summary says it shows facts only and never MAYBE', () => {
+      const text = firstText(resultOf(response).content);
+      expect(text).toContain('FACTS ONLY');
+      expect(text).not.toContain('MAYBE');
+      expect(resultOf(response).structuredContent).toMatchObject({ verdict: 'unrated' });
     });
   });
 
@@ -407,4 +436,89 @@ describe('MCP local surf uncertainty', () => {
     expect(payload.board).toBeUndefined();
     expect(buildConditionsSummary(conditions, NOW)).toContain('Short-period sea');
   });
+});
+
+describe('MCP bathing-notice knowledge', () => {
+  it('does not expose a positive swim verdict for failed or absent notice knowledge', () => {
+    for (const check of [
+      { status: 'unavailable' as const, attemptedAt: NOW.getTime() },
+      { status: 'unmapped' as const },
+      undefined,
+    ]) {
+      const conditions = conditionsFixture();
+      if (check !== undefined) conditions.waterQualityCheck = check;
+      const result = buildConditionsPayload(conditions, NOW);
+      expect(result.swimVerdict).toBe('no');
+      expect(result.swimRecommendationWithheld).toBe(true);
+      expect(result.waterQualityStatus).toBe(check?.status ?? 'unchecked');
+      expect(result.waterQualityNotice).toBeTypeOf('string');
+      expect(result.swimReason).toBeTypeOf('string');
+      expect(result.verdict).toBe('go');
+    }
+  });
+  it('bounds notice reporting by expiry without ever turning empty alerts into swim clearance', () => {
+    const conditions = conditionsFixture();
+    conditions.waterQualityCheck = { status: 'checked', checkedAt: NOW.getTime() };
+    const result = buildConditionsPayload(conditions, NOW);
+    expect(result.swimVerdict).toBe('no');
+    expect(result.swimRecommendationWithheld).toBe(true);
+    expect(result.waterQualityMeasured).toBe(false);
+    expect(result.waterQualityNoticeScope).toBe('in-season-incidents-only');
+    expect(result.waterQualityStatus).toBe('not-reported');
+    expect(result.validUntil).toBe(new Date(NOW.getTime() + 900_000).toISOString());
+    expect(result.waterQualityNotice).toContain('Current water quality is unknown');
+    const stale = buildConditionsPayload(conditions, new Date(NOW.getTime() + 900_000));
+    expect(stale.waterQualityStatus).toBe('stale');
+    expect(stale.swimVerdict).toBe('no');
+    expect(stale.swimRecommendationWithheld).toBe(true);
+  });
+  it('retains a known restriction despite failed check metadata', () => {
+    const conditions = conditionsFixture();
+    conditions.waterQualityCheck = { status: 'unavailable', attemptedAt: NOW.getTime() };
+    conditions.waterQuality = {
+      beachId: 'donabate',
+      beachName: 'Donabate',
+      restrictionInPlace: true,
+    };
+    const result = buildConditionsPayload(conditions, NOW);
+    expect(result.waterQualityStatus).toBe('restricted');
+    expect(result.swimVerdict).toBe('no');
+    expect(result.swimRecommendationWithheld).toBe(false);
+    expect(result.swimReason).toContain('bathing restriction');
+  });
+});
+
+describe('MCP prose bathing-notice separation', () => {
+  it.each(['stale', 'unchecked', 'restricted'] as const)(
+    'includes current %s advice in primary text',
+    (status) => {
+      const conditions = conditionsFixture();
+      if (status === 'stale')
+        conditions.waterQualityCheck = { status: 'checked', checkedAt: NOW.getTime() - 900_000 };
+      if (status === 'restricted')
+        conditions.waterQuality = {
+          beachId: 'donabate',
+          beachName: 'Donabate',
+          restrictionInPlace: true,
+        };
+      const text = buildConditionsSummary(conditions, NOW);
+      expect(text).toContain('modeled weather, not water quality');
+      expect(text).toContain('Water-quality notices:');
+      if (status === 'restricted') expect(text).toContain('Stay out');
+      else {
+        expect(text).toContain('No swimming recommendation');
+        expect(text).toContain(status === 'stale' ? 'need rechecking' : 'have not been checked');
+      }
+    }
+  );
+});
+
+it('expires notice retrieval metadata even with negative weather advice', () => {
+  const conditions = conditionsFixture();
+  conditions.hours = [{ ...CURRENT_HOUR, waveHeightM: 3 }];
+  conditions.waterQualityCheck = { status: 'checked', checkedAt: NOW.getTime() };
+  const result = buildConditionsPayload(conditions, NOW);
+  expect(result.swimVerdict).toBe('no');
+  expect(result.waterQualityStatus).toBe('not-reported');
+  expect(result.validUntil).toBe(new Date(NOW.getTime() + 900_000).toISOString());
 });

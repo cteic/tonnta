@@ -6,7 +6,7 @@ import { expect } from 'vitest';
 import { DEFAULT_SPOT_ID, SPOTS } from '@tonnta/data';
 
 import { buildRobotsMetadata, buildRobotsTxt, buildSitemapEntries } from './discoverability';
-import { PRODUCTION_ORIGIN, isProductionHost } from './site';
+import { isProductionHost, PRODUCTION_ORIGIN } from './site';
 
 const feature = await loadFeature('./discoverability.feature');
 
@@ -179,13 +179,15 @@ describeFeature(feature, ({ Scenario }) => {
       entries = buildSitemapEntries(origin, lastModified);
     });
     Then(
-      'it lists the home page, the session log, the Pro page and the privacy policy as absolute URLs',
+      'it lists the home page, the session log, the Pro page, the about page, the privacy policy and the terms as absolute URLs',
       () => {
-        expect(entries.slice(0, 4).map((entry) => entry.url)).toEqual([
+        expect(entries.slice(0, 6).map((entry) => entry.url)).toEqual([
           `${origin}/`,
           `${origin}/log`,
           `${origin}/pro`,
+          `${origin}/about`,
           `${origin}/privacy`,
+          `${origin}/terms`,
         ]);
         expect(entries.every((entry) => entry.lastModified === lastModified)).toBe(true);
         expect(entries.every((entry) => entry.url.startsWith(`${origin}/`))).toBe(true);

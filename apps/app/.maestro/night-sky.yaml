@@ -1,0 +1,20 @@
+# Night sky: the stars, moon and tonight's moon phase render without a crash.
+# Needs a build made with EXPO_PUBLIC_E2E=1, where the night link pins the
+# clock to the next moment the sky draws the moon. Pass NIGHT_LINK to point
+# the flow at another host, for example Expo Go during local work.
+appId: ie.tonnta.app
+---
+# Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
+# The link then cold-starts the app. Opened into a running app, the home screen
+# can miss it and keep the real sky.
+- clearState
+- openLink: ${NIGHT_LINK || 'tonnta://?sky=night'}
+- runFlow: common/dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'moon-phase'
+    timeout: 30000
+- assertVisible: "Tonight's moon is .*"
+- assertVisible:
+    id: 'surf-wave-height|dark-heading'
+- assertNotVisible: 'Render Error'

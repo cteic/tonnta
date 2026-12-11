@@ -1,0 +1,9 @@
+# Android may cover the app with a "System UI isn't responding" dialog on a
+# slow emulator. Choosing Wait leaves the system and the app as they were.
+appId: ie.tonnta.app
+---
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: 'Wait'

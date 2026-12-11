@@ -5,7 +5,8 @@
   },
   "build": {
     "base": {
-      "pnpm": "9.15.0",
+      "node": "22.15.0",
+      "pnpm": "12.23.0",
       "env": {
         "TAMAGUI_TARGET": "native",
         "SHARP_IGNORE_GLOBAL_LIBVIPS": "1"
@@ -21,6 +22,17 @@
         "buildType": "apk"
       },
       "channel": "preview"
+    },
+    "preview-device": {
+      "extends": "base",
+      "distribution": "internal",
+      "ios": {
+        "simulator": false
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview-device"
     },
     "production": {
       "extends": "base",

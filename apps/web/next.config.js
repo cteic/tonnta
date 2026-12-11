@@ -19,6 +19,7 @@ const nextConfig = {
     '@tonnta/ui',
     '@tonnta/data',
     '@tonnta/types',
+    '@tonnta/swell-map',
     '@tonnta/web-conditions',
     '@tonnta/web-shell',
     'react-native',
@@ -31,6 +32,7 @@ const nextConfig = {
     '@tamagui/themes',
   ],
   typedRoutes: true,
+  reactCompiler: true,
   // Swimming moved to its own site. Keep in step with SWIM_ORIGIN in src/lib/spot-links.ts.
   async redirects() {
     return [

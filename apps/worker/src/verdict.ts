@@ -1,12 +1,12 @@
 import {
-  DEFAULT_SPOT_ID,
-  SURF_VERDICT_ENGINE_VERSION,
   assessHour,
+  DEFAULT_SPOT_ID,
   fetchHourlyConditions,
   getSpot,
   isDaylightHour,
   isForecastFresh,
   isRecord,
+  SURF_VERDICT_ENGINE_VERSION,
 } from '@tonnta/data';
 import type { Board, HourlyConditions, Spot, Verdict } from '@tonnta/types';
 
@@ -95,7 +95,7 @@ export function buildTimeline(
   };
 }
 
-const VERDICTS: readonly string[] = ['go', 'maybe', 'flat', 'blown', 'dark'];
+const VERDICTS: readonly string[] = ['go', 'maybe', 'flat', 'blown', 'unrated', 'dark'];
 const BOARDS: readonly string[] = ['sup', 'foamie', 'longboard'];
 
 function isHourVerdict(value: unknown): value is HourVerdict {

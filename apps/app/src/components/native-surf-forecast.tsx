@@ -1,0 +1,165 @@
+import { useState } from 'react';
+
+import { Pressable } from 'react-native';
+
+import { MAX_FORECAST_AGE_MS, nextTideAfter, solarScene } from '@tonnta/data';
+import { Text, XStack, YStack } from '@tonnta/ui';
+
+import type { SpotOutlook } from '@/lib/conditions';
+import { usePinnedSkyClock } from '@/lib/e2e-clock';
+import { formatDayName, formatHour } from '@/lib/format';
+import { surfDayDetail, surfForecastAt } from '@/lib/surf-forecast';
+import type { SurfDayDetail } from '@/lib/surf-forecast';
+import { latestObservation } from '@/lib/use-buoy';
+import type { BuoyState } from '@/lib/use-buoy';
+import { useDaylightClock } from '@/lib/use-daylight-clock';
+
+import { ConditionsChart } from './conditions-chart';
+import { Body, Eyebrow } from './screen';
+import { SurfHero } from './surf-hero';
+
+interface NativeSurfForecastProps {
+  outlook: SpotOutlook;
+  refreshFailed: boolean;
+  buoyState: BuoyState;
+}
+
+export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: NativeSurfForecastProps) {
+  const { spot } = outlook;
+  const [selectedDate, setSelectedDate] = useState<string | undefined>();
+  const clock = useDaylightClock(spot, outlook.loadedAt + MAX_FORECAST_AGE_MS);
+  const skyClock = usePinnedSkyClock() ?? clock;
+  const buoy = latestObservation(buoyState);
+  const forecast = surfForecastAt(outlook.forecastHours, spot, outlook.loadedAt, clock);
+  if (refreshFailed || forecast.status === 'stale') {
+    return <Body>The surf forecast is out of date. Waiting for updated data.</Body>;
+  }
+
+  const { current, dark, sunrise, firstLight, hours, days } = forecast;
+  const scene = solarScene(new Date(skyClock), spot.latitude, spot.longitude);
+  return (
+    <>
+      <SurfHero
+        spot={spot}
+        scene={scene}
+        current={current}
+        dark={dark}
+        sunrise={sunrise}
+        firstLight={firstLight}
+        buoy={buoy}
+        now={clock}
+        nextTide={nextTideAfter(outlook.tides, clock)}
+        loadedAt={outlook.loadedAt}
+      />
+      <ConditionsChart mode="surf" spotId={spot.id} hours={hours} timezone={spot.timezone} />
+      <YStack gap="$4">
+        <Eyebrow>Seven days</Eyebrow>
+        <Body muted>Highest available wave estimates</Body>
+        <Body muted>Tap a day for its daylight hours.</Body>
+        <XStack gap="$2" flexWrap="wrap">
+          {days.map((day) => {
+            const dayName = formatDayName(`${day.date}T12:00:00Z`, spot.timezone);
+            const waves =
+              day.maxWaveHeightM === undefined
+                ? 'Unavailable'
+                : `${day.maxWaveHeightM.toFixed(1)} m`;
+            const selected = day.date === selectedDate;
+            return (
+              <Pressable
+                key={day.date}
+                style={{ flexGrow: 1, flexBasis: 80 }}
+                accessibilityRole="button"
+                accessibilityLabel={`${dayName}, highest waves ${waves}`}
+                accessibilityHint={selected ? 'Hides this day' : 'Shows this day hour by hour'}
+                accessibilityState={{
+                  expanded: selected,
+                  disabled: day.maxWaveHeightM === undefined,
+                }}
+                disabled={day.maxWaveHeightM === undefined}
+                testID={`surf-day-${day.date}`}
+                onPress={() => {
+                  setSelectedDate(selected ? undefined : day.date);
+                }}
+              >
+                <YStack
+                  alignItems="center"
+                  gap="$2"
+                  paddingVertical="$5"
+                  borderRadius="$3"
+                  borderWidth={2}
+                  borderColor={selected ? '$accent' : 'transparent'}
+                  backgroundColor="$surfaceRaised"
+                >
+                  <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$color">
+                    {dayName}
+                  </Text>
+                  <Text fontFamily="$display" fontSize="$3" fontWeight="600" color="$color">
+                    {waves}
+                  </Text>
+                </YStack>
+              </Pressable>
+            );
+          })}
+        </XStack>
+        {selectedDate === undefined ? null : (
+          <SurfDayPanel
+            detail={surfDayDetail(outlook.forecastHours, spot, selectedDate, Date.now())}
+            timezone={spot.timezone}
+          />
+        )}
+      </YStack>
+    </>
+  );
+}
+
+interface SurfDayPanelProps {
+  detail: SurfDayDetail;
+  timezone: string;
+}
+
+function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
+  const sun = [
+    detail.sunrise === undefined ? undefined : `Sunrise ${formatHour(detail.sunrise, timezone)}`,
+    detail.sunset === undefined ? undefined : `sunset ${formatHour(detail.sunset, timezone)}`,
+  ]
+    .filter((part) => part !== undefined)
+    .join(' · ');
+  return (
+    <YStack
+      testID="surf-day-detail"
+      gap="$3"
+      padding="$6"
+      borderRadius="$4"
+      backgroundColor="$surfaceRaised"
+    >
+      <Text
+        accessibilityRole="header"
+        fontFamily="$display"
+        fontSize="$4"
+        fontWeight="600"
+        color="$color"
+      >
+        {formatDayName(`${detail.date}T12:00:00Z`, timezone)}
+      </Text>
+      {sun === '' ? null : <Body muted>{sun}</Body>}
+      {detail.hours.length === 0 ? (
+        <Body>No forecast for the full daylight hours left on this day.</Body>
+      ) : (
+        detail.hours.map((hour) => (
+          <YStack
+            key={hour.time}
+            gap="$1"
+            accessible
+            accessibilityLabel={`${formatHour(hour.time, timezone)}. ${hour.facts}`}
+          >
+            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$color">
+              {formatHour(hour.time, timezone)}
+            </Text>
+            <Body muted>{hour.facts}</Body>
+          </YStack>
+        ))
+      )}
+      <Body muted>Only full daylight hours are listed.</Body>
+    </YStack>
+  );
+}

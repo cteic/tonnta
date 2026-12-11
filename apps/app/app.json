@@ -3,7 +3,7 @@
     "name": "Tonnta",
     "slug": "tonnta",
     "owner": "cteic",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -16,7 +16,6 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "ie.tonnta.app",
-      "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -27,7 +26,11 @@
         "backgroundColor": "#0B161E"
       },
       "package": "ie.tonnta.app",
-      "versionCode": 1
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -45,30 +48,6 @@
           "imageWidth": 200
         }
       ],
-      [
-        "expo-widgets",
-        {
-          "enableAndroid": true,
-          "widgets": [
-            {
-              "name": "TonntaVerdict",
-              "displayName": "Tonnta",
-              "description": "Is it worth going down? The verdict for this hour.",
-              "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
-                "initialLayout": "./src/widgets/verdict-widget.ios.tsx"
-              },
-              "android": {
-                "targetCellWidth": 2,
-                "targetCellHeight": 2,
-                "resizeMode": "both",
-                "initialLayout": "./src/widgets/verdict-widget.android.tsx"
-              }
-            }
-          ]
-        }
-      ],
-      "expo-background-task",
       "expo-localization",
       "expo-status-bar"
     ],
@@ -79,6 +58,9 @@
     },
     "updates": {
       "url": "https://u.expo.dev/4258949d-791a-4443-bff8-1a9e5c0213a1"
+    },
+    "experiments": {
+      "reactCompiler": true
     }
   }
 }

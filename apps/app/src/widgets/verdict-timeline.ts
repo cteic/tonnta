@@ -1,14 +1,14 @@
 import {
-  MAX_FORECAST_AGE_MS,
   getSpot,
   isDaylightHour,
   isForecastFresh,
   isRecord,
+  MAX_FORECAST_AGE_MS,
 } from '@tonnta/data';
 import type { Board, Verdict } from '@tonnta/types';
 import { colors } from '@tonnta/ui/theme';
 
-import { BOARD_LABEL, VERDICT_LABEL, formatDayName, formatHour } from '../lib/format';
+import { BOARD_LABEL, formatDayName, formatHour, VERDICT_LABEL } from '../lib/format';
 import type { VerdictWidgetProps } from './verdict-widget-props';
 
 /** One hour of the worker's v2 timeline. No widget has shipped, so v2 is the only format. */
@@ -37,7 +37,7 @@ export interface WidgetTimelineEntry {
 }
 
 const HOUR_MS = 3_600_000;
-const VERDICTS: readonly string[] = ['go', 'maybe', 'flat', 'blown', 'dark'];
+const VERDICTS: readonly string[] = ['go', 'maybe', 'flat', 'blown', 'unrated', 'dark'];
 const BOARDS: readonly string[] = ['sup', 'foamie', 'longboard'];
 
 function isTime(value: unknown): value is string {
@@ -91,6 +91,7 @@ const VERDICT_BACKGROUND: Record<Verdict, string> = {
   maybe: colors.seaMarginal,
   flat: colors.seaFlat,
   blown: colors.seaBlown,
+  unrated: colors.seaMarginal,
 };
 const FALLBACK_TIMEZONE = 'Europe/Dublin';
 

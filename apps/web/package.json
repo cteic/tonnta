@@ -2,7 +2,7 @@
   "name": "@tonnta/web",
   "version": "0.1.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "clean:tamagui": "rm -rf .tamagui",
@@ -21,11 +21,12 @@
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.12",
     "@tonnta/data": "workspace:*",
+    "@tonnta/swell-map": "workspace:*",
     "@tonnta/types": "workspace:*",
     "@tonnta/ui": "workspace:*",
     "@tonnta/web-conditions": "workspace:*",
     "@tonnta/web-shell": "workspace:*",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-native-web": "^0.21.0",
@@ -40,6 +41,7 @@
     "@tonnta/tsconfig-config": "workspace:*",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "babel-plugin-react-compiler": "^1.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.2.6",
     "wrangler": "^4.151.3"

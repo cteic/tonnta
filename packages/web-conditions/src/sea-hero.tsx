@@ -1,9 +1,18 @@
 'use client';
 
-import type { HourlyConditions, VerdictResult } from '@tonnta/types';
+import {
+  boardTag,
+  SEA_BAND_DRIFT,
+  SEA_BAND_HEIGHT,
+  seaBandPath,
+  seaBands,
+  surfFactsLine,
+  surfHourFacts,
+} from '@tonnta/data';
+import type { Board, HourlyConditions } from '@tonnta/types';
 import { useAppTheme } from '@tonnta/web-shell';
 
-import { BOARD_LABEL, VERDICT_LABEL, WIND_STATE_LABEL, compassPoint } from './format';
+import { SeaStateLabel } from './sea-state-label';
 
 /**
  * The living sea — Tonnta's signature. Three drifting sine bands whose
@@ -13,8 +22,10 @@ import { BOARD_LABEL, VERDICT_LABEL, WIND_STATE_LABEL, compassPoint } from './fo
  */
 
 interface SeaHeroProps {
-  verdict: VerdictResult;
   hour?: HourlyConditions | undefined;
+  /** The board the engine picked for this hour, shown as a plain tag. */
+  board?: Board | undefined;
+  spotName: string;
 }
 
 const VERDICT_SEA: Record<string, string> = {
@@ -22,64 +33,8 @@ const VERDICT_SEA: Record<string, string> = {
   maybe: '#557D86',
   flat: '#9FB8B3',
   blown: '#4A5A61',
+  unrated: '#557D86',
 };
-
-interface BandSpec {
-  amplitude: number;
-  wavelength: number;
-  durationS: number;
-  opacity: number;
-  offsetY: number;
-}
-
-function buildWavePath(
-  amplitude: number,
-  wavelength: number,
-  width: number,
-  baseY: number
-): string {
-  const half = wavelength / 2;
-  let d = `M0 ${baseY}`;
-  for (let x = 0; x < width; x += wavelength) {
-    d += ` q ${half / 2} ${-amplitude * 2} ${half} 0 q ${half / 2} ${amplitude * 2} ${half} 0`;
-  }
-  d += ` V 220 H 0 Z`;
-  return d;
-}
-
-function bandSpecs(hour: HourlyConditions | undefined): BandSpec[] {
-  const wave = hour?.waveHeightM ?? 0.2;
-  const windState = hour?.windState ?? 'glassy';
-  const messy = windState === 'onshore' || windState === 'cross-on';
-  const glassy = windState === 'glassy';
-
-  // 0.1m ripple → ~3px band; 1.2m swell → ~26px
-  const amplitude = Math.max(3, Math.min(26, wave * 22));
-  // Messy sea = short chop; clean = long ordered lines
-  const wavelength = messy ? 90 : 220;
-  // Fast drift when windy, near-still when glassy
-  let baseDuration = 24;
-  if (glassy) baseDuration = 46;
-  if (messy) baseDuration = 12;
-
-  return [
-    {
-      amplitude: amplitude * 0.55,
-      wavelength: wavelength * 1.35,
-      durationS: baseDuration * 1.6,
-      opacity: 0.28,
-      offsetY: 6,
-    },
-    { amplitude: amplitude * 0.8, wavelength, durationS: baseDuration, opacity: 0.45, offsetY: 26 },
-    {
-      amplitude,
-      wavelength: wavelength * 0.75,
-      durationS: baseDuration * 0.7,
-      opacity: 0.85,
-      offsetY: 48,
-    },
-  ];
-}
 
 export function SeaBands({
   hour,
@@ -87,13 +42,14 @@ export function SeaBands({
   colour,
 }: {
   hour: HourlyConditions | undefined;
-  verdict: string;
+  verdict?: string | undefined;
   /** Explicit band colour (themes override the default verdict mapping). */
   colour?: string | undefined;
 }) {
-  const resolved = colour ?? VERDICT_SEA[verdict] ?? '#557D86';
-  const bands = bandSpecs(hour);
-  const width = 1440;
+  const resolved =
+    colour ?? (verdict === undefined ? undefined : VERDICT_SEA[verdict]) ?? '#557D86';
+  const bands = seaBands(hour);
+  const width = SEA_BAND_DRIFT;
 
   return (
     <div aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
@@ -107,23 +63,19 @@ export function SeaBands({
             left: 0,
             right: 0,
             bottom: 0,
-            height: 220,
+            height: SEA_BAND_HEIGHT,
             animation: `tonntaDrift ${band.durationS}s linear infinite`,
             width: width * 2,
           }}
         >
           <svg
             width={width * 2}
-            height={220}
-            viewBox={`0 0 ${width * 2} 220`}
+            height={SEA_BAND_HEIGHT}
+            viewBox={`0 0 ${width * 2} ${SEA_BAND_HEIGHT}`}
             preserveAspectRatio="none"
             style={{ display: 'block', height: '100%', width: '100%' }}
           >
-            <path
-              d={buildWavePath(band.amplitude, band.wavelength, width * 2, 80 + band.offsetY)}
-              fill={resolved}
-              opacity={band.opacity}
-            />
+            <path d={seaBandPath(band, width * 2)} fill={resolved} opacity={band.opacity} />
           </svg>
         </div>
       ))}
@@ -131,11 +83,11 @@ export function SeaBands({
   );
 }
 
-export function SeaHero({ verdict, hour }: SeaHeroProps) {
+export function SeaHero({ hour, board, spotName }: SeaHeroProps) {
   const { theme } = useAppTheme();
   const { tokens } = theme;
-  const label = VERDICT_LABEL[verdict.verdict];
-  const isGo = verdict.verdict === 'go';
+  const facts = surfHourFacts(hour);
+  const tag = boardTag(board);
 
   return (
     <header
@@ -164,10 +116,10 @@ export function SeaHero({ verdict, hour }: SeaHeroProps) {
               fontWeight: 600,
               textTransform: 'uppercase',
               letterSpacing: '0.14em',
-              color: isGo ? tokens.accent : tokens.textSoft,
+              color: tokens.textSoft,
             }}
           >
-            {label.irish}
+            Tonnta · Waves now
           </p>
           <h1
             style={{
@@ -177,70 +129,70 @@ export function SeaHero({ verdict, hour }: SeaHeroProps) {
               fontSize: 'clamp(56px, 14vw, 96px)',
               lineHeight: 0.98,
               letterSpacing: '-0.02em',
-              color: isGo ? tokens.accent : tokens.text,
+              color: tokens.text,
             }}
           >
-            <span className="tonnta-visually-hidden">Donabate surf today — </span>
-            {label.english}
+            <span className="tonnta-visually-hidden">{spotName} surf conditions: waves </span>
+            {facts.waveHeight}
           </h1>
+          <SeaStateLabel
+            hour={hour}
+            wordStyle={{
+              margin: '0 0 10px',
+              fontFamily: "'Clash Display', sans-serif",
+              fontWeight: 600,
+              fontSize: 'clamp(24px, 6vw, 32px)',
+              lineHeight: 1.1,
+              color: tokens.text,
+            }}
+            ruleStyle={{
+              marginTop: 2,
+              fontFamily: "'Spline Sans Mono', monospace",
+              fontWeight: 400,
+              fontSize: 12,
+              letterSpacing: '0.04em',
+              color: tokens.textMuted,
+            }}
+          />
           <p
             style={{
               margin: 0,
               maxWidth: 440,
-              fontSize: 16,
-              lineHeight: 1.5,
+              fontFamily: "'Spline Sans Mono', monospace",
+              fontSize: 14,
+              lineHeight: 1.6,
               color: tokens.textMuted,
             }}
           >
-            {verdict.reason}
+            {surfFactsLine(facts)}
           </p>
 
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: 12,
-              marginTop: 22,
-            }}
-          >
-            {verdict.board !== undefined ? (
+          {tag !== undefined ? (
+            <p style={{ margin: '22px 0 0', fontSize: 13, color: tokens.textSoft }}>
+              Board{' '}
               <span
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 8,
-                  padding: '8px 16px',
+                  marginLeft: 6,
+                  padding: '6px 14px',
                   borderRadius: 999,
-                  background: isGo ? tokens.accent : tokens.accentSoftBg,
-                  color: isGo ? tokens.accentContrast : tokens.accent,
+                  border: `1px solid ${tokens.border}`,
+                  background: tokens.surface,
+                  color: tokens.text,
                   fontFamily: "'Clash Display', sans-serif",
                   fontWeight: 600,
                   fontSize: 15,
                 }}
               >
-                {BOARD_LABEL[verdict.board]} day
+                {tag}
               </span>
-            ) : null}
-            {hour !== undefined ? (
-              <span
-                style={{
-                  fontFamily: "'Spline Sans Mono', monospace",
-                  fontSize: 13,
-                  color: tokens.textSoft,
-                }}
-              >
-                {hour.waveHeightM.toFixed(1)}m @ {Math.round(hour.wavePeriodS)}s ·{' '}
-                {WIND_STATE_LABEL[hour.windState]} {Math.round(hour.windSpeedKmh)}km/h{' '}
-                {compassPoint(hour.windDirectionDeg)}
-                {hour.seaTempC !== undefined ? ` · sea ${hour.seaTempC.toFixed(1)}°C` : ''}
-              </span>
-            ) : null}
-          </div>
+            </p>
+          ) : null}
         </div>
       </div>
 
-      <SeaBands hour={hour} verdict={verdict.verdict} colour={tokens.sea[verdict.verdict]} />
+      <SeaBands hour={hour} colour={tokens.sea.maybe} />
     </header>
   );
 }

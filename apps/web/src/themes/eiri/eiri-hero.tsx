@@ -1,49 +1,58 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useId, useState } from 'react';
 
-import type { BuoyObservation, HourlyConditions, TideEvent, VerdictResult } from '@tonnta/types';
-import { SeaBands } from '@tonnta/web-conditions';
 import {
-  BOARD_LABEL,
-  VERDICT_LABEL,
-  WIND_STATE_LABEL,
-  compassPoint,
-  formatHour,
-} from '@tonnta/web-conditions';
+  buoyChip,
+  DISC_DIAMETER_PX,
+  discLiftPx,
+  discTopPx,
+  moonCraterCircles,
+  moonLitPath,
+  nextTideAfter,
+  skyAboveHorizon,
+  solarScene,
+  surfChips,
+  tideChip,
+} from '@tonnta/data';
+import type { MoonPhase, SolarScene } from '@tonnta/data';
+import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
+import { boardTag, SeaBands, SeaStateLabel, surfHourFacts } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
-
-import type { SolarScene } from './solar';
-import { skyGradient, solarScene } from './solar';
-
-/** Chip-sized wind-state labels — the full ones wrap the glass row. */
-const SHORT_WIND: Record<string, string> = {
-  offshore: 'off',
-  'cross-off': 'x-off',
-  'cross-shore': 'cross',
-  'cross-on': 'x-on',
-  onshore: 'on',
-  glassy: 'glassy',
-};
 
 /**
  * Éirí — the dawn window. The hero paints the sky for this minute at the
  * spot: real solar altitude drives the gradient, the disc and the glow.
- * The verdict floats above the horizon; the living sea bands roll below it,
+ * The wave height floats above the horizon; the living sea bands roll below it,
  * tinted by the current light. Chrome dissolves; the sea does the talking.
+ * After dark the same sky and moon sit behind the night screen's words.
  */
 
 interface EiriHeroProps {
-  verdict: VerdictResult;
+  /** The board the engine picked for this hour, shown as a plain tag. */
+  board?: Board | undefined;
+  spotName: string;
   hour?: HourlyConditions | undefined;
   buoy?: BuoyObservation | undefined;
-  nextTide?: TideEvent | undefined;
+  /** The tide turns; the hero shows the first one still to come on its own clock. */
+  tides?: TideEvent[] | undefined;
   latitude: number;
   longitude: number;
   timezone: string;
+  /** After dark: the night screen's words, drawn on this sky in place of the facts. */
+  night?: ReactNode | undefined;
 }
 
-function useScene(latitude: number, longitude: number): SolarScene {
+/** The shared sky stops as a CSS gradient, top to horizon. */
+function skyGradient(scene: SolarScene): string {
+  const css = skyAboveHorizon(scene).map(
+    (stop) => `${stop.colour} ${Math.round(stop.offset * 100)}%`
+  );
+  return `linear-gradient(180deg, ${css.join(', ')})`;
+}
+
+function useScene(latitude: number, longitude: number) {
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -55,7 +64,61 @@ function useScene(latitude: number, longitude: number): SolarScene {
     };
   }, []);
 
-  return solarScene(now, latitude, longitude);
+  return { scene: solarScene(now, latitude, longitude), now: now.getTime() };
+}
+
+/** The moon is drawn a little smaller than the sun, as before. */
+const MOON_SIZE = DISC_DIAMETER_PX.moon;
+
+/**
+ * Tonight's moon, the same face the app draws: a dark disc with a faint rim, so
+ * even a new moon shows, then the lit part in this phase with its craters.
+ */
+function MoonFace({ moon }: { moon: MoonPhase }) {
+  const centre = MOON_SIZE / 2;
+  const radius = centre - 0.5;
+  const lit = moonLitPath(centre, centre, radius, moon);
+  // useId can contain characters a url(#id) reference cannot.
+  const clipId = `moon-lit-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <svg
+      width={MOON_SIZE}
+      height={MOON_SIZE}
+      viewBox={`0 0 ${MOON_SIZE} ${MOON_SIZE}`}
+      data-moon-phase={moon.name}
+      style={{ display: 'block' }}
+    >
+      <circle
+        cx={centre}
+        cy={centre}
+        r={radius}
+        fill="#1E2836"
+        stroke="rgba(233, 237, 242, 0.28)"
+      />
+      {lit === '' ? null : (
+        <>
+          <defs>
+            <clipPath id={clipId}>
+              <path d={lit} />
+            </clipPath>
+          </defs>
+          <path d={lit} fill="#E9EDF2" />
+          <g clipPath={`url(#${clipId})`}>
+            {moonCraterCircles(centre, centre, radius).map((crater) => (
+              <circle
+                key={`${crater.cx}-${crater.cy}`}
+                cx={crater.cx}
+                cy={crater.cy}
+                r={crater.r}
+                fill="#B7C1CE"
+                opacity={0.8}
+              />
+            ))}
+          </g>
+        </>
+      )}
+    </svg>
+  );
 }
 
 function GlassChip({ value, label, scene }: { value: string; label: string; scene: SolarScene }) {
@@ -100,137 +163,188 @@ function GlassChip({ value, label, scene }: { value: string; label: string; scen
 }
 
 export function EiriHero({
-  verdict,
+  board,
+  spotName,
   hour,
   buoy,
-  nextTide,
+  tides = [],
   latitude,
   longitude,
   timezone,
+  night,
 }: EiriHeroProps) {
   const { theme } = useAppTheme();
-  const scene = useScene(latitude, longitude);
-  const label = VERDICT_LABEL[verdict.verdict];
-  const isGo = verdict.verdict === 'go';
-  const seaColour = theme.tokens.sea[verdict.verdict];
+  const { scene, now } = useScene(latitude, longitude);
+  const facts = surfHourFacts(hour);
+  const tag = boardTag(board);
+  // One sea colour whatever the forecast: the bands show the sea, not a judgement.
+  const seaColour = theme.tokens.sea.maybe;
 
   return (
     <header
+      data-testid={night === undefined ? 'eiri-hero' : 'dark-hero'}
       style={{
         position: 'relative',
         overflow: 'hidden',
-        background: skyGradient(scene),
-        paddingBottom: 190,
+        background: scene.water,
+        paddingBottom: 'clamp(96px, 34vw, 190px)',
       }}
     >
-      {/* horizon line + glow */}
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: '69%',
-          height: 1,
-          background: 'rgba(255, 236, 200, 0.9)',
-          boxShadow: `0 0 ${18 + scene.glow * 26}px ${2 + scene.glow * 6}px rgba(232, 163, 61, ${
-            0.15 + scene.glow * 0.45
-          })`,
-          opacity: 0.35 + scene.glow * 0.65,
-        }}
-      />
-      {/* sun / moon */}
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute',
-          left: scene.phase === 'day' ? '76%' : '50%',
-          top: `calc(69% - ${6 + Math.min(150, scene.discAltitude01 * 260)}px)`,
-          width: scene.disc === 'sun' ? 46 : 30,
-          height: scene.disc === 'sun' ? 46 : 30,
-          transform: 'translateX(-50%)',
-          borderRadius: '50%',
-          background: scene.disc === 'sun' ? '#FFE3AD' : '#E9EDF2',
-          filter: 'blur(0.5px)',
-          boxShadow:
-            scene.disc === 'sun'
-              ? `0 0 ${24 + scene.glow * 30}px ${6 + scene.glow * 8}px rgba(255, 210, 140, ${
-                  0.3 + scene.glow * 0.4
-                })`
-              : '0 0 18px 4px rgba(220, 228, 240, 0.35)',
-          opacity: scene.phase === 'day' ? 0.55 : 1,
-        }}
-      />
+      {/* sky: ends at the horizon, so a low sun or moon sits clear of the stat chips */}
+      <div style={{ position: 'relative', background: skyGradient(scene) }}>
+        {/* sun / moon */}
+        <div
+          aria-hidden
+          data-testid="eiri-disc"
+          data-disc={scene.disc}
+          style={{
+            position: 'absolute',
+            left: scene.phase === 'day' ? '76%' : '50%',
+            bottom: discLiftPx(scene),
+            width: DISC_DIAMETER_PX[scene.disc],
+            height: DISC_DIAMETER_PX[scene.disc],
+            transform: 'translateX(-50%)',
+            borderRadius: '50%',
+            background: scene.disc === 'sun' ? '#FFE3AD' : 'transparent',
+            filter: scene.disc === 'sun' ? 'blur(0.5px)' : undefined,
+            boxShadow:
+              scene.disc === 'sun'
+                ? `0 0 ${24 + scene.glow * 30}px ${6 + scene.glow * 8}px rgba(255, 210, 140, ${
+                    0.3 + scene.glow * 0.4
+                  })`
+                : `0 0 18px 4px rgba(220, 228, 240, ${0.1 + scene.moon.illumination * 0.3})`,
+            opacity: scene.phase === 'day' ? 0.55 : 1,
+          }}
+        >
+          {scene.disc === 'moon' ? <MoonFace moon={scene.moon} /> : null}
+        </div>
+        {/* horizon line + glow */}
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 1,
+            zIndex: 1,
+            background: 'rgba(255, 236, 200, 0.9)',
+            boxShadow: `0 0 ${18 + scene.glow * 26}px ${2 + scene.glow * 6}px rgba(232, 163, 61, ${
+              0.15 + scene.glow * 0.45
+            })`,
+            opacity: 0.35 + scene.glow * 0.65,
+          }}
+        />
 
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          maxWidth: 720,
-          margin: '0 auto',
-          padding: '30px 24px 0',
-        }}
-      >
-        <div className="tonnta-surface-in" style={{ textAlign: 'center', marginTop: 26 }}>
-          <p
-            style={{
-              margin: 0,
-              fontSize: 12,
-              fontWeight: 600,
-              letterSpacing: '0.3em',
-              textTransform: 'uppercase',
-              color: isGo ? '#FFE0AA' : scene.textMuted,
-            }}
-          >
-            {label.irish}
-          </p>
-          <h1
-            style={{
-              margin: '2px 0 0',
-              fontFamily: "'Clash Display', sans-serif",
-              fontWeight: 600,
-              fontSize: 'clamp(60px, 16vw, 104px)',
-              lineHeight: 1,
-              letterSpacing: '-0.015em',
-              color: scene.text,
-              textShadow: isGo ? `0 0 60px rgba(232, 163, 61, ${0.2 + scene.glow * 0.25})` : 'none',
-            }}
-          >
-            <span className="tonnta-visually-hidden">Donabate surf today — </span>
-            {label.english}
-          </h1>
-          <p
-            style={{
-              margin: '10px auto 0',
-              maxWidth: '32ch',
-              fontSize: 15,
-              lineHeight: 1.5,
-              color: scene.textMuted,
-            }}
-          >
-            {verdict.reason}
-          </p>
-          {verdict.board !== undefined ? (
-            <p style={{ margin: '16px 0 0' }}>
-              <em
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            maxWidth: 720,
+            margin: '0 auto',
+            // keep the words clear of the disc, however high the sun climbs
+            padding: `30px 24px max(clamp(72px, 24vw, 118px), ${discTopPx(scene) + 24}px)`,
+          }}
+        >
+          {night !== undefined ? (
+            <div className="tonnta-surface-in" style={{ marginTop: 26 }}>
+              {night}
+            </div>
+          ) : (
+            <div className="tonnta-surface-in" style={{ textAlign: 'center', marginTop: 26 }}>
+              <p
                 style={{
-                  fontStyle: 'normal',
-                  background: theme.tokens.accent,
-                  color: theme.tokens.accentContrast,
-                  fontFamily: "'Clash Display', sans-serif",
+                  margin: 0,
+                  fontSize: 12,
                   fontWeight: 600,
-                  fontSize: 14,
-                  padding: '8px 18px',
-                  borderRadius: 999,
+                  letterSpacing: '0.3em',
+                  textTransform: 'uppercase',
+                  color: '#FFE0AA',
                 }}
               >
-                {BOARD_LABEL[verdict.board]} day
-              </em>
-            </p>
-          ) : null}
+                Tonnta · Waves now
+              </p>
+              <h1
+                style={{
+                  margin: '2px 0 0',
+                  fontFamily: "'Clash Display', sans-serif",
+                  fontWeight: 600,
+                  fontSize: 'clamp(60px, 16vw, 104px)',
+                  lineHeight: 1,
+                  letterSpacing: '-0.015em',
+                  color: scene.text,
+                  textShadow: `0 0 60px rgba(232, 163, 61, ${(0.2 + scene.glow * 0.25).toFixed(2)})`,
+                }}
+              >
+                <span className="tonnta-visually-hidden">{spotName} surf conditions: waves </span>
+                {facts.waveHeight}
+              </h1>
+              <SeaStateLabel
+                hour={hour}
+                wordStyle={{
+                  margin: '6px 0 0',
+                  fontFamily: "'Clash Display', sans-serif",
+                  fontWeight: 600,
+                  fontSize: 'clamp(24px, 7vw, 32px)',
+                  lineHeight: 1.1,
+                  color: scene.text,
+                }}
+                ruleStyle={{
+                  marginTop: 2,
+                  fontFamily: "'Spline Sans Mono', monospace",
+                  fontWeight: 400,
+                  fontSize: 11,
+                  letterSpacing: '0.06em',
+                  color: scene.textMuted,
+                }}
+              />
+              <p
+                style={{
+                  margin: '10px auto 0',
+                  maxWidth: '32ch',
+                  fontFamily: "'Spline Sans Mono', monospace",
+                  fontSize: 13,
+                  lineHeight: 1.5,
+                  color: scene.textMuted,
+                }}
+              >
+                period {facts.wavePeriod} · gusts {facts.windGust} · sea {facts.seaTemp}
+              </p>
+              {tag !== undefined ? (
+                <p style={{ margin: '16px 0 0', fontSize: 12, color: scene.textMuted }}>
+                  Board{' '}
+                  <em
+                    style={{
+                      fontStyle: 'normal',
+                      marginLeft: 6,
+                      background: theme.tokens.accent,
+                      color: theme.tokens.accentContrast,
+                      fontFamily: "'Clash Display', sans-serif",
+                      fontWeight: 600,
+                      fontSize: 14,
+                      padding: '8px 18px',
+                      borderRadius: 999,
+                    }}
+                  >
+                    {tag}
+                  </em>
+                </p>
+              ) : null}
+            </div>
+          )}
         </div>
+      </div>
 
-        <div style={{ marginTop: 118 }}>
+      {night !== undefined ? null : (
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            maxWidth: 720,
+            margin: '0 auto',
+            padding: '14px 24px 0',
+          }}
+        >
           {hour !== undefined ? (
             <p
               style={{
@@ -242,45 +356,25 @@ export function EiriHero({
                 color: scene.textMuted,
               }}
             >
-              {WIND_STATE_LABEL[hour.windState]} {Math.round(hour.windSpeedKmh)}km/h{' '}
-              {compassPoint(hour.windDirectionDeg)}
-              {hour.seaTempC !== undefined ? ` · sea ${hour.seaTempC.toFixed(1)}°C` : ''}
+              wind {facts.windSpeed} {facts.windDirection} · {facts.windState}
             </p>
           ) : null}
           <div style={{ display: 'flex', gap: 8 }}>
-            {hour !== undefined ? (
-              <GlassChip
-                value={`${hour.waveHeightM.toFixed(1)}m`}
-                label={`@ ${Math.round(hour.wavePeriodS)}s`}
-                scene={scene}
-              />
-            ) : null}
-            {hour !== undefined ? (
-              <GlassChip
-                value={`${Math.round(hour.windSpeedKmh)}`}
-                label={`km/h ${SHORT_WIND[WIND_STATE_LABEL[hour.windState] ?? ''] ?? hour.windState}`}
-                scene={scene}
-              />
-            ) : null}
-            {buoy?.waveHeightM !== undefined ? (
-              <GlassChip
-                value={buoy.waveHeightM.toFixed(2)}
-                label={`${buoy.stationId} live`}
-                scene={scene}
-              />
-            ) : null}
-            {nextTide !== undefined ? (
-              <GlassChip
-                value={formatHour(nextTide.time, timezone)}
-                label={`${nextTide.kind} tide`}
-                scene={scene}
-              />
-            ) : null}
+            {hour === undefined
+              ? null
+              : surfChips(hour).map((chip) => (
+                  <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+                ))}
+            {[buoyChip(buoy, now), tideChip(nextTideAfter(tides, now), timezone)].map((chip) =>
+              chip === undefined ? null : (
+                <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+              )
+            )}
           </div>
         </div>
-      </div>
+      )}
 
-      <SeaBands hour={hour} verdict={verdict.verdict} colour={seaColour} />
+      <SeaBands hour={hour} colour={seaColour} />
     </header>
   );
 }
