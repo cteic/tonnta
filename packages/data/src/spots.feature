@@ -30,3 +30,8 @@ Feature: Spot registry and per-spot thresholds
     Given the spot id el-cotillo
     When I resolve its thresholds
     Then the go-from threshold is 0.8m
+
+  Scenario: Every Irish spot names a real Marine Institute tide station
+    Given the tide prediction stations and tide gauges the Marine Institute published on 9 December 2026
+    Then every spot's tide prediction station is one of them
+    And every spot's tide gauge is one of them
