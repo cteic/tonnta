@@ -26,6 +26,11 @@ export function localDate(ms: number, timezone: string): string {
   }).format(new Date(ms));
 }
 
+export function nextDate(date: string): string {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+}
+
 /** A height against mean sea level, always signed so "below" can't be misread. */
 export function signedHeight(heightM: number): string {
   const rounded = Math.round(heightM * 10) / 10;
@@ -41,7 +46,7 @@ export function signedHeight(heightM: number): string {
  */
 export function tideDays(tides: TideEvent[], timezone: string, nowMs: number): TideDay[] {
   const today = localDate(nowMs, timezone);
-  const tomorrow = localDate(nowMs + 86_400_000, timezone);
+  const tomorrow = nextDate(today);
   const sorted = [...tides].sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
   const days: TideDay[] = [
     { date: today, label: 'Today', rows: [] },
@@ -64,4 +69,23 @@ export function tideDays(tides: TideEvent[], timezone: string, nowMs: number): T
 /** The prediction station as people would say it: "Union_Hall" reads "Union Hall". */
 export function tideStationLabel(stationId: string): string {
   return stationId.replaceAll('_', ' ');
+}
+
+export function tideRowLabel(row: TideRow, hour: string): string {
+  const kind = row.kind === 'high' ? 'High' : 'Low';
+  return `${kind} tide at ${hour}, ${row.height} against mean sea level${row.past ? ', passed' : ''}`;
+}
+
+export type TideTableStatus = 'no-station' | 'loading' | 'unavailable' | 'ready';
+
+export function tideTableStatus(
+  hasStation: boolean,
+  loaded: boolean,
+  failed: boolean,
+  days: TideDay[]
+): TideTableStatus {
+  if (!hasStation) return 'no-station';
+  if (days.some((day) => day.rows.length > 0)) return 'ready';
+  if (loaded || failed) return 'unavailable';
+  return 'loading';
 }

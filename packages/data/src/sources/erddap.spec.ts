@@ -148,6 +148,28 @@ describeFeature(feature, ({ AfterEachScenario, Scenario }) => {
     }
   );
 
+  Scenario(
+    'Tide predictions can reach back for turns that have passed',
+    ({ Given, When, Then }) => {
+      Given('ERDDAP returns the saved tide prediction response for Skerries', () => {
+        stubErddap(byDataset(BUOY, TIDES, GAUGE));
+      });
+      When(
+        'the tide events are fetched for Skerries over 2 days and the last 24 hours',
+        async () => {
+          await fetchTideEvents('Skerries', 2, fetch, 24);
+        }
+      );
+      Then('it asks IMI_TidePrediction_HighLow for station Skerries from 24 hours ago', () => {
+        expect(requested).toEqual([
+          'https://erddap.marine.ie/erddap/tabledap/IMI_TidePrediction_HighLow.json?' +
+            'time,stationID,tide_time_category,Water_Level_ODMalin' +
+            '&stationID=%22Skerries%22&time%3E=now-24hours&time%3C=now%2B2days',
+        ]);
+      });
+    }
+  );
+
   Scenario('Tide predictions come from a saved Skerries response', ({ Given, When, Then, And }) => {
     let events: TideEvent[] = [];
 
