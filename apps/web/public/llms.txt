@@ -9,7 +9,6 @@ Donabate beach sits at 53.487°N, -6.107°E and faces ENE (70°), so westerly an
 - [Today's conditions](https://tonnta.surf/): current waves and wind, board tag, seven-day outlook, live buoy readings and tide times for Donabate
 - [About this information](https://tonnta.surf/about): where each data source comes from and what the board tag means
 - [Session log](https://tonnta.surf/log): log a surf or swim session against the conditions it happened in
-- [Tonnta Pro](https://tonnta.surf/pro): what the paid alerts cover and what they cost
 
 ## For agents
 

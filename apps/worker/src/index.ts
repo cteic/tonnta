@@ -11,10 +11,15 @@ import {
   upcomingAlertWindow,
 } from './alerts';
 import { allowedOrigins, withCors } from './cors';
+import { handleForecast } from './forecast';
 import { handleLive } from './live';
+import type { LiveCache } from './live';
 import { handleConfirm, handleFounderCount, handleRestore } from './pro';
+import type { SqlStatement } from './pro';
 import { handleSwellMap, isSwellMapPath } from './swell-map';
+import type { SwellMapBucket } from './swell-map';
 import { handleVerdict } from './verdict';
+import type { VerdictCache } from './verdict';
 
 export interface Env {
   CACHE: KVNamespace;
@@ -32,6 +37,25 @@ export interface Env {
   SWELL_MAP?: R2Bucket;
 }
 
+export interface WorkerStatement extends SqlStatement {
+  bind(...values: unknown[]): WorkerStatement;
+  all(): Promise<{ results: Record<string, unknown>[] }>;
+}
+
+export interface WorkerDatabase {
+  prepare(query: string): WorkerStatement;
+}
+
+export interface WorkerEnv extends Omit<Env, 'CACHE' | 'DB' | 'SWELL_MAP'> {
+  CACHE: VerdictCache & LiveCache;
+  DB: WorkerDatabase;
+  SWELL_MAP?: SwellMapBucket;
+}
+
+export interface WorkerContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 interface SubscriptionRow {
   endpoint: string;
   p256dh: string;
@@ -39,9 +63,24 @@ interface SubscriptionRow {
   spot_id: string;
   min_wave_m: number;
   max_wind_kmh: number;
+  last_alerted_at: string | null;
 }
 
-function corsHeaders(env: Env): HeadersInit {
+function isSubscriptionRow(
+  row: Record<string, unknown>
+): row is Record<string, unknown> & SubscriptionRow {
+  return (
+    typeof row.endpoint === 'string' &&
+    typeof row.p256dh === 'string' &&
+    typeof row.auth_key === 'string' &&
+    typeof row.spot_id === 'string' &&
+    typeof row.min_wave_m === 'number' &&
+    typeof row.max_wind_kmh === 'number' &&
+    (row.last_alerted_at === null || typeof row.last_alerted_at === 'string')
+  );
+}
+
+function corsHeaders(env: WorkerEnv): HeadersInit {
   return {
     'Access-Control-Allow-Origin': env.SITE_ORIGIN,
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
@@ -49,7 +88,7 @@ function corsHeaders(env: Env): HeadersInit {
   };
 }
 
-function json(body: unknown, status: number, env: Env): Response {
+function json(body: unknown, status: number, env: WorkerEnv): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json', ...corsHeaders(env) },
@@ -84,7 +123,7 @@ function parseSubscribeBody(payload: unknown): SubscribePayload | undefined {
   return row;
 }
 
-async function handleSubscribe(request: Request, env: Env): Promise<Response> {
+async function handleSubscribe(request: Request, env: WorkerEnv): Promise<Response> {
   const body = parseSubscribeBody(await request.json().catch(() => undefined));
   if (body === undefined) {
     return json(
@@ -114,7 +153,7 @@ async function handleSubscribe(request: Request, env: Env): Promise<Response> {
   return json({ ok: true }, 200, env);
 }
 
-async function handleUnsubscribe(request: Request, env: Env): Promise<Response> {
+async function handleUnsubscribe(request: Request, env: WorkerEnv): Promise<Response> {
   const endpoint = parseUnsubscribeEndpoint(await request.json().catch(() => undefined));
   if (endpoint === undefined) {
     return json({ error: 'endpoint is required' }, 400, env);
@@ -123,15 +162,16 @@ async function handleUnsubscribe(request: Request, env: Env): Promise<Response> 
   return json({ ok: true }, 200, env);
 }
 
-async function checkAndAlert(env: Env): Promise<void> {
+async function checkAndAlert(env: WorkerEnv): Promise<void> {
   const { results } = await env.DB.prepare(
     'SELECT endpoint, p256dh, auth_key, spot_id, min_wave_m, max_wind_kmh, last_alerted_at FROM alert_subscriptions'
-  ).all<SubscriptionRow & { last_alerted_at: string | null }>();
+  ).all();
+  const rows = results.filter(isSubscriptionRow);
 
-  if (results.length === 0) return;
+  if (rows.length === 0) return;
 
-  const bySpot = new Map<string, (SubscriptionRow & { last_alerted_at: string | null })[]>();
-  for (const row of results) {
+  const bySpot = new Map<string, SubscriptionRow[]>();
+  for (const row of rows) {
     const bucket = bySpot.get(row.spot_id) ?? [];
     bucket.push(row);
     bySpot.set(row.spot_id, bucket);
@@ -196,13 +236,16 @@ async function checkAndAlert(env: Env): Promise<void> {
   }
 }
 
-async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders(env) });
   }
   if (url.pathname === '/health') {
     return json({ ok: true }, 200, env);
+  }
+  if (url.pathname === '/forecast' && request.method === 'GET') {
+    return handleForecast(url, env.CACHE);
   }
   if (url.pathname === '/verdict' && request.method === 'GET') {
     return handleVerdict(url, env.CACHE);
@@ -233,7 +276,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 }
 
 const worker = {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: WorkerEnv, ctx: WorkerContext): Promise<Response> {
     return withCors(
       await route(request, env, ctx),
       request.headers.get('Origin'),
@@ -241,9 +284,9 @@ const worker = {
     );
   },
 
-  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(_event: unknown, env: WorkerEnv, ctx: WorkerContext): Promise<void> {
     ctx.waitUntil(checkAndAlert(env));
   },
-};
+} satisfies ExportedHandler<Env>;
 
 export default worker;

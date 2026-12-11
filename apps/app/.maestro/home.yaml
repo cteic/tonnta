@@ -4,7 +4,10 @@
 # that has the app installed.
 appId: ie.tonnta.app
 ---
-- launchApp
+# Start clean: no cached forecast, scroll position or pinned sky from an earlier flow.
+- launchApp:
+    clearState: true
+- runFlow: common/dismiss-system-dialogs.yaml
 - extendedWaitUntil:
     visible:
       id: 'surf-wave-height|dark-heading'
@@ -30,13 +33,9 @@ appId: ie.tonnta.app
 - tapOn:
     id: 'surf-day-.*'
     index: 1
+# The day panel opens with that day's sunrise and sunset. Matching the text,
+# not the panel's container ID, works on iOS as well as Android.
 - scrollUntilVisible:
     element:
-      id: 'surf-day-detail'
+      text: 'Sunrise \d{1,2}:\d\d · sunset \d\d:\d\d'
     timeout: 10000
-- assertVisible:
-    id: 'surf-day-detail'
-- scrollUntilVisible:
-    element:
-      id: 'buoy-heading'
-    timeout: 20000

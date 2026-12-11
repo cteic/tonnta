@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import type { SpotOutlook } from './conditions';
-import { loadSpotOutlook, retainKnownWaterQualityRestriction } from './conditions';
+import {
+  loadSpotOutlook,
+  outlookOptionsFor,
+  retainKnownWaterQualityRestriction,
+} from './conditions';
 
 export type OutlookState =
   | { status: 'loading'; previous?: SpotOutlook }
@@ -51,7 +55,7 @@ export function useSpotOutlook(spotId: string): OutlookState {
       loading = true;
       setState(outlookRefreshState(lastOutlook, 'loading'));
       try {
-        const downloaded = await loadSpotOutlook(spotId);
+        const downloaded = await loadSpotOutlook(spotId, outlookOptionsFor(Platform.OS));
         if (!cancelled) {
           const outlook = retainKnownWaterQualityRestriction(downloaded, lastOutlook, Date.now());
           lastOutlook = outlook;

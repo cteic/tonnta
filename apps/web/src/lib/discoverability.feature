@@ -29,9 +29,13 @@ Feature: Crawler-facing artefacts
   Scenario: The sitemap lists every public route
     Given the production origin
     When I build the sitemap entries
-    Then it lists the home page, the session log, the Pro page, the about page, the privacy policy and the terms as absolute URLs
+    Then it lists the home page, the session log, the about page, the privacy policy and the terms as absolute URLs
     And it lists a spot route for every spot except the default one
     And the home page is the highest priority entry
+
+  Scenario: Nothing points crawlers at the retired Pro page
+    Given the sitemap entries and the site guide for LLMs
+    Then neither mentions the Pro page
 
   Scenario: Robots meta directives follow the host
     Given the production host and a preview host
