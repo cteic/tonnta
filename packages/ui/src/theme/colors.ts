@@ -20,7 +20,7 @@ export const colors = {
   fog: '#E8ECEB', // silver light — light background / text on dark
   fog2: '#F4F6F5', // raised surface on light
   dawnAmber: '#E8A33D', // THE signal: GO verdict, alerts, CTA
-  dawnAmberDeep: '#B77A1E', // amber with AA contrast on fog
+  dawnAmberDeep: '#8F5F17', // amber with AA contrast on fog
   kelpRed: '#C4553B', // blown out / warnings only
   kelpRedDeep: '#A33F28',
 

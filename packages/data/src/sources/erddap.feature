@@ -13,6 +13,11 @@ Feature: Reading Marine Institute ERDDAP responses
     Then it asks IMI_TidePrediction_HighLow for station Skerries over the next 3 days
     And it returns two lows and two highs in time order with heights in metres
 
+  Scenario: Tide predictions can reach back for turns that have passed
+    Given ERDDAP returns the saved tide prediction response for Skerries
+    When the tide events are fetched for Skerries over 2 days and the last 24 hours
+    Then it asks IMI_TidePrediction_HighLow for station Skerries from 24 hours ago
+
   Scenario: Tide gauge readings come from a saved Skerries Harbour response
     Given ERDDAP returns the saved tide gauge response for Skerries Harbour
     When the tide gauge readings are fetched for Skerries Harbour over 60 minutes
