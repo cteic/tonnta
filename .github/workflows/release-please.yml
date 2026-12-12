@@ -1,0 +1,18 @@
+name: Release Please
+
+# A push to dev opens or updates the release PR. A push to main tags the
+# version that shipped. Merge the release PR into dev before a dev to main
+# release.
+
+on:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    uses: cteic/foundry/.github/workflows/release-please.yml@d1ea0cabb3881b2994d4e75295b7362f6041b6a4
+    secrets:
+      release-token: ${{ secrets.RELEASE_TOKEN }}
