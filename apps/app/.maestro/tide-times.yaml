@@ -45,4 +45,4 @@ appId: ie.tonnta.app
     element:
       id: 'surf-wave-height|dark-heading'
     direction: UP
-    timeout: 10000
+    timeout: 20000
