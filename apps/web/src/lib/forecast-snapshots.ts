@@ -1,12 +1,5 @@
-import { getSpot, isRecord, spotThresholds } from '@tonnta/data';
-import type {
-  Board,
-  HourlyConditions,
-  Verdict,
-  VerdictResult,
-  VerdictThresholds,
-  WindState,
-} from '@tonnta/types';
+import { getSpot, isRecord } from '@tonnta/data';
+import type { HourlyConditions, TideEvent, WindState } from '@tonnta/types';
 
 export const FORECAST_STORAGE_KEY = 'tonnta.forecast-snapshots.v1';
 const HOUR_MS = 3_600_000;
@@ -19,25 +12,37 @@ export interface LocalStorageLike {
   setItem(key: string, value: string): void;
 }
 
-/** A client-held saved hourly assessment, not a verified upstream model run. */
+/** Tide turns either side of the saved hour, as the source gave them. */
+export interface SnapshotTide {
+  source: 'marine-institute';
+  /** Heights are metres relative to OD Malin, unconverted. */
+  datum: 'OD Malin';
+  previous?: TideEvent;
+  next?: TideEvent;
+}
+
+/**
+ * A client-held copy of the raw hourly forecast values, not a verified upstream
+ * model run. It records facts only: no verdict, reason or board.
+ */
 export interface ForecastSnapshot {
-  schemaVersion: 1;
+  schemaVersion: 2;
   id: string;
   spotId: string;
   targetHour: string;
   checkedAt: string;
   capturedAt: string;
-  engineVersion: string;
+  /** Source of the wave, wind and sea temperature values in `hour`. */
   source: 'open-meteo';
   configuration: {
     latitude: number;
     longitude: number;
     facing: number;
     timezone: string;
-    thresholds: VerdictThresholds;
   };
   hour: HourlyConditions;
-  verdict: VerdictResult;
+  /** Absent when no tide data was loaded, or for records saved before tides were kept. */
+  tide?: SnapshotTide;
 }
 
 export type StorageResult<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -50,19 +55,9 @@ const WIND_STATES: readonly WindState[] = [
   'onshore',
   'glassy',
 ];
-const VERDICTS: readonly Verdict[] = ['go', 'maybe', 'flat', 'blown', 'unrated'];
-const BOARDS: readonly Board[] = ['sup', 'foamie', 'longboard'];
 
 function isWindState(value: unknown): value is WindState {
   return typeof value === 'string' && WIND_STATES.some((state) => state === value);
-}
-
-function isVerdict(value: unknown): value is Verdict {
-  return typeof value === 'string' && VERDICTS.some((verdict) => verdict === value);
-}
-
-function isBoard(value: unknown): value is Board {
-  return typeof value === 'string' && BOARDS.some((board) => board === value);
 }
 
 function instant(value: unknown): value is string {
@@ -79,39 +74,66 @@ function finite(value: unknown, minimum: number, maximum: number): value is numb
   );
 }
 
-/** Validate every stored field; local storage is untrusted and is never proof of issuance. */
-export function parseForecastSnapshot(value: unknown): ForecastSnapshot | undefined {
-  if (!isRecord(value) || !isRecord(value.hour) || !isRecord(value.verdict)) return undefined;
-  const h = value.hour;
-  const v = value.verdict;
-  if (!isRecord(value.configuration) || !isRecord(value.configuration.thresholds)) return undefined;
-  const c = value.configuration;
-  const t = value.configuration.thresholds;
+/** A spot id is kept even when the spot has since been removed from the app. */
+function storedSpotId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 100;
+}
+
+function parseTideEvent(value: unknown): TideEvent | undefined {
   if (
-    value.schemaVersion !== 1 ||
+    !isRecord(value) ||
+    !instant(value.time) ||
+    (value.kind !== 'high' && value.kind !== 'low') ||
+    !finite(value.heightM, -20, 20)
+  )
+    return undefined;
+  return { time: value.time, kind: value.kind, heightM: value.heightM };
+}
+
+function parseTide(value: unknown): SnapshotTide | undefined {
+  if (!isRecord(value) || value.source !== 'marine-institute' || value.datum !== 'OD Malin')
+    return undefined;
+  const tide: SnapshotTide = { source: 'marine-institute', datum: 'OD Malin' };
+  if (value.previous !== undefined) {
+    const previous = parseTideEvent(value.previous);
+    if (previous === undefined) return undefined;
+    tide.previous = previous;
+  }
+  if (value.next !== undefined) {
+    const next = parseTideEvent(value.next);
+    if (next === undefined) return undefined;
+    tide.next = next;
+  }
+  if (tide.previous === undefined && tide.next === undefined) return undefined;
+  return tide;
+}
+
+/**
+ * Validate every stored field; local storage is untrusted and is never proof of issuance.
+ *
+ * Schema 1 records also held a verdict, reason, board, engine version and verdict
+ * thresholds. They are read for their raw values only; those fields are ignored and
+ * never returned, so an old saved forecast still loads without showing advice.
+ */
+export function parseForecastSnapshot(value: unknown): ForecastSnapshot | undefined {
+  if (!isRecord(value) || !isRecord(value.hour) || !isRecord(value.configuration)) return undefined;
+  const h = value.hour;
+  const c = value.configuration;
+  if (
+    (value.schemaVersion !== 1 && value.schemaVersion !== 2) ||
     typeof value.id !== 'string' ||
     !/^[a-f0-9]{64}$/.test(value.id) ||
-    typeof value.spotId !== 'string' ||
-    getSpot(value.spotId) === undefined ||
+    !storedSpotId(value.spotId) ||
     !instant(value.targetHour) ||
     !instant(value.checkedAt) ||
     !instant(value.capturedAt) ||
     Date.parse(value.checkedAt) > Date.parse(value.capturedAt) ||
-    typeof value.engineVersion !== 'string' ||
-    value.engineVersion.length === 0 ||
-    value.engineVersion.length > 100 ||
     value.source !== 'open-meteo' ||
     !finite(c.latitude, -90, 90) ||
     !finite(c.longitude, -180, 180) ||
     !finite(c.facing, 0, 360) ||
     typeof c.timezone !== 'string' ||
     c.timezone.length > 100 ||
-    !finite(t.flatBelowM, 0, 50) ||
-    !finite(t.goFromM, 0, 50) ||
-    !finite(t.maxWindKmh, 0, 500) ||
-    !finite(t.maxWindOffshoreKmh, 0, 500) ||
-    !finite(t.blownOnshoreKmh, 0, 500) ||
-    (t.minGoPeriodS !== undefined && !finite(t.minGoPeriodS, 0, 60)) ||
     h.time !== value.targetHour ||
     Date.parse(value.targetHour) % HOUR_MS !== 0 ||
     !finite(h.waveHeightM, 0, 50) ||
@@ -122,21 +144,9 @@ export function parseForecastSnapshot(value: unknown): ForecastSnapshot | undefi
     !finite(h.windDirectionDeg, 0, 360) ||
     !isWindState(h.windState) ||
     (h.seaTempC !== undefined && !finite(h.seaTempC, -10, 60)) ||
-    (h.weatherCode !== undefined && !finite(h.weatherCode, 0, 99)) ||
-    !isVerdict(v.verdict) ||
-    typeof v.reason !== 'string' ||
-    v.reason.length > 2000 ||
-    (v.board !== undefined && !isBoard(v.board))
+    (h.weatherCode !== undefined && !finite(h.weatherCode, 0, 99))
   )
     return undefined;
-  const thresholds: VerdictThresholds = {
-    flatBelowM: t.flatBelowM,
-    goFromM: t.goFromM,
-    maxWindKmh: t.maxWindKmh,
-    maxWindOffshoreKmh: t.maxWindOffshoreKmh,
-    blownOnshoreKmh: t.blownOnshoreKmh,
-  };
-  if (typeof t.minGoPeriodS === 'number') thresholds.minGoPeriodS = t.minGoPeriodS;
   const hour: HourlyConditions = {
     time: value.targetHour,
     waveHeightM: h.waveHeightM,
@@ -149,27 +159,47 @@ export function parseForecastSnapshot(value: unknown): ForecastSnapshot | undefi
   };
   if (typeof h.seaTempC === 'number') hour.seaTempC = h.seaTempC;
   if (typeof h.weatherCode === 'number') hour.weatherCode = h.weatherCode;
-  const verdict: VerdictResult = { verdict: v.verdict, reason: v.reason };
-  if (isBoard(v.board)) verdict.board = v.board;
-  return {
-    schemaVersion: 1,
+  const snapshot: ForecastSnapshot = {
+    schemaVersion: 2,
     id: value.id,
     spotId: value.spotId,
     targetHour: value.targetHour,
     checkedAt: value.checkedAt,
     capturedAt: value.capturedAt,
-    engineVersion: value.engineVersion,
     source: 'open-meteo',
     configuration: {
       latitude: c.latitude,
       longitude: c.longitude,
       facing: c.facing,
       timezone: c.timezone,
-      thresholds,
     },
     hour,
-    verdict,
   };
+  if (value.schemaVersion === 2 && value.tide !== undefined) {
+    const tide = parseTide(value.tide);
+    if (tide === undefined) return undefined;
+    snapshot.tide = tide;
+  }
+  return snapshot;
+}
+
+/** The tide turns either side of an hour, or undefined when no tide data was loaded. */
+export function tideAround(
+  tides: readonly TideEvent[] | undefined,
+  targetHour: string
+): SnapshotTide | undefined {
+  const target = Date.parse(targetHour);
+  const valid = (tides ?? [])
+    .map(parseTideEvent)
+    .filter((event): event is TideEvent => event !== undefined)
+    .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  const previous = valid.filter((event) => Date.parse(event.time) <= target).at(-1);
+  const next = valid.find((event) => Date.parse(event.time) > target);
+  if (previous === undefined && next === undefined) return undefined;
+  const tide: SnapshotTide = { source: 'marine-institute', datum: 'OD Malin' };
+  if (previous !== undefined) tide.previous = previous;
+  if (next !== undefined) tide.next = next;
+  return tide;
 }
 
 export interface CaptureForecastInput {
@@ -177,9 +207,9 @@ export interface CaptureForecastInput {
   /** When the app checked its sources. This is NOT upstream issuance time. */
   checkedAt: number;
   capturedAt?: number;
-  engineVersion: string;
-  thresholds?: VerdictThresholds;
-  hours: { hour: HourlyConditions; verdict: VerdictResult }[];
+  hours: HourlyConditions[];
+  /** Tide predictions from the same check. Empty or absent means tide is unknown. */
+  tides?: readonly TideEvent[] | undefined;
 }
 
 export async function captureForecastSnapshots(
@@ -187,26 +217,16 @@ export async function captureForecastSnapshots(
 ): Promise<ForecastSnapshot[]> {
   const spot = getSpot(input.spotId);
   if (spot === undefined) throw new Error('Unknown forecast spot');
-  const resolved = input.thresholds ?? spotThresholds(spot);
-  const thresholds: VerdictThresholds = {
-    flatBelowM: resolved.flatBelowM,
-    goFromM: resolved.goFromM,
-    maxWindKmh: resolved.maxWindKmh,
-    maxWindOffshoreKmh: resolved.maxWindOffshoreKmh,
-    blownOnshoreKmh: resolved.blownOnshoreKmh,
-  };
-  if (resolved.minGoPeriodS !== undefined) thresholds.minGoPeriodS = resolved.minGoPeriodS;
   const configuration = {
     latitude: spot.latitude,
     longitude: spot.longitude,
     facing: spot.facing,
     timezone: spot.timezone,
-    thresholds,
   };
   const checkedAt = new Date(input.checkedAt).toISOString();
   const capturedAt = new Date(input.capturedAt ?? Date.now()).toISOString();
   return Promise.all(
-    input.hours.map(async ({ hour, verdict }) => {
+    input.hours.map(async (hour) => {
       // Explicit ordering makes IDs stable across object construction and repeated renders.
       const canonicalHour: HourlyConditions = {
         time: new Date(hour.time).toISOString(),
@@ -220,27 +240,26 @@ export async function captureForecastSnapshots(
       };
       if (hour.seaTempC !== undefined) canonicalHour.seaTempC = hour.seaTempC;
       if (hour.weatherCode !== undefined) canonicalHour.weatherCode = hour.weatherCode;
-      const canonicalVerdict: VerdictResult = { verdict: verdict.verdict, reason: verdict.reason };
-      if (verdict.board !== undefined) canonicalVerdict.board = verdict.board;
-      const payload = {
-        schemaVersion: 1 as const,
+      const tide = tideAround(input.tides, canonicalHour.time);
+      // The identity covers the forecast content only. Check and save times stay out of
+      // it, so the same values seen on a later check dedupe to the first saved record.
+      const content = {
+        schemaVersion: 2 as const,
         spotId: input.spotId,
         targetHour: canonicalHour.time,
-        checkedAt,
-        engineVersion: input.engineVersion,
         source: 'open-meteo' as const,
         configuration,
         hour: canonicalHour,
-        verdict: canonicalVerdict,
+        ...(tide === undefined ? {} : { tide }),
       };
       const hash = await crypto.subtle.digest(
         'SHA-256',
-        new TextEncoder().encode(JSON.stringify(payload))
+        new TextEncoder().encode(JSON.stringify(content))
       );
       const id = [...new Uint8Array(hash)]
         .map((byte) => byte.toString(16).padStart(2, '0'))
         .join('');
-      const snapshot = parseForecastSnapshot({ ...payload, id, capturedAt });
+      const snapshot = parseForecastSnapshot({ ...content, id, checkedAt, capturedAt });
       if (snapshot === undefined) throw new Error('Invalid forecast snapshot');
       return snapshot;
     })

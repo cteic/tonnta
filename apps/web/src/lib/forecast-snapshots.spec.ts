@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getSpot, spotThresholds } from '@tonnta/data';
-import type { HourlyConditions } from '@tonnta/types';
+import type { HourlyConditions, TideEvent } from '@tonnta/types';
 
 import {
   captureForecastSnapshots,
@@ -25,18 +24,18 @@ const HOUR: HourlyConditions = {
   windState: 'offshore',
   seaTempC: 12,
 };
+const TIDES: TideEvent[] = [
+  { time: '2026-11-09T15:40:00.000Z', kind: 'high', heightM: 1.92 },
+  { time: '2026-11-09T09:20:00.000Z', kind: 'low', heightM: -1.71 },
+  { time: '2026-11-09T21:55:00.000Z', kind: 'low', heightM: -1.6 },
+];
 function input(overrides: Partial<CaptureForecastInput> = {}): CaptureForecastInput {
   return {
     spotId: 'donabate',
     checkedAt: Date.parse('2026-11-09T10:00Z'),
     capturedAt: Date.parse('2026-11-09T10:01Z'),
-    engineVersion: 'test-v1',
-    hours: [
-      {
-        hour: HOUR,
-        verdict: { verdict: 'go', reason: 'Exact original reason.', board: 'longboard' },
-      },
-    ],
+    hours: [HOUR],
+    tides: TIDES,
     ...overrides,
   };
 }
@@ -57,16 +56,27 @@ async function snapshot(overrides: Partial<CaptureForecastInput> = {}) {
 }
 
 describe('immutable saved hourly forecasts', () => {
-  it('retains exact inputs, separate timestamps, effective configuration and verdict', async () => {
+  it('retains raw values, sources, separate timestamps and no verdict', async () => {
     const saved = await snapshot();
+    expect(saved.schemaVersion).toBe(2);
     expect(saved.hour).toEqual(HOUR);
-    expect(saved.verdict).toEqual(input().hours[0]?.verdict);
+    expect(saved.source).toBe('open-meteo');
     expect(saved.checkedAt).toBe('2026-11-09T10:00:00.000Z');
     expect(saved.capturedAt).toBe('2026-11-09T10:01:00.000Z');
-    const spot = getSpot('donabate');
-    if (spot === undefined) throw new Error('Missing spot');
-    expect(saved.configuration.thresholds).toEqual(spotThresholds(spot));
+    expect(saved.tide).toEqual({
+      source: 'marine-institute',
+      datum: 'OD Malin',
+      previous: { time: '2026-11-09T09:20:00.000Z', kind: 'low', heightM: -1.71 },
+      next: { time: '2026-11-09T15:40:00.000Z', kind: 'high', heightM: 1.92 },
+    });
+    expect(saved).not.toHaveProperty('verdict');
+    expect(saved).not.toHaveProperty('engineVersion');
+    expect(saved.configuration).not.toHaveProperty('thresholds');
     expect(saved).not.toHaveProperty('issuedAt');
+  });
+  it('leaves tide out when no tide data was loaded, never a default', async () => {
+    expect((await snapshot({ tides: [] })).tide).toBeUndefined();
+    expect((await snapshot({ tides: undefined })).tide).toBeUndefined();
   });
   it('uses stable content identities while preserving the first capture', async () => {
     const first = await snapshot();
@@ -76,7 +86,31 @@ describe('immutable saved hourly forecasts', () => {
     expect(persistForecastSnapshots(storage, [first]).ok).toBe(true);
     expect(persistForecastSnapshots(storage, [later]).ok).toBe(true);
     expect(readForecastSnapshots(storage)).toEqual({ ok: true, value: [first] });
-    expect((await snapshot({ engineVersion: 'test-v2' })).id).not.toBe(first.id);
+    expect((await snapshot({ hours: [{ ...HOUR, waveHeightM: 0.7 }] })).id).not.toBe(first.id);
+  });
+  it('dedupes the same forecast values seen on a later source check', async () => {
+    // Regression: the id used to include checkedAt, so every reload saved a duplicate.
+    const first = await snapshot();
+    const recheck = await snapshot({
+      checkedAt: Date.parse('2026-11-09T10:30Z'),
+      capturedAt: Date.parse('2026-11-09T10:31Z'),
+    });
+    expect(recheck.id).toBe(first.id);
+    const storage = store();
+    expect(persistForecastSnapshots(storage, [first]).ok).toBe(true);
+    expect(persistForecastSnapshots(storage, [recheck]).ok).toBe(true);
+    expect(readForecastSnapshots(storage)).toEqual({ ok: true, value: [first] });
+  });
+  it('still reads saved forecasts for a spot that has since been removed', async () => {
+    // Regression: one record for a removed spot made the whole history unreadable.
+    const saved = await snapshot();
+    const removed = { ...saved, id: 'b'.repeat(64), spotId: 'removed-beach' };
+    const storage = store();
+    storage.setItem(FORECAST_STORAGE_KEY, JSON.stringify([saved, removed]));
+    const result = readForecastSnapshots(storage);
+    expect(result.ok).toBe(true);
+    if (result.ok)
+      expect(result.value.map((item) => item.spotId)).toEqual(['donabate', 'removed-beach']);
   });
   it('matches only the same beach and containing hour before the visit', async () => {
     const saved = await snapshot();
@@ -108,11 +142,10 @@ describe('immutable saved hourly forecasts', () => {
   });
   it('bounds serialized history and evicts oldest records before reserving report space', async () => {
     const base = await snapshot();
-    const many = Array.from({ length: 1200 }, (_, index) => ({
+    const many = Array.from({ length: 4000 }, (_, index) => ({
       ...base,
       id: index.toString(16).padStart(64, '0'),
       capturedAt: new Date(Date.parse(base.capturedAt) + index * 60_000).toISOString(),
-      verdict: { ...base.verdict, reason: 'x'.repeat(2000) },
     }));
     const storage = store();
     expect(persistForecastSnapshots(storage, many).ok).toBe(true);
@@ -170,5 +203,70 @@ describe('immutable saved hourly forecasts', () => {
     ).toBeUndefined();
     expect(parseForecastSnapshot({ ...saved, checkedAt: '2026-11-10T12:00:00Z' })).toBeUndefined();
     expect(parseForecastSnapshot({ ...saved, configuration: undefined })).toBeUndefined();
+  });
+});
+
+/** Exactly as schema 1 wrote it to localStorage, verdict and all. */
+const V1_SNAPSHOT = {
+  schemaVersion: 1,
+  id: 'a'.repeat(64),
+  spotId: 'donabate',
+  targetHour: '2026-11-09T12:00:00.000Z',
+  checkedAt: '2026-11-09T10:00:00.000Z',
+  capturedAt: '2026-11-09T10:01:00.000Z',
+  engineVersion: 'donabate-wave-angle-gust-v2',
+  source: 'open-meteo',
+  configuration: {
+    latitude: 53.4847,
+    longitude: -6.1386,
+    facing: 90,
+    timezone: 'Europe/Dublin',
+    thresholds: {
+      flatBelowM: 0.3,
+      goFromM: 0.5,
+      maxWindKmh: 25,
+      maxWindOffshoreKmh: 35,
+      blownOnshoreKmh: 30,
+    },
+  },
+  hour: { ...HOUR },
+  verdict: { verdict: 'go', reason: 'Clean offshore lines.', board: 'longboard' },
+};
+
+describe('saved forecasts from schema 1', () => {
+  it('load with their raw values and without the old verdict', () => {
+    const storage = store();
+    storage.setItem(FORECAST_STORAGE_KEY, JSON.stringify([V1_SNAPSHOT]));
+    const result = readForecastSnapshots(storage);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.value).toEqual([
+      {
+        schemaVersion: 2,
+        id: V1_SNAPSHOT.id,
+        spotId: 'donabate',
+        targetHour: V1_SNAPSHOT.targetHour,
+        checkedAt: V1_SNAPSHOT.checkedAt,
+        capturedAt: V1_SNAPSHOT.capturedAt,
+        source: 'open-meteo',
+        configuration: {
+          latitude: 53.4847,
+          longitude: -6.1386,
+          facing: 90,
+          timezone: 'Europe/Dublin',
+        },
+        hour: HOUR,
+      },
+    ]);
+    expect(JSON.stringify(result.value)).not.toMatch(/verdict|reason|Clean offshore|longboard/);
+  });
+  it('are kept alongside new records when new forecasts are saved', async () => {
+    const storage = store();
+    storage.setItem(FORECAST_STORAGE_KEY, JSON.stringify([V1_SNAPSHOT]));
+    const fresh = await snapshot({ capturedAt: Date.parse('2026-11-09T11:00Z') });
+    expect(persistForecastSnapshots(storage, [fresh]).ok).toBe(true);
+    const result = readForecastSnapshots(storage);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.value.map((item) => item.id)).toEqual([fresh.id, V1_SNAPSHOT.id]);
+    expect(storage.getItem(FORECAST_STORAGE_KEY)).not.toContain('verdict');
   });
 });

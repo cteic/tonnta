@@ -1,5 +1,5 @@
 import { getSpot, isRecord } from '@tonnta/data';
-import type { Board, Verdict, WindState } from '@tonnta/types';
+import type { Board, WindState } from '@tonnta/types';
 
 import type { ForecastSnapshot, LocalStorageLike, StorageResult } from './forecast-snapshots';
 import { matchForecastSnapshot, parseForecastSnapshot } from './forecast-snapshots';
@@ -19,7 +19,6 @@ export interface SessionConditions {
   windSpeedKmh: number;
   windState: WindState;
   seaTempC?: number;
-  verdict: Verdict;
 }
 
 export interface SessionEntry {
@@ -44,7 +43,6 @@ const WIND_STATES: readonly WindState[] = [
   'onshore',
   'glassy',
 ];
-const VERDICTS: readonly Verdict[] = ['go', 'maybe', 'flat', 'blown', 'unrated'];
 
 export function isRating(value: unknown): value is SessionRating {
   return typeof value === 'string' && RATINGS.some((rating) => rating === value);
@@ -58,19 +56,18 @@ function isWindState(value: unknown): value is WindState {
   return typeof value === 'string' && WIND_STATES.some((state) => state === value);
 }
 
-function isVerdict(value: unknown): value is Verdict {
-  return typeof value === 'string' && VERDICTS.some((verdict) => verdict === value);
-}
-
+/**
+ * Older entries also stored a verdict. It is ignored on read and never returned, so
+ * those entries still load without showing advice.
+ */
 function parseConditions(value: unknown): SessionConditions | undefined {
   if (!isRecord(value)) return undefined;
-  const { waveHeightM, wavePeriodS, windSpeedKmh, windState, verdict, seaTempC } = value;
+  const { waveHeightM, wavePeriodS, windSpeedKmh, windState, seaTempC } = value;
   if (
     typeof waveHeightM !== 'number' ||
     typeof wavePeriodS !== 'number' ||
     typeof windSpeedKmh !== 'number' ||
-    !isWindState(windState) ||
-    !isVerdict(verdict)
+    !isWindState(windState)
   ) {
     return undefined;
   }
@@ -79,7 +76,6 @@ function parseConditions(value: unknown): SessionConditions | undefined {
     wavePeriodS,
     windSpeedKmh,
     windState,
-    verdict,
   };
   if (typeof seaTempC === 'number') {
     conditions.seaTempC = seaTempC;
@@ -271,7 +267,8 @@ export function parseBeachReport(value: unknown): BeachReport | undefined {
     typeof value.id !== 'string' ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value.id) ||
     typeof value.spotId !== 'string' ||
-    getSpot(value.spotId) === undefined ||
+    value.spotId.length === 0 ||
+    value.spotId.length > 100 ||
     typeof value.observedAt !== 'string' ||
     !Number.isFinite(Date.parse(value.observedAt)) ||
     typeof value.submittedAt !== 'string' ||
@@ -315,15 +312,19 @@ export function createBeachReport(
   snapshots: ForecastSnapshot[],
   now = new Date()
 ): BeachReport {
-  const report = parseBeachReport({
-    ...input,
-    observedAt: new Date(input.observedAt).toISOString(),
-    note: input.note?.trim().slice(0, 500) || undefined,
-    schemaVersion: 2,
-    id: crypto.randomUUID(),
-    submittedAt: now.toISOString(),
-    forecast: matchForecastSnapshot(snapshots, input.spotId, input.observedAt),
-  });
+  // A saved check may name a spot the app has since removed; a new one must name a current spot.
+  const report =
+    getSpot(input.spotId) === undefined
+      ? undefined
+      : parseBeachReport({
+          ...input,
+          observedAt: new Date(input.observedAt).toISOString(),
+          note: input.note?.trim().slice(0, 500) || undefined,
+          schemaVersion: 2,
+          id: crypto.randomUUID(),
+          submittedAt: now.toISOString(),
+          forecast: matchForecastSnapshot(snapshots, input.spotId, input.observedAt),
+        });
   if (report === undefined)
     throw new Error(
       'Choose a valid spot, visit time and sea state. Visit time cannot be in the future.'
