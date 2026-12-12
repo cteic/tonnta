@@ -13,13 +13,13 @@ import {
   getWaterQualityStatus,
   headlineFor,
   isWaterQualityUnknown,
-  nextGoodWindow,
   summarizeDayFacts,
   summarizeDays,
   waterQualityMessage,
 } from '@tonnta/data';
-import type { GoodWindow, Headline, SwimWindow } from '@tonnta/data';
+import type { Headline, SwimWindow } from '@tonnta/data';
 import type {
+  Board,
   BuoyObservation,
   DailySummary,
   DayFacts,
@@ -27,7 +27,6 @@ import type {
   Spot,
   SwimVerdictResult,
   TideEvent,
-  VerdictResult,
   WaterQualityAlert,
   WaterQualityCheck,
   WaterQualityStatus,
@@ -66,14 +65,18 @@ export interface SpotConditions {
   spot: Spot;
   /** When the sources were last checked by this screen. */
   loadedAt: number;
-  /** Verdict for the hour in progress. */
-  now: VerdictResult;
+  /**
+   * Whether a forecast hour covers the hour in progress. 'unknown' when the
+   * source failed or has no current hour: never a default reading.
+   */
+  forecastStatus: 'current' | 'unknown';
+  /** Board tag for the hour in progress. Absent when unknown or the engine picks none. */
+  board?: Board;
   /** What the hero leads with: the verdict in daylight, sunrise and first light after dark. */
   headline: Headline;
   /** After dark, the swim verdict for the first light hour. */
   swimFirstLight?: SwimVerdictResult;
   currentHour?: HourlyConditions;
-  nextWindow?: GoodWindow;
   days: DailySummary[];
   /** Plain per-day facts for the surf site's week strip: ranges, no verdict. */
   dayFacts: DayFacts[];
@@ -141,10 +144,7 @@ export async function loadSpotConditions(
 
   const currentHour = currentHourOf(hours, nowMs);
   const headline = headlineFor(hours, spot, nowMs);
-  const now: VerdictResult =
-    currentHour !== undefined
-      ? assessHour(currentHour, spot)
-      : { verdict: 'flat', reason: 'No forecast data — check back shortly.' };
+  const board = currentHour === undefined ? undefined : assessHour(currentHour, spot).board;
   const swimNow: SwimVerdictResult = applySwimWaterQuality(
     currentHour !== undefined
       ? assessSwimHour(currentHour, tides)
@@ -156,7 +156,7 @@ export async function loadSpotConditions(
   const result: SpotConditions = {
     spot,
     loadedAt: nowMs,
-    now,
+    forecastStatus: currentHour === undefined ? 'unknown' : 'current',
     headline,
     days: summarizeDays(hours, spot),
     dayFacts: summarizeDayFacts(hours, spot),
@@ -181,9 +181,8 @@ export async function loadSpotConditions(
       waterQualityStatus
     );
   }
-  const window = nextGoodWindow(hours, spot, nowMs);
-  if (window !== undefined) {
-    result.nextWindow = window;
+  if (board !== undefined) {
+    result.board = board;
   }
   if (buoy !== undefined) {
     result.buoy = buoy;

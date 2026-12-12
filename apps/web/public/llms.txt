@@ -12,7 +12,9 @@ Donabate beach sits at 53.487°N, -6.107°E and faces ENE (70°), so westerly an
 
 ## For agents
 
-- [MCP endpoint](https://tonnta.surf/mcp): JSON-RPC 2.0 over POST — `initialize`, `tools/list`, `tools/call`. One tool, `get_surf_conditions`, returns the current verdict, wave height and period, wind, tide state, sea temperature and board call for Donabate, as prose and as structured numbers.
+- [MCP endpoint](https://tonnta.surf/mcp): JSON-RPC 2.0 over POST: `initialize`, `tools/list`, `tools/call`, `ping`. One tool, `get_surf_conditions`, takes an optional `spot_id` (default `donabate`) and returns facts only, as prose and as structured content with `schemaVersion: 3`. It gives no verdict, advice, board call or good window.
+- Structured fields: `evaluatedAt` and `validUntil` (treat the result as current only before `validUntil`); `spot`; `forecastStatus` (`current` or `unknown`; `unknown` when the forecast source fails or is out of date, never a default reading); `daylight`; `forecastHour` when current (wave height, period and direction, wind speed, gusts, direction and offshore/cross/onshore state, sea temperature); `tide` (rising or falling, next high or low water, `heightDatum: "OD Malin"`); `buoy` when it has reported; `waterQualityStatus`, `waterQualityNotice` and `waterQualityNoticeScope` from EPA bathing notices (`waterQualityMeasured` is always false); `warnings`; `source`.
+- Tide heights are relative to OD Malin, the Marine Institute's datum. They are not converted to local mean sea level or chart datum.
 
 ## Optional
 

@@ -30,7 +30,8 @@ const initial: SpotConditions = {
   warnings: [],
   swimWindows: [],
   headline: headlineFor(hours, spot, start + 12 * 3_600_000),
-  now: { verdict: 'go', reason: 'Good conditions' },
+  forecastStatus: 'current',
+  board: 'longboard',
   swimNow: { verdict: 'ok', reason: 'Calm', nearHighTide: false },
 };
 
@@ -64,13 +65,16 @@ describe('Local clock forecast refresh', () => {
     expect(stale.headline.kind).toBe('none');
     expect(stale.dayFacts).toEqual([]);
     expect(stale.swimWindows).toEqual([]);
-    expect(stale.nextWindow).toBeUndefined();
+    expect(stale.forecastStatus).toBe('unknown');
+    expect(stale.board).toBeUndefined();
   });
 
   it('does not call an expired forecast current', () => {
     const expired = conditionsAt(initial, start + 72 * 3_600_000);
     expect(expired.currentHour).toBeUndefined();
-    expect(expired.now.verdict).not.toBe('go');
+    expect(expired.forecastStatus).toBe('unknown');
+    expect(expired.board).toBeUndefined();
+    expect(JSON.stringify(expired)).not.toContain('"flat"');
     expect(expired.swimNow.verdict).toBe('no');
   });
 });
