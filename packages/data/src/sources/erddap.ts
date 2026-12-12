@@ -151,11 +151,13 @@ export function tideKind(raw: string): 'high' | 'low' | undefined {
 export async function fetchTideEvents(
   stationId: string,
   days = 3,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  pastHours = 0
 ): Promise<TideEvent[]> {
+  const from = pastHours > 0 ? `now-${pastHours}hours` : 'now';
   const query =
     'time,stationID,tide_time_category,Water_Level_ODMalin' +
-    `&stationID=%22${encodeURIComponent(stationId)}%22&time%3E=now&time%3C=now%2B${days}days`;
+    `&stationID=%22${encodeURIComponent(stationId)}%22&time%3E=${from}&time%3C=now%2B${days}days`;
   const response = await fetchImpl(`${ERDDAP_BASE}/IMI_TidePrediction_HighLow.json?${query}`);
   if (await isEmptyWindow(response)) {
     return [];

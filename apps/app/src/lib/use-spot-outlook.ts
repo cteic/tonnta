@@ -41,11 +41,23 @@ export function outlookRefreshState(
   return phase === 'loading' ? { status: 'loading' } : { status: 'error', message };
 }
 
+export interface SpotOutlookState {
+  spotId: string;
+  state: OutlookState;
+}
+
+export function outlookStateFor(held: SpotOutlookState, spotId: string): OutlookState {
+  return held.spotId === spotId ? held.state : { status: 'loading' };
+}
+
 /** Refresh while foregrounded and on return; stale results from a previous spot are dropped. */
 export function useSpotOutlook(spotId: string): OutlookState {
-  const [state, setState] = useState<OutlookState>({ status: 'loading' });
+  const [held, setHeld] = useState<SpotOutlookState>({ spotId, state: { status: 'loading' } });
 
   useEffect(() => {
+    const setState = (state: OutlookState) => {
+      setHeld({ spotId, state });
+    };
     let cancelled = false;
     let loading = false;
     let lastLoadedAt = 0;
@@ -89,5 +101,5 @@ export function useSpotOutlook(spotId: string): OutlookState {
     };
   }, [spotId]);
 
-  return state;
+  return outlookStateFor(held, spotId);
 }
