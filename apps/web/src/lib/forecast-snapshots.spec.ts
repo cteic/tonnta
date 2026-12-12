@@ -10,6 +10,7 @@ import {
   parseForecastSnapshot,
   persistForecastSnapshots,
   readForecastSnapshots,
+  tideAround,
 } from './forecast-snapshots';
 import type { CaptureForecastInput, LocalStorageLike } from './forecast-snapshots';
 
@@ -268,5 +269,33 @@ describe('saved forecasts from schema 1', () => {
     if (!result.ok) throw new Error(result.error);
     expect(result.value.map((item) => item.id)).toEqual([fresh.id, V1_SNAPSHOT.id]);
     expect(storage.getItem(FORECAST_STORAGE_KEY)).not.toContain('verdict');
+  });
+});
+
+describe('tide turns saved with a forecast hour', () => {
+  it('keeps the turns either side of an hour inside the tide days', () => {
+    expect(tideAround(TIDES, '2026-11-09T12:00:00.000Z')).toEqual({
+      source: 'marine-institute',
+      datum: 'OD Malin',
+      previous: TIDES[1],
+      next: TIDES[0],
+    });
+  });
+
+  it('saves no tide for an hour days past the last loaded turn', () => {
+    expect(tideAround(TIDES, '2026-11-15T12:00:00.000Z')).toBeUndefined();
+  });
+
+  it('keeps a near turn on one side at the edge of the tide days', () => {
+    expect(tideAround(TIDES, '2026-11-09T23:00:00.000Z')).toEqual({
+      source: 'marine-institute',
+      datum: 'OD Malin',
+      previous: TIDES[2],
+    });
+    expect(tideAround(TIDES, '2026-11-09T05:00:00.000Z')).toEqual({
+      source: 'marine-institute',
+      datum: 'OD Malin',
+      next: TIDES[1],
+    });
   });
 });

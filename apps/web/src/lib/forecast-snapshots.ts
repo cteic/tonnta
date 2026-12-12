@@ -183,7 +183,18 @@ export function parseForecastSnapshot(value: unknown): ForecastSnapshot | undefi
   return snapshot;
 }
 
-/** The tide turns either side of an hour, or undefined when no tide data was loaded. */
+/**
+ * The longest gap between an hour and a tide turn either side of it. Turns
+ * come about every 6 h 12 min on this coast, so a turn further away than this
+ * means the hour sits outside the loaded tide days.
+ */
+export const MAX_TIDE_TURN_GAP_MS = 8 * 60 * 60 * 1000;
+
+/**
+ * The tide turns either side of an hour, or undefined when no tide data covers
+ * it. A turn more than MAX_TIDE_TURN_GAP_MS away is dropped, so an hour past
+ * the loaded tide days is not saved with a stale turn.
+ */
 export function tideAround(
   tides: readonly TideEvent[] | undefined,
   targetHour: string
@@ -193,8 +204,12 @@ export function tideAround(
     .map(parseTideEvent)
     .filter((event): event is TideEvent => event !== undefined)
     .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
-  const previous = valid.filter((event) => Date.parse(event.time) <= target).at(-1);
-  const next = valid.find((event) => Date.parse(event.time) > target);
+  const near = (event: TideEvent | undefined): TideEvent | undefined =>
+    event !== undefined && Math.abs(Date.parse(event.time) - target) <= MAX_TIDE_TURN_GAP_MS
+      ? event
+      : undefined;
+  const previous = near(valid.filter((event) => Date.parse(event.time) <= target).at(-1));
+  const next = near(valid.find((event) => Date.parse(event.time) > target));
   if (previous === undefined && next === undefined) return undefined;
   const tide: SnapshotTide = { source: 'marine-institute', datum: 'OD Malin' };
   if (previous !== undefined) tide.previous = previous;
