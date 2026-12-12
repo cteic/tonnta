@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 
 import { colors, tamaguiConfig, TamaguiProvider } from '@tonnta/ui';
 
+import '@/e2e/fixture-switch';
+
 import { AnalyticsProvider } from '@/lib/analytics';
 
 /**
