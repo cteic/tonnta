@@ -51,7 +51,7 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
         nextTide={nextTideAfter(outlook.tides, clock)}
         loadedAt={outlook.loadedAt}
       />
-      <ConditionsChart mode="surf" spotId={spot.id} hours={hours} timezone={spot.timezone} />
+      <ConditionsChart spotId={spot.id} hours={hours} timezone={spot.timezone} />
       <YStack gap="$4">
         <Eyebrow>Seven days</Eyebrow>
         <Body muted>Highest available wave estimates</Body>

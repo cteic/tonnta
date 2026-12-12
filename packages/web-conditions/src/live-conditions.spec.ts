@@ -25,7 +25,6 @@ const initial: SpotConditions = {
   loadedAt: start + 12 * 3_600_000,
   hours,
   tides: [],
-  days: [],
   dayFacts: [],
   warnings: [],
   swimWindows: [],

@@ -1,35 +1,31 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
-import type { Verdict } from '@tonnta/types';
-
-import type { ChartHour } from '../lib/conditions';
+import type { SurfChartHour } from '../lib/surf-forecast';
 import type { ChartBox, ChartGeometry } from './chart-geometry';
-import { buildChartGeometry, hourIndexAt, longestGoRun } from './chart-geometry';
+import { buildChartGeometry, hourIndexAt } from './chart-geometry';
 
 const feature = await loadFeature('./chart-geometry.feature');
 
 const START = Date.parse('2026-10-20T17:00:00Z');
 const HOUR_MS = 60 * 60 * 1000;
-const VERDICTS: Verdict[] = ['go', 'maybe', 'flat', 'blown'];
 const BOX: ChartBox = { width: 248, height: 168, top: 4, right: 4, bottom: 4, left: 4 };
 
-function hourAt(index: number, overrides: Partial<ChartHour> = {}): ChartHour {
+function hourAt(index: number, overrides: Partial<SurfChartHour> = {}): SurfChartHour {
   return {
     time: new Date(START + index * HOUR_MS).toISOString(),
     waveHeightM: 0.4 + (index % 6) * 0.1,
     windSpeedKmh: 10 + index,
-    daylight: true,
-    verdict: VERDICTS[index % VERDICTS.length] ?? 'go',
+    daylight: index % 4 !== 0,
     ...overrides,
   };
 }
 
-const day = (): ChartHour[] => Array.from({ length: 24 }, (_, index) => hourAt(index));
+const day = (): SurfChartHour[] => Array.from({ length: 24 }, (_, index) => hourAt(index));
 
 describeFeature(feature, ({ Scenario }) => {
-  Scenario('Each hour gets an equal slot coloured by its verdict', ({ Given, When, Then, And }) => {
-    let hours: ChartHour[] = [];
+  Scenario('Each hour gets an equal slot shaded by daylight', ({ Given, When, Then, And }) => {
+    let hours: SurfChartHour[] = [];
     let geometry: ChartGeometry | undefined;
     Given('24 hours of conditions', () => {
       hours = day();
@@ -42,9 +38,9 @@ describeFeature(feature, ({ Scenario }) => {
       expect(geometry?.bands.every((band) => band.width === 10)).toBe(true);
       expect(geometry?.bands[1]?.x).toBe(14);
     });
-    And("each band carries its hour's verdict", () => {
-      expect(geometry?.bands.map((band) => band.verdict)).toEqual(
-        hours.map((hour) => hour.verdict)
+    And("each band carries its hour's daylight", () => {
+      expect(geometry?.bands.map((band) => band.daylight)).toEqual(
+        hours.map((hour) => hour.daylight)
       );
     });
   });
@@ -52,7 +48,7 @@ describeFeature(feature, ({ Scenario }) => {
   Scenario(
     'The wave axis rounds up to the next half metre, never below a metre',
     ({ Given, When, Then, And }) => {
-      let hours: ChartHour[] = [];
+      let hours: SurfChartHour[] = [];
       let geometry: ChartGeometry | undefined;
       Given('hours whose biggest wave is 1.3m', () => {
         hours = [hourAt(0, { waveHeightM: 0.6 }), hourAt(1, { waveHeightM: 1.3 })];
@@ -72,7 +68,7 @@ describeFeature(feature, ({ Scenario }) => {
   );
 
   Scenario('Ticks mark every sixth hour', ({ Given, When, Then }) => {
-    let hours: ChartHour[] = [];
+    let hours: SurfChartHour[] = [];
     let geometry: ChartGeometry | undefined;
     Given('24 hours of conditions', () => {
       hours = day();
@@ -97,17 +93,6 @@ describeFeature(feature, ({ Scenario }) => {
       expect(hourIndexAt(3, count, BOX)).toBe(0);
       expect(hourIndexAt(125, count, BOX)).toBe(12);
       expect(hourIndexAt(400, count, BOX)).toBe(23);
-    });
-  });
-
-  Scenario('The spoken summary names the longest GO run', ({ Given, Then }) => {
-    let hours: ChartHour[] = [];
-    Given('hours that go GO, MAYBE, GO, GO, GO, FLAT', () => {
-      const sequence: Verdict[] = ['go', 'maybe', 'go', 'go', 'go', 'flat'];
-      hours = sequence.map((verdict, index) => hourAt(index, { verdict }));
-    });
-    Then('the longest GO run is from the third hour to the fifth', () => {
-      expect(longestGoRun(hours)).toEqual({ start: hours[2]?.time, end: hours[4]?.time });
     });
   });
 });

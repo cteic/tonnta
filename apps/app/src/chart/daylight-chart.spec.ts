@@ -1,23 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ChartHour } from '../lib/conditions';
-import { buildChartGeometry, longestGoRun } from './chart-geometry';
+import type { SurfChartHour } from '../lib/surf-forecast';
+import { buildChartGeometry } from './chart-geometry';
 
-const hours: ChartHour[] = [true, true, false, false].map((daylight, i) => ({
+const hours: SurfChartHour[] = [true, true, false, false].map((daylight, i) => ({
   time: new Date(Date.UTC(2026, 11, 21, 14 + i)).toISOString(),
   waveHeightM: 0.6,
   windSpeedKmh: 12,
-  verdict: 'go',
   daylight,
 }));
 
 describe('Daylight in the conditions chart', () => {
-  it('excludes dark hours from the spoken GO window', () => {
-    expect(longestGoRun(hours)).toEqual({ start: hours[0]?.time, end: hours[1]?.time });
-    expect(longestGoRun(hours.slice(2))).toBeUndefined();
-  });
-
-  it('passes daylight to the bands so dark hours are not coloured as GO', () => {
+  it('passes daylight to the bands so dark hours are shaded', () => {
     const geometry = buildChartGeometry(hours, {
       width: 200,
       height: 100,

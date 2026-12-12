@@ -4,7 +4,6 @@ export type { DarkHeroProps } from './dark-hero';
 export { BuoyCard, DayStrip, SunCard, TideCard, Warnings } from './forecast-sections';
 export {
   BOARD_LABEL,
-  VERDICT_LABEL,
   WIND_STATE_LABEL,
   compassPoint,
   formatDayDate,

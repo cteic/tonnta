@@ -43,11 +43,6 @@ Feature: Irish surf beaches
       | 3.5    | 14     |
       | 6.0    | 16     |
 
-  Scenario: Mullaghmore Head's daily summary carries no rating
-    Given Mullaghmore Head with a clean 15 km/h offshore wind
-    When a day of 3.5 m swell at 14 s is summarised
-    Then the day is not rated and has no board
-
   Scenario: A thunderstorm still shows at Mullaghmore Head
     Given Mullaghmore Head with a clean 15 km/h offshore wind
     When a thunderstorm is forecast

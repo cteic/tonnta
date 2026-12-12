@@ -1,11 +1,11 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
-import type { DailySummary, HourlyConditions, Spot } from '@tonnta/types';
+import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import { getSpot } from './spots';
 import type { GoodWindow } from './summary';
-import { findGoodWindows, nextGoodWindow, summarizeDays } from './summary';
+import { findGoodWindows, nextGoodWindow } from './summary';
 import { classifyWind } from './verdict';
 
 const feature = await loadFeature('./summary.feature');
@@ -87,20 +87,6 @@ describeFeature(feature, ({ Scenario }) => {
     });
     Then('the next window starts at 08:00', () => {
       expect(window?.start).toBe(utc('08:00'));
-    });
-  });
-
-  Scenario('A day of only blown-out hours is summarised as blown', ({ Given, When, Then }) => {
-    let hours: HourlyConditions[] = [];
-    let days: DailySummary[] = [];
-    Given('four hours of 0.8m waves under a 40km/h onshore wind', () => {
-      hours = ['10:00', '11:00', '12:00', '13:00'].map((clock) => hour(clock, 0.8, 40, 90));
-    });
-    When('I summarise the days', () => {
-      days = summarizeDays(hours, spot);
-    });
-    Then("the day's verdict is blown", () => {
-      expect(days.map((day) => day.verdict)).toEqual(['blown']);
     });
   });
 
