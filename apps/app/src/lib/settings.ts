@@ -1,15 +1,42 @@
-import { isRecord } from '@tonnta/data';
-import type { ThemeName } from '@tonnta/types';
+import { DEFAULT_SPOT_ID, isRecord, SPOTS } from '@tonnta/data';
+import type { Spot, ThemeName } from '@tonnta/types';
 
 /** The look the person chose: one of the two themes, or whatever the phone uses. */
 export type ThemePreference = ThemeName | 'system';
 
 export interface AppSettings {
   theme: ThemePreference;
+  /** The spot the home screen shows. */
+  spotId: string;
 }
 
-/** Dawn stays the default, so nobody's app changes look until they choose. */
-export const DEFAULT_SETTINGS: AppSettings = { theme: 'dawn' };
+/** Dawn and Donabate stay the defaults, so nobody's app changes until they choose. */
+export const DEFAULT_SETTINGS: AppSettings = { theme: 'dawn', spotId: DEFAULT_SPOT_ID };
+
+/** The spots the app offers: Ireland only for 1.0. */
+export const APP_SPOTS: readonly Spot[] = SPOTS.filter((spot) => spot.country === 'IE');
+
+function isAppSpotId(value: unknown): value is string {
+  return typeof value === 'string' && APP_SPOTS.some((spot) => spot.id === value);
+}
+
+/** The chosen spot, or Donabate if the saved one is no longer offered. */
+export function appSpot(spotId: string): Spot {
+  const spot = APP_SPOTS.find((candidate) => candidate.id === spotId);
+  const fallback = APP_SPOTS.find((candidate) => candidate.id === DEFAULT_SPOT_ID);
+  if (spot !== undefined) return spot;
+  if (fallback === undefined) throw new Error('The default spot is missing from the registry');
+  return fallback;
+}
+
+/** The spot's name with its Irish name first, as the home header shows it. */
+export function spotTitle(spot: Spot): string {
+  return spot.irishName === undefined ? spot.name : `${spot.irishName} · ${spot.name}`;
+}
+
+export function spotPlace(spot: Spot): string {
+  return spot.irishName === undefined ? spot.region : `${spot.irishName} · ${spot.region}`;
+}
 
 export interface ThemePreferenceOption {
   value: ThemePreference;
@@ -30,7 +57,10 @@ function isThemePreference(value: unknown): value is ThemePreference {
 /** Settings read back from storage. Anything missing or unknown falls back to the default. */
 export function parseSettings(raw: unknown): AppSettings {
   if (!isRecord(raw)) return DEFAULT_SETTINGS;
-  return { theme: isThemePreference(raw.theme) ? raw.theme : DEFAULT_SETTINGS.theme };
+  return {
+    theme: isThemePreference(raw.theme) ? raw.theme : DEFAULT_SETTINGS.theme,
+    spotId: isAppSpotId(raw.spotId) ? raw.spotId : DEFAULT_SETTINGS.spotId,
+  };
 }
 
 /** The theme to draw, given the choice and the phone's colour scheme. */

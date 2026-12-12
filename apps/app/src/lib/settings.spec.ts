@@ -1,8 +1,19 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
+import { getSpot } from '@tonnta/data';
+
 import type { AppSettings } from './settings';
-import { DATA_SOURCES, parseSettings, resolveTheme, versionLabel } from './settings';
+import {
+  APP_SPOTS,
+  appSpot,
+  DATA_SOURCES,
+  parseSettings,
+  resolveTheme,
+  spotPlace,
+  spotTitle,
+  versionLabel,
+} from './settings';
 
 const feature = await loadFeature('./settings.feature');
 
@@ -80,6 +91,80 @@ describeFeature(feature, ({ Scenario }) => {
         ['Open-Meteo', 'CC BY 4.0'],
         ['Marine Institute', 'CC BY 4.0'],
       ]);
+    });
+  });
+  Scenario('A new install shows Donabate', ({ Given, When, Then }) => {
+    let settings: AppSettings | undefined;
+    Given('no settings have been saved', () => undefined);
+    When('the settings are read', () => {
+      settings = parseSettings(undefined);
+    });
+    Then('the spot is Donabate', () => {
+      expect(settings?.spotId).toBe('donabate');
+    });
+  });
+
+  Scenario(
+    'A saved spot the app no longer offers falls back to Donabate',
+    ({ Given, When, Then }) => {
+      let saved: unknown;
+      let settings: AppSettings | undefined;
+      Given('the saved settings name the spot "corralejo"', () => {
+        saved = { theme: 'day', spotId: 'corralejo' };
+      });
+      When('the settings are read', () => {
+        settings = parseSettings(saved);
+      });
+      Then('the spot is Donabate', () => {
+        expect(settings).toEqual({ theme: 'day', spotId: 'donabate' });
+      });
+    }
+  );
+
+  Scenario('A saved Irish spot is kept', ({ Given, When, Then }) => {
+    let saved: unknown;
+    let settings: AppSettings | undefined;
+    Given('the saved settings name the spot "lahinch"', () => {
+      saved = { theme: 'dawn', spotId: 'lahinch' };
+    });
+    When('the settings are read', () => {
+      settings = parseSettings(saved);
+    });
+    Then('the spot is Lahinch', () => {
+      expect(appSpot(settings?.spotId ?? '').name).toBe('Lahinch');
+    });
+  });
+
+  Scenario('The app offers the Irish spots only', ({ Then, And }) => {
+    Then('every offered spot is in Ireland', () => {
+      expect(APP_SPOTS.length).toBeGreaterThan(1);
+      expect(APP_SPOTS.every((spot) => spot.country === 'IE')).toBe(true);
+    });
+    And('Donabate is offered', () => {
+      expect(APP_SPOTS.map((spot) => spot.id)).toContain('donabate');
+    });
+  });
+
+  Scenario('The home header puts the Irish name first', ({ Then, And }) => {
+    Then('Donabate reads "Domhnach Bat · Donabate"', () => {
+      expect(spotTitle(appSpot('donabate'))).toBe('Domhnach Bat · Donabate');
+    });
+    And('a spot with no Irish name reads as its English name', () => {
+      const strandhill = getSpot('strandhill');
+      if (strandhill === undefined) throw new Error('Strandhill missing');
+      expect(spotTitle(strandhill)).toBe('Strandhill');
+    });
+  });
+
+  Scenario('The spot list says where each spot is', ({ Then, And }) => {
+    Then("Donabate's place puts its Irish name before its region", () => {
+      const donabate = appSpot('donabate');
+      expect(spotPlace(donabate)).toBe(`Domhnach Bat · ${donabate.region}`);
+    });
+    And('a spot with no Irish name shows its region alone', () => {
+      const strandhill = getSpot('strandhill');
+      if (strandhill === undefined) throw new Error('Strandhill missing');
+      expect(spotPlace(strandhill)).toBe(strandhill.region);
     });
   });
 });
