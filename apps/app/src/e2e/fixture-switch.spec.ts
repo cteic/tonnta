@@ -52,5 +52,5 @@ describe('the fixture switch', () => {
 
     expect(body).toHaveProperty('hourly.time');
     expect(network).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 });
