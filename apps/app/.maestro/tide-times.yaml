@@ -39,5 +39,10 @@ appId: ie.tonnta.app
     id: 'tides-back'
 - extendedWaitUntil:
     visible:
+      id: 'open-tides'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
       id: 'surf-wave-height|dark-heading'
+    direction: UP
     timeout: 10000
