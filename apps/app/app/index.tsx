@@ -90,7 +90,8 @@ interface OutlookBodyProps {
 }
 
 function OutlookBody({ state, mode, buoyState }: OutlookBodyProps) {
-  if (Platform.OS !== 'web' && mode === 'surf') {
+  // Surf shows the same facts screen on every platform, the web build included.
+  if (mode === 'surf') {
     const outlook = state.status === 'ready' ? state.outlook : state.previous;
     if (outlook !== undefined) {
       return (
@@ -114,7 +115,7 @@ function OutlookBody({ state, mode, buoyState }: OutlookBodyProps) {
       </YStack>
     );
   }
-  return <OutlookView outlook={state.outlook} mode={mode} />;
+  return <OutlookView outlook={state.outlook} />;
 }
 
 /** In an end-to-end build, `tonnta://?sky=night` or `?sky=day` shows that sky at any hour. */

@@ -50,13 +50,13 @@ pnpm dlx eas-cli@latest build:run -p ios --latest     # install the simulator bu
 
 ## Home-screen widget
 
-`src/widgets/` holds a verdict widget for both platforms, built with
+`src/widgets/` holds a conditions widget for both platforms, built with
 `expo-widgets`: SwiftUI on iOS (small and medium), Glance on Android (2x2,
-resizable). The layouts are `verdict-widget.ios.tsx` and
-`verdict-widget.android.tsx`; they run outside the app, so they may only read
-their props.
+resizable). It shows waves and wind for the hour, with no verdict or board. The
+layouts are `conditions-widget.ios.tsx` and `conditions-widget.android.tsx`;
+they run outside the app, so they may only read their props.
 
-Data comes from the worker's `GET /verdict`. The app refreshes the widget on
+Data comes from the worker's `GET /conditions` (schema version 3). The app refreshes the widget on
 open, on return to the foreground, and from an hourly background task. iOS gets
 the whole day as a timeline; Android gets the current hour.
 
@@ -65,7 +65,7 @@ with the worker's LAN address, which both the simulator and the emulator reach:
 
 ```sh
 cd apps/app
-EXPO_PUBLIC_VERDICT_URL=http://<lan-ip>:8787/verdict pnpm ios
+EXPO_PUBLIC_CONDITIONS_URL=http://<lan-ip>:8787/conditions pnpm ios
 ```
 
 Two things to know:

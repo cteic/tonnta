@@ -11,13 +11,13 @@ import {
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 
-import { PLACEHOLDER_PROPS, type VerdictWidgetProps } from './verdict-widget-props';
+import { PLACEHOLDER_PROPS, type ConditionsWidgetProps } from './conditions-widget-props';
 
 /**
  * iOS home-screen widget. The layout runs in the widget extension, not the
  * app: it may only use its props, its environment and `@expo/ui/swift-ui`.
  */
-function VerdictWidgetLayout(props: VerdictWidgetProps, environment: WidgetEnvironment) {
+function ConditionsWidgetLayout(props: ConditionsWidgetProps, environment: WidgetEnvironment) {
   'widget';
   const medium = environment.widgetFamily === 'systemMedium';
   return (
@@ -31,38 +31,33 @@ function VerdictWidgetLayout(props: VerdictWidgetProps, environment: WidgetEnvir
       ]}
     >
       <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(props.mutedColor)]}>
-        {props.irish.toUpperCase()}
+        {props.eyebrow.toUpperCase()}
       </Text>
       <Text
         modifiers={[
-          font({ size: medium ? 38 : 32, weight: 'bold' }),
-          foregroundStyle(props.verdictColor),
+          font({ size: medium ? 34 : 28, weight: 'bold' }),
+          foregroundStyle(props.headlineColor),
           lineLimit(1),
           minimumScaleFactor(0.5),
         ]}
       >
-        {props.verdict}
+        {props.waves}
       </Text>
-      <Text
-        modifiers={[
-          font({ size: 12, weight: 'medium' }),
-          foregroundStyle(props.textColor),
-          lineLimit(1),
-          minimumScaleFactor(0.7),
-        ]}
-      >
-        {props.detail}
-      </Text>
-      {props.board !== '' ? (
+      {props.wind !== '' ? (
         <Text
-          modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(props.textColor)]}
+          modifiers={[
+            font({ size: 12, weight: 'medium' }),
+            foregroundStyle(props.textColor),
+            lineLimit(medium ? 1 : 2),
+            minimumScaleFactor(0.7),
+          ]}
         >
-          {props.board}
+          {props.wind}
         </Text>
       ) : null}
-      {medium && props.reason !== '' ? (
-        <Text modifiers={[font({ size: 12 }), foregroundStyle(props.textColor), lineLimit(2)]}>
-          {props.reason}
+      {medium && props.note !== '' ? (
+        <Text modifiers={[font({ size: 12 }), foregroundStyle(props.mutedColor), lineLimit(2)]}>
+          {props.note}
         </Text>
       ) : null}
       <Spacer />
@@ -73,6 +68,10 @@ function VerdictWidgetLayout(props: VerdictWidgetProps, environment: WidgetEnvir
   );
 }
 
-export const VerdictWidget = createWidget('TonntaVerdict', VerdictWidgetLayout, PLACEHOLDER_PROPS);
+export const ConditionsWidget = createWidget(
+  'TonntaConditions',
+  ConditionsWidgetLayout,
+  PLACEHOLDER_PROPS
+);
 
-export default VerdictWidget;
+export default ConditionsWidget;

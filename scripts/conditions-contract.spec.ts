@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import {
+  currentEntry,
+  fetchConditionsTimeline,
+  toAndroidSnapshot,
+  toTimelineEntries,
+} from '../apps/app/src/widgets/conditions-timeline';
 import { handleConditions } from '../apps/worker/src/conditions';
 import {
   buildConditionsTimeline,
@@ -34,7 +40,25 @@ function wireAt(now: number, sourceHours = hours) {
   return wire;
 }
 
-describe('Worker v3 wire contract', () => {
+describe('Worker-to-widget v3 wire contract', () => {
+  it('shows the producer output on the widget as waves and wind, then expires it', () => {
+    const wire = wireAt(START);
+    const entries = toTimelineEntries(wire, START);
+    const props = currentEntry(entries, START)?.props;
+    expect(props?.waves).toBe('0.6m @ 5s');
+    expect(props?.wind).toBe('12km/h WSW offshore · gusts 16km/h');
+    expect(JSON.stringify(entries)).not.toMatch(/\b(GO|MAYBE|FLAT)\b|Longboard|Foamie/);
+    expect(currentEntry(entries, START + HOUR)?.props.status).toBe('unavailable');
+    expect(toAndroidSnapshot(wire, START + HOUR).status).toBe('unavailable');
+  });
+
+  it('shows darkness on the widget as a label over the same facts', () => {
+    const now = START + 5 * HOUR;
+    const props = currentEntry(toTimelineEntries(wireAt(now), now), now)?.props;
+    expect(props?.status).toBe('dark');
+    expect(props?.waves).toBe('0.6m @ 5s');
+  });
+
   it('round-trips the actual v3 producer output as facts with a terminal expiry', () => {
     const wire = wireAt(START);
     expect(wire.schemaVersion).toBe(3);
@@ -157,7 +181,11 @@ describe('Upstream-to-HTTP deterministic surf fixtures', () => {
       const response = await fixture.request();
       expect(response.status).toBe(502);
       expect(response.headers.get('Cache-Control')).toBe('no-store');
-      expect(await response.json()).toEqual({ error: 'forecast unavailable' });
+      expect(await response.clone().json()).toEqual({ error: 'forecast unavailable' });
+      const endpoint: typeof fetch = async () => response;
+      await expect(
+        fetchConditionsTimeline('https://tonnta.test/conditions', endpoint)
+      ).rejects.toThrow('HTTP 502');
       expect(fixture.cache.put).not.toHaveBeenCalled();
     }
   );
@@ -202,6 +230,9 @@ describe('Upstream-to-HTTP deterministic surf fixtures', () => {
       '2026-12-21T12:00:00Z',
       '2026-12-21T14:00:00Z',
     ]);
+    const entries = toTimelineEntries(wire, now);
+    expect(currentEntry(entries, START + HOUR - 1)?.props.status).toBe('forecast');
+    expect(currentEntry(entries, START + HOUR)?.props.status).toBe('unavailable');
   });
 
   it.each([
@@ -212,15 +243,22 @@ describe('Upstream-to-HTTP deterministic surf fixtures', () => {
     const now = Date.parse(time);
     const wire = await decodeResponse(await upstreamFixture(now).request());
     expect(wire.hours[0]?.daylight).toBe(daylight);
+    const props = currentEntry(toTimelineEntries(wire, now), now)?.props;
+    expect(props?.status).toBe(daylight ? 'forecast' : 'dark');
   });
 
-  it.each(['2026-03-28', '2026-03-29', '2026-10-24', '2026-10-25'])(
-    'keeps UTC validity across DST on %s',
-    async (date) => {
-      const now = Date.parse(`${date}T12:00:00Z`);
-      const wire = await decodeResponse(await upstreamFixture(now).request());
-      expect(wire.hours[0]?.time).toBe(`${date}T12:00:00Z`);
-      expect(wire.hours[0]?.validUntil).toBe(`${date}T13:00:00.000Z`);
-    }
-  );
+  it.each([
+    { date: '2026-03-28', range: '12:00–13:00' },
+    { date: '2026-03-29', range: '13:00–14:00' },
+    { date: '2026-10-24', range: '13:00–14:00' },
+    { date: '2026-10-25', range: '12:00–13:00' },
+  ])('keeps UTC validity but Dublin display across DST on $date', async ({ date, range }) => {
+    const now = Date.parse(`${date}T12:00:00Z`);
+    const wire = await decodeResponse(await upstreamFixture(now).request());
+    expect(wire.hours[0]?.time).toBe(`${date}T12:00:00Z`);
+    expect(wire.hours[0]?.validUntil).toBe(`${date}T13:00:00.000Z`);
+    const entries = toTimelineEntries(wire, now);
+    expect(currentEntry(entries, now)?.props.footer).toContain(range);
+    expect(currentEntry(entries, now + HOUR)?.props.status).toBe('unavailable');
+  });
 });
