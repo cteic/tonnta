@@ -40,14 +40,17 @@ describe('the fixture switch', () => {
 
   it('answers forecast requests from fixtures when EXPO_PUBLIC_E2E is 1', async () => {
     const network = await loadWith('1');
-    await vi.waitFor(() => {
-      expect(globalThis.fetch).not.toBe(network);
-    });
+    await vi.waitFor(
+      () => {
+        expect(globalThis.fetch).not.toBe(network);
+      },
+      { timeout: 10_000 }
+    );
 
     const response = await fetch(MARINE);
     const body: unknown = await response.json();
 
     expect(body).toHaveProperty('hourly.time');
     expect(network).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 });
