@@ -1,31 +1,32 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HourVerdict, VerdictTimeline } from './verdict-timeline';
+import type { ConditionsTimeline, HourConditions } from './conditions-timeline';
 import {
   currentEntry,
-  fetchVerdictTimeline,
-  isVerdictTimeline,
+  fetchConditionsTimeline,
+  isConditionsTimeline,
   toAndroidSnapshot,
   toTimelineEntries,
-} from './verdict-timeline';
+} from './conditions-timeline';
 import type { WidgetSink } from './widget-refresh';
 import { refreshWidgetContent } from './widget-refresh';
 
 const START = Date.parse('2026-12-21T14:00:00Z');
 const HOUR = 3_600_000;
-const hour = (time = new Date(START).toISOString()): HourVerdict => ({
+const hour = (time = new Date(START).toISOString()): HourConditions => ({
   time,
-  verdict: 'go',
   daylight: true,
   validUntil: new Date(Date.parse(time) + HOUR).toISOString(),
-  board: 'foamie',
-  reason: 'Worth going down',
   waveHeightM: 0.6,
   wavePeriodS: 5,
+  waveDirectionDeg: 80,
   windSpeedKmh: 12,
+  windGustKmh: 16,
+  windDirectionDeg: 250,
+  windState: 'offshore',
 });
-const timeline = (hours: HourVerdict[] = [hour()]): VerdictTimeline => ({
-  schemaVersion: 2,
+const timeline = (hours: HourConditions[] = [hour()]): ConditionsTimeline => ({
+  schemaVersion: 3,
   spot: { id: 'donabate', name: 'Donabate' },
   generatedAt: new Date(START).toISOString(),
   hours,
@@ -35,16 +36,16 @@ const sink = (): WidgetSink => ({
   updateSnapshot: vi.fn<WidgetSink['updateSnapshot']>(),
 });
 const fetchSource =
-  (source: VerdictTimeline): typeof fetch =>
+  (source: ConditionsTimeline): typeof fetch =>
   async () =>
     Response.json(source);
 
 describe('Widget source expiry and compatibility', () => {
   it('schedules an unavailable entry after the last daylight forecast, without a network callback', () => {
     const entries = toTimelineEntries(timeline(), START);
-    expect(currentEntry(entries, START + HOUR - 1)?.props.verdict).toBe('GO');
+    expect(currentEntry(entries, START + HOUR - 1)?.props.waves).toBe('0.6m @ 5s');
     expect(currentEntry(entries, START + HOUR)?.props.status).toBe('unavailable');
-    expect(currentEntry(entries, START + 24 * HOUR)?.props.board).toBe('');
+    expect(currentEntry(entries, START + 24 * HOUR)?.props.wind).toBe('');
   });
 
   it('expires the source after an hour, not at the end of a seven-day forecast', () => {
@@ -63,55 +64,48 @@ describe('Widget source expiry and compatibility', () => {
     expect(currentEntry(entries, START - 1)).toBeUndefined();
   });
 
-  it('honours a shorter server validity boundary', () => {
-    const source = timeline([
-      { ...hour(), daylight: true, validUntil: new Date(START + HOUR / 2).toISOString() },
-    ]);
-    expect(isVerdictTimeline(source)).toBe(true);
-    const entries = toTimelineEntries(source, START);
-    expect(entries[0]?.props.footer).toContain('14:00–14:30');
-    expect(currentEntry(entries, START + HOUR / 2)?.props.status).toBe('unavailable');
+  it('rejects any validity boundary other than the hour end', () => {
+    expect(isConditionsTimeline(timeline())).toBe(true);
+    for (const validUntil of [START + HOUR / 2, START + 2 * HOUR]) {
+      const source = timeline([{ ...hour(), validUntil: new Date(validUntil).toISOString() }]);
+      expect(isConditionsTimeline(source)).toBe(false);
+    }
   });
 
-  it('understands v2 darkness and rejects v1 payloads', () => {
+  it('shows night hours as facts under a dark label and rejects other schema versions', () => {
     const time = '2026-12-21T17:00:00Z';
-    const dark = {
-      ...timeline([
-        {
-          ...hour(time),
-          verdict: 'dark' as const,
-          daylight: false,
-          validUntil: '2026-12-21T18:00:00Z',
-        },
-      ]),
-      schemaVersion: 2 as const,
-      generatedAt: time,
-    };
-    delete dark.hours[0]?.board;
-    expect(isVerdictTimeline(dark)).toBe(true);
-    expect(toTimelineEntries(dark)[0]?.props.status).toBe('dark');
-    const v1: Record<string, unknown> = { ...timeline([hour(time)]) };
-    delete v1.schemaVersion;
-    expect(isVerdictTimeline(v1)).toBe(false);
+    const dark = { ...timeline([{ ...hour(time), daylight: false }]), generatedAt: time };
+    expect(isConditionsTimeline(dark)).toBe(true);
+    const props = toTimelineEntries(dark)[0]?.props;
+    expect(props?.status).toBe('dark');
+    expect(props?.eyebrow).toBe('Dorcha · Dark');
+    expect(props?.waves).toBe('0.6m @ 5s');
+    for (const schemaVersion of [undefined, 1, 2, 4]) {
+      expect(isConditionsTimeline({ ...timeline(), schemaVersion })).toBe(false);
+    }
   });
 
   it.each([
     { ...hour(), waveHeightM: NaN },
+    { ...hour(), windGustKmh: -1 },
+    { ...hour(), windDirectionDeg: 361 },
+    { ...hour(), windState: 'howling' },
     { ...hour(), time: 'bad date' },
     { ...hour(), validUntil: new Date(START).toISOString() },
   ])('rejects malformed timestamps or non-finite values', (bad) => {
-    expect(isVerdictTimeline(timeline([bad]))).toBe(false);
+    expect(isConditionsTimeline({ ...timeline(), hours: [bad] })).toBe(false);
   });
 
-  it('rejects contradictory v2 daylight and unknown schema versions', () => {
-    const source = {
-      ...timeline([
-        { ...hour(), daylight: false, validUntil: new Date(START + HOUR).toISOString() },
-      ]),
-      schemaVersion: 2,
-    };
-    expect(isVerdictTimeline(source)).toBe(false);
-    expect(isVerdictTimeline({ ...timeline(), schemaVersion: 3 })).toBe(false);
+  it.each(['verdict', 'board', 'reason'])('rejects an hour carrying a %s field', (field) => {
+    expect(isConditionsTimeline({ ...timeline(), hours: [{ ...hour(), [field]: 'go' }] })).toBe(
+      false
+    );
+  });
+
+  it('trusts its own daylight check over a server that claims daylight at night', () => {
+    const time = '2026-12-21T17:00:00Z';
+    const source = { ...timeline([{ ...hour(time), daylight: true }]), generatedAt: time };
+    expect(toTimelineEntries(source)[0]?.props.status).toBe('dark');
   });
 
   it('rejects stale/future-generated sources and unknown spot locations', () => {
@@ -124,12 +118,13 @@ describe('Widget source expiry and compatibility', () => {
     expect(toTimelineEntries(timeline(), NaN)).toEqual([]);
   });
 
-  it('uses a timestamped, non-actionable Android snapshot even when the forecast says GO', () => {
+  it('uses a timestamped Android snapshot of waves and wind only', () => {
     const props = toAndroidSnapshot(timeline(), START + 10_000);
-    expect(props.verdict).toBe('Open Tonnta');
-    expect(props.irish).toBe('Forecast only');
-    expect(props.board).toBe('');
-    expect(props.reason).not.toContain('Worth going');
+    expect(props.waves).toBe('0.6m @ 5s');
+    expect(props.wind).toBe('12km/h WSW offshore · gusts 16km/h');
+    expect(props.note).toContain('Forecast for the hour below');
+    expect(props).not.toHaveProperty('verdict');
+    expect(props).not.toHaveProperty('board');
     expect(props.footer).toContain('Mon 14:00–15:00');
   });
 
@@ -140,7 +135,7 @@ describe('Widget source expiry and compatibility', () => {
       return response;
     };
     await expect(
-      fetchVerdictTimeline('https://worker.test/verdict', fetchImpl, 10)
+      fetchConditionsTimeline('https://worker.test/conditions', fetchImpl, 10)
     ).rejects.toThrow('no response within 10ms');
   });
 });
@@ -154,7 +149,13 @@ describe('Widget refresh writes', () => {
       return Response.json({ ...timeline(), generatedAt: new Date(now - 1_000).toISOString() });
     };
     expect(
-      await refreshWidgetContent('ios', target, 'https://worker.test/verdict', () => now, delayed)
+      await refreshWidgetContent(
+        'ios',
+        target,
+        'https://worker.test/conditions',
+        () => now,
+        delayed
+      )
     ).toBe(true);
     expect(target.updateTimeline).toHaveBeenLastCalledWith(
       expect.arrayContaining([
@@ -174,7 +175,13 @@ describe('Widget refresh writes', () => {
       return Response.json(timeline());
     };
     expect(
-      await refreshWidgetContent('ios', target, 'https://worker.test/verdict', () => now, delayed)
+      await refreshWidgetContent(
+        'ios',
+        target,
+        'https://worker.test/conditions',
+        () => now,
+        delayed
+      )
     ).toBe(false);
     expect(target.updateTimeline).toHaveBeenLastCalledWith([
       { date: new Date(now), props: expect.objectContaining({ status: 'unavailable' }) },
@@ -187,7 +194,7 @@ describe('Widget refresh writes', () => {
       await refreshWidgetContent(
         'ios',
         target,
-        'https://worker.test/verdict',
+        'https://worker.test/conditions',
         START,
         fetchSource(timeline())
       )
@@ -196,48 +203,57 @@ describe('Widget refresh writes', () => {
       expect.arrayContaining([
         expect.objectContaining({
           date: new Date(START + HOUR),
-          props: expect.objectContaining({ status: 'unavailable', board: '' }),
+          props: expect.objectContaining({ status: 'unavailable', wind: '' }),
         }),
       ])
     );
   });
 
-  it('never writes an actionable Android snapshot', async () => {
+  it('writes an Android snapshot of facts with no verdict or board', async () => {
     const target = sink();
     expect(
       await refreshWidgetContent(
         'android',
         target,
-        'https://worker.test/verdict',
+        'https://worker.test/conditions',
         START,
         fetchSource(timeline())
       )
     ).toBe(true);
     expect(target.updateSnapshot).toHaveBeenCalledWith(
-      expect.objectContaining({ verdict: 'Open Tonnta', board: '', irish: 'Forecast only' })
+      expect.objectContaining({ status: 'forecast', waves: '0.6m @ 5s' })
+    );
+    expect(target.updateSnapshot).not.toHaveBeenCalledWith(
+      expect.objectContaining({ verdict: expect.anything() })
     );
   });
 
   it.each(['ios', 'android'])(
-    'clears old recommendations after a failed %s refresh',
+    'clears old conditions after a failed %s refresh',
     async (platform) => {
       const target = sink();
       const failing: typeof fetch = async () => {
         throw new Error('offline');
       };
       expect(
-        await refreshWidgetContent(platform, target, 'https://worker.test/verdict', START, failing)
+        await refreshWidgetContent(
+          platform,
+          target,
+          'https://worker.test/conditions',
+          START,
+          failing
+        )
       ).toBe(false);
       if (platform === 'ios')
         expect(target.updateTimeline).toHaveBeenCalledWith([
           {
             date: new Date(START),
-            props: expect.objectContaining({ status: 'unavailable', board: '' }),
+            props: expect.objectContaining({ status: 'unavailable', wind: '' }),
           },
         ]);
       else
         expect(target.updateSnapshot).toHaveBeenCalledWith(
-          expect.objectContaining({ status: 'unavailable', board: '' })
+          expect.objectContaining({ status: 'unavailable', wind: '' })
         );
     }
   );
@@ -248,7 +264,7 @@ describe('Widget refresh writes', () => {
       await refreshWidgetContent(
         platform,
         target,
-        'https://worker.test/verdict',
+        'https://worker.test/conditions',
         START + HOUR,
         fetchSource(timeline())
       )
@@ -256,7 +272,7 @@ describe('Widget refresh writes', () => {
     expect(platform === 'ios' ? target.updateTimeline : target.updateSnapshot).toHaveBeenCalled();
   });
 
-  it('clears a previously displayed verdict before a pending network request completes', async () => {
+  it('clears previously displayed conditions before a pending network request completes', async () => {
     const target = sink();
     let finish: ((response: Response) => void) | undefined;
     const pending: typeof fetch = () =>
@@ -266,7 +282,7 @@ describe('Widget refresh writes', () => {
     const refresh = refreshWidgetContent(
       'ios',
       target,
-      'https://worker.test/verdict',
+      'https://worker.test/conditions',
       START,
       pending
     );
@@ -287,7 +303,7 @@ describe('Widget refresh writes', () => {
       await refreshWidgetContent(
         'ios',
         target,
-        'https://worker.test/verdict',
+        'https://worker.test/conditions',
         START,
         fetchSource(timeline())
       )

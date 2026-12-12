@@ -56,8 +56,9 @@ describe('Native swimming safety presentation', () => {
   it('derives swim state from the live clock and retains notices if the forecast expires', () => {
     expect(outlookView).toMatch(/swimOutlookAt\(\s*outlook,\s*clock\s*\)/);
     expect(outlookView).toContain('waterQualityStatus={waterQualityStatus}');
-    expect(outlookView).toContain(
-      "mode === 'swim' ? <Body>{waterQualityMessage(waterQualityStatus)}</Body>"
+    // The outlook view is swim-only now, so the notice shows on every expired forecast.
+    expect(outlookView).toMatch(
+      /Refresh before heading out\.<\/Body>\s*<Body>\{waterQualityMessage\(waterQualityStatus\)\}<\/Body>/
     );
   });
 });

@@ -1,10 +1,10 @@
 import Svg, { Circle } from 'react-native-svg';
 
 import { firstLightLabel } from '@tonnta/data';
-import type { Spot, SwimVerdictResult, VerdictResult } from '@tonnta/types';
+import type { Spot, SwimVerdictResult } from '@tonnta/types';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
-import { formatHour, VERDICT_LABEL } from '@/lib/format';
+import { formatHour } from '@/lib/format';
 
 import { Body, Eyebrow } from './screen';
 
@@ -19,20 +19,15 @@ interface DarkHeroProps {
   mode: 'surf' | 'swim';
   sunrise?: string | undefined;
   firstLightTime?: string | undefined;
-  surf?: VerdictResult | undefined;
   swim?: SwimVerdictResult | undefined;
 }
 
+/** Surf gives no first-light call; the surf screen shows first-light facts itself. */
 function firstLightPreview(
   mode: 'surf' | 'swim',
-  surf: VerdictResult | undefined,
   swim: SwimVerdictResult | undefined
 ): string | undefined {
-  if (mode === 'surf') {
-    return surf === undefined
-      ? undefined
-      : `${VERDICT_LABEL[surf.verdict].english}. ${surf.reason}`;
-  }
+  if (mode === 'surf') return undefined;
   return swim === undefined
     ? undefined
     : `${swim.withheld === 'water-quality-unknown' ? 'CHECK LOCAL ADVICE' : SWIM_LABEL[swim.verdict]}. ${swim.reason}`;
@@ -42,8 +37,8 @@ function firstLightPreview(
  * After dark there is no verdict: nobody should be in the water. The hero
  * gives the next sunrise and what first light looks like instead.
  */
-export function DarkHero({ spot, mode, sunrise, firstLightTime, surf, swim }: DarkHeroProps) {
-  const preview = firstLightPreview(mode, surf, swim);
+export function DarkHero({ spot, mode, sunrise, firstLightTime, swim }: DarkHeroProps) {
+  const preview = firstLightPreview(mode, swim);
   return (
     <YStack gap="$4" padding="$10" borderRadius="$6" backgroundColor="#070F14" testID="dark-hero">
       <XStack justifyContent="space-between" alignItems="flex-start">
