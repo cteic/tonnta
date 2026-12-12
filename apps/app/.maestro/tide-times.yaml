@@ -22,8 +22,19 @@ appId: ie.tonnta.app
     visible: 'TODAY|Today'
     timeout: 20000
 - assertVisible: 'TOMORROW|Tomorrow'
-- assertVisible: '.*relative to mean sea level.*'
-- assertVisible: 'Marine Institute predictions for Skerries\.'
+- scrollUntilVisible:
+    element:
+      text: 'Heights are relative to mean sea level.*'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: 'Marine Institute predictions for Skerries\.'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'tides-back'
+    direction: UP
+    timeout: 10000
 - tapOn:
     id: 'tides-back'
 - extendedWaitUntil:
