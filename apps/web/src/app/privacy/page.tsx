@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...BASE_METADATA, ...(await indexingMetadata()) };
 }
 
-const UPDATED = '22 October 2026';
+const UPDATED = '11 December 2026';
 const CONTACT = 'contact@cteic.ie';
 
 export default function PrivacyPage() {
@@ -60,18 +60,6 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section title="Tonnta Pro">
-        <p>
-          A Pro purchase is linked to the email address you give at checkout. We store that email,
-          your plan, its status and its dates. Payment is handled by our checkout provider, and we
-          never see your card details.
-        </p>
-        <p>
-          To restore Pro on a new device, you enter your email and we send you a single-use link
-          that expires. Opening it links that device&apos;s alerts to your purchase.
-        </p>
-      </Section>
-
       <Section title="App analytics and crash reports">
         <p>The iOS and Android app sends PostHog, our analytics provider, in the United States:</p>
         <ul>
@@ -89,10 +77,8 @@ export default function PrivacyPage() {
         <ul>
           <li>Cloudflare: hosting, our database and request logs</li>
           <li>PostHog: app analytics and crash reports</li>
-          <li>Resend: the email that carries a Pro restore link</li>
           <li>Expo: delivers app updates to your device</li>
           <li>Open-Meteo: forecast data requested by the app</li>
-          <li>Our checkout provider: Pro payments</li>
         </ul>
         <p>
           Some of these process data outside the European Economic Area, under the safeguards the
