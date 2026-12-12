@@ -1,0 +1,68 @@
+# Settings: opens from home, credits the data sources, keeps a theme choice
+# across a relaunch, and goes back to the surf.
+appId: ie.tonnta.app
+---
+- launchApp:
+    clearState: true
+- runFlow: common/dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- tapOn:
+    id: 'open-settings'
+- extendedWaitUntil:
+    visible:
+      id: 'theme-dawn'
+    timeout: 10000
+# A new install keeps Dawn.
+- assertVisible:
+    id: 'theme-dawn'
+    selected: true
+- tapOn:
+    id: 'theme-day'
+- assertVisible:
+    id: 'theme-day'
+    selected: true
+- scrollUntilVisible:
+    element:
+      text: 'Open-Meteo'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: 'Marine Institute'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: 'Privacy policy'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'app-version'
+    timeout: 10000
+# The choice survives a relaunch.
+- stopApp
+- launchApp
+- runFlow: common/dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- tapOn:
+    id: 'open-settings'
+- extendedWaitUntil:
+    visible:
+      id: 'theme-day'
+    timeout: 10000
+- assertVisible:
+    id: 'theme-day'
+    selected: true
+# Put Dawn back and return to the surf.
+- tapOn:
+    id: 'theme-dawn'
+- tapOn:
+    id: 'settings-back'
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 10000

@@ -1,0 +1,43 @@
+# Tide times: today's and tomorrow's highs and lows, every height labelled
+# against mean sea level, and back to the surf.
+appId: ie.tonnta.app
+---
+- launchApp:
+    clearState: true
+- runFlow: common/dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'open-tides'
+    timeout: 20000
+- tapOn:
+    id: 'open-tides'
+- extendedWaitUntil:
+    visible: 'Tide times'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: 'TODAY|Today'
+    timeout: 20000
+- assertVisible: 'TOMORROW|Tomorrow'
+- scrollUntilVisible:
+    element:
+      text: 'Heights are relative to mean sea level.*'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: 'Marine Institute predictions for Skerries\.'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'tides-back'
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: 'tides-back'
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 10000
