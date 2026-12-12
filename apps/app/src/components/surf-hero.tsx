@@ -1,3 +1,5 @@
+import { Linking, Pressable } from 'react-native';
+
 import {
   assessHour,
   boardTag,
@@ -17,6 +19,7 @@ import type { BuoyObservation, HourlyConditions, Spot, TideEvent } from '@tonnta
 import { colors, Text, XStack, YStack } from '@tonnta/ui';
 
 import { formatHour } from '@/lib/format';
+import { OPEN_METEO_CREDIT_LINKS } from '@/lib/open-meteo-credit';
 
 import { EiriSea, EiriSky, SEA_BANDS_TALL, WATER_TEXT, WATER_TEXT_MUTED } from './eiri-sky';
 
@@ -106,10 +109,43 @@ export function SurfHero({
           color={WATER_TEXT_MUTED}
           textAlign="center"
         >
-          {`Regional wave and wind estimates from Open-Meteo. Checked at ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)}.`}
+          {`Regional wave and wind estimates. Checked at ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)}.`}
         </Text>
+        <ForecastCredit />
       </YStack>
     </YStack>
+  );
+}
+
+function ForecastCredit() {
+  return (
+    <XStack alignItems="center" justifyContent="center" flexWrap="wrap" gap="$4">
+      <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color={WATER_TEXT_MUTED}>
+        Forecast data:
+      </Text>
+      {OPEN_METEO_CREDIT_LINKS.map((link) => (
+        <Pressable
+          key={link.testID}
+          accessibilityRole="link"
+          accessibilityHint="Opens in your browser"
+          testID={link.testID}
+          hitSlop={{ top: 14, bottom: 14, left: 4, right: 4 }}
+          onPress={() => {
+            void Linking.openURL(link.url);
+          }}
+        >
+          <Text
+            fontFamily="$body"
+            fontSize="$2"
+            lineHeight="$2"
+            color={WATER_TEXT}
+            textDecorationLine="underline"
+          >
+            {link.label}
+          </Text>
+        </Pressable>
+      ))}
+    </XStack>
   );
 }
 
