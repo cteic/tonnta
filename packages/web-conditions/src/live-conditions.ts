@@ -10,7 +10,6 @@ import {
   isWaterQualityUnknown,
   MAX_FORECAST_AGE_MS,
   MAX_WATER_QUALITY_AGE_MS,
-  nextGoodWindow,
   sunTimes,
 } from '@tonnta/data';
 
@@ -40,10 +39,7 @@ export function conditionsAt(conditions: SpotConditions, nowMs: number): SpotCon
     ...conditions,
     headline,
     waterQualityStatus,
-    now:
-      currentHour === undefined
-        ? { verdict: 'flat', reason: 'No current forecast data. Reload to check for updates.' }
-        : assessHour(currentHour, spot),
+    forecastStatus: currentHour === undefined ? 'unknown' : 'current',
     swimNow: applySwimWaterQuality(
       currentHour === undefined
         ? {
@@ -69,11 +65,13 @@ export function conditionsAt(conditions: SpotConditions, nowMs: number): SpotCon
     ];
   }
   delete updated.currentHour;
-  delete updated.nextWindow;
+  delete updated.board;
   delete updated.swimFirstLight;
-  if (currentHour !== undefined) updated.currentHour = currentHour;
-  const next = nextGoodWindow(hours, spot, nowMs);
-  if (fresh && next !== undefined) updated.nextWindow = next;
+  if (currentHour !== undefined) {
+    updated.currentHour = currentHour;
+    const board = assessHour(currentHour, spot).board;
+    if (board !== undefined) updated.board = board;
+  }
   if (headline.kind === 'dark' && headline.firstLight !== undefined) {
     updated.swimFirstLight = applySwimWaterQuality(
       assessSwimHour(headline.firstLight.hour, tides),

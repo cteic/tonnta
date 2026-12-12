@@ -20,7 +20,7 @@
     "dev:worker": "turbo run dev --filter=@tonnta/worker",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,css,yaml,yml}\" --ignore-path node_modules/@cteic/prettier-config/prettierignore --ignore-path .gitignore --ignore-path .prettierignore",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,css,yaml,yml}\" --ignore-path node_modules/@cteic/prettier-config/prettierignore --ignore-path .gitignore --ignore-path .prettierignore",
-    "lint": "turbo run lint && eslint scripts/verdict-contract.spec.ts vitest.contract.config.ts",
+    "lint": "turbo run lint && eslint scripts/conditions-contract.spec.ts vitest.contract.config.ts",
     "lint:fix": "turbo run lint:fix",
     "typecheck": "turbo run typecheck",
     "test": "pnpm run test:unit",

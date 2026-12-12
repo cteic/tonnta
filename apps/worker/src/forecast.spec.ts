@@ -3,8 +3,8 @@ import { expect } from 'vitest';
 
 import { parseForecastPayload } from '@tonnta/data';
 
+import type { ConditionsCache } from './conditions';
 import { handleForecast } from './forecast';
-import type { VerdictCache } from './verdict';
 
 const feature = await loadFeature('./forecast.feature');
 
@@ -12,7 +12,7 @@ const NOW = Date.parse('2026-12-09T12:20:00Z');
 const MIDNIGHT = Date.parse('2026-12-09T00:00:00Z');
 const HOURS = 48;
 
-function memoryCache(): VerdictCache {
+function memoryCache(): ConditionsCache {
   const store = new Map<string, string>();
   return {
     get: async (key) => store.get(key) ?? null,

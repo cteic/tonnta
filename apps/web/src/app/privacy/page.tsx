@@ -29,10 +29,10 @@ export default function PrivacyPage() {
 
       <Section title="Without telling us anything">
         <p>
-          The verdict, the forecast, the tide and the widgets work without any personal data. Your
-          device asks our servers, and the app asks Open-Meteo, for conditions at a surf spot. Like
-          any web request, these carry your IP address, which our hosting provider logs briefly for
-          security and operations.
+          The forecast, the tide, the buoy readings and the widgets work without any personal data.
+          Your device asks our servers, and the app asks Open-Meteo, for conditions at a surf spot.
+          Like any web request, these carry your IP address, which our hosting provider logs briefly
+          for security and operations.
         </p>
       </Section>
 

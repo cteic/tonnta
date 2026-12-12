@@ -2,19 +2,20 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-  assessHour,
+  buildConditionsTimeline,
   DEFAULT_SPOT_ID,
   getSpot,
+  isConditionsTimeline,
   isDaylightHour,
   sunTimes,
-  SURF_VERDICT_ENGINE_VERSION,
 } from '@tonnta/data';
+import type { ConditionsTimeline } from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
-import type { VerdictCache, VerdictTimeline } from './verdict';
-import { buildTimeline, handleVerdict, isVerdictTimeline } from './verdict';
+import type { ConditionsCache } from './conditions';
+import { handleConditions } from './conditions';
 
-const feature = await loadFeature('./verdict.feature');
+const feature = await loadFeature('./conditions.feature');
 
 const MIDNIGHT = Date.parse('2026-10-20T00:00:00Z');
 const NOW = Date.parse('2026-10-20T09:20:00Z');
@@ -27,7 +28,7 @@ function launchSpot(): Spot {
   return spot;
 }
 
-/** Varied conditions so the timeline crosses more than one verdict. */
+/** Varied conditions across the day. */
 function forecastHours(): HourlyConditions[] {
   return Array.from({ length: FORECAST_HOURS }, (_, index) => ({
     time: new Date(MIDNIGHT + index * HOUR_MS).toISOString().replace('.000Z', 'Z'),
@@ -75,7 +76,7 @@ function failingFetch(calls: string[]): typeof fetch {
   };
 }
 
-function memoryCache(): VerdictCache & { store: Map<string, string> } {
+function memoryCache(): ConditionsCache & { store: Map<string, string> } {
   const store = new Map<string, string>();
   return {
     store,
@@ -88,11 +89,11 @@ function memoryCache(): VerdictCache & { store: Map<string, string> } {
   };
 }
 
-const CURRENT_HOUR_KEY = `verdict:v2:${SURF_VERDICT_ENGINE_VERSION}:donabate:2026-10-20T09`;
+const CURRENT_HOUR_KEY = 'conditions:v3:donabate:2026-10-20T09';
 
-async function readTimeline(response: Response): Promise<VerdictTimeline> {
+async function readTimeline(response: Response): Promise<ConditionsTimeline> {
   const body: unknown = await response.json();
-  if (!isVerdictTimeline(body)) throw new Error('response is not a verdict timeline');
+  if (!isConditionsTimeline(body)) throw new Error('response is not a conditions timeline');
   return body;
 }
 
@@ -101,13 +102,13 @@ describeFeature(feature, ({ Scenario }) => {
     'The timeline starts at the current hour and covers a day',
     ({ Given, When, Then, And }) => {
       let hours: HourlyConditions[] = [];
-      let timeline: VerdictTimeline | undefined;
+      let timeline: ConditionsTimeline | undefined;
 
       Given('a seven-day forecast that began at midnight', () => {
         hours = forecastHours();
       });
       When('I build the timeline at 09:20', () => {
-        timeline = buildTimeline(hours, launchSpot(), NOW);
+        timeline = buildConditionsTimeline(hours, launchSpot(), NOW);
       });
       Then('the first hour is 09:00', () => {
         expect(timeline?.hours[0]?.time).toBe('2026-10-20T09:00:00Z');
@@ -118,34 +119,39 @@ describeFeature(feature, ({ Scenario }) => {
     }
   );
 
-  Scenario("Every hour carries the verdict engine's own result", ({ Given, When, Then }) => {
+  Scenario('Every hour carries facts and no advice', ({ Given, When, Then, And }) => {
     let hours: HourlyConditions[] = [];
-    let timeline: VerdictTimeline | undefined;
+    let timeline: ConditionsTimeline | undefined;
 
     Given('a seven-day forecast that began at midnight', () => {
       hours = forecastHours();
     });
     When('I build the timeline at 09:20', () => {
-      timeline = buildTimeline(hours, launchSpot(), NOW);
+      timeline = buildConditionsTimeline(hours, launchSpot(), NOW);
     });
-    Then("each hour's verdict, board and reason match the verdict engine", () => {
-      const spot = launchSpot();
+    Then("each hour carries the forecast's own waves, wind and sea temperature", () => {
       const byTime = new Map(hours.map((hour) => [hour.time, hour]));
+      expect(timeline?.schemaVersion).toBe(3);
       for (const entry of timeline?.hours ?? []) {
         const source = byTime.get(entry.time);
         if (source === undefined) throw new Error(`no source hour for ${entry.time}`);
-        const expected = isDaylightHour(source.time, spot)
-          ? assessHour(source, spot)
-          : {
-              verdict: 'dark',
-              board: undefined,
-              reason: 'Outside a full daylight hour. Stay out of the water.',
-            };
-        expect(entry.verdict).toBe(expected.verdict);
-        expect(entry.board).toBe(expected.board);
-        expect(entry.reason).toBe(expected.reason);
+        expect(entry).toMatchObject({
+          waveHeightM: source.waveHeightM,
+          wavePeriodS: source.wavePeriodS,
+          waveDirectionDeg: source.waveDirectionDeg,
+          windSpeedKmh: source.windSpeedKmh,
+          windGustKmh: source.windGustKmh,
+          windDirectionDeg: source.windDirectionDeg,
+          windState: source.windState,
+          daylight: isDaylightHour(source.time, launchSpot()),
+        });
       }
-      expect(new Set(timeline?.hours.map((entry) => entry.verdict)).size).toBeGreaterThan(1);
+    });
+    And('no hour carries a verdict, reason or board', () => {
+      const wire = JSON.stringify(timeline);
+      for (const field of ['verdict', 'reason', 'board', 'swimVerdict', 'nextGoodWindow']) {
+        expect(wire).not.toContain(`"${field}"`);
+      }
     });
   });
 
@@ -154,16 +160,16 @@ describeFeature(feature, ({ Scenario }) => {
     ({ Given, When, Then, And }) => {
       const cache = memoryCache();
       const calls: string[] = [];
-      let cached: VerdictTimeline | undefined;
+      let cached: ConditionsTimeline | undefined;
       let response: Response | undefined;
 
       Given('a timeline cached for the current hour', () => {
-        cached = buildTimeline(forecastHours(), launchSpot(), NOW);
+        cached = buildConditionsTimeline(forecastHours(), launchSpot(), NOW);
         cache.store.set(CURRENT_HOUR_KEY, JSON.stringify(cached));
       });
-      When('the widget asks for the verdict', async () => {
-        response = await handleVerdict(
-          new URL('https://worker.test/verdict'),
+      When('the widget asks for the conditions', async () => {
+        response = await handleConditions(
+          new URL('https://worker.test/conditions'),
           cache,
           NOW,
           fakeOpenMeteo(calls)
@@ -189,9 +195,9 @@ describeFeature(feature, ({ Scenario }) => {
       Given('an empty cache', () => {
         cache = memoryCache();
       });
-      When('the widget asks for the verdict', async () => {
-        response = await handleVerdict(
-          new URL('https://worker.test/verdict'),
+      When('the widget asks for the conditions', async () => {
+        response = await handleConditions(
+          new URL('https://worker.test/conditions'),
           cache,
           NOW,
           fakeOpenMeteo(calls)
@@ -209,7 +215,7 @@ describeFeature(feature, ({ Scenario }) => {
       And('the timeline is cached for the current hour', () => {
         const raw = cache.store.get(CURRENT_HOUR_KEY);
         if (raw === undefined) throw new Error('nothing cached');
-        expect(isVerdictTimeline(JSON.parse(raw))).toBe(true);
+        expect(isConditionsTimeline(JSON.parse(raw))).toBe(true);
       });
     }
   );
@@ -221,9 +227,9 @@ describeFeature(feature, ({ Scenario }) => {
     Given('an empty cache', () => {
       cache = memoryCache();
     });
-    When('the widget asks for the verdict at spot "atlantis"', async () => {
-      response = await handleVerdict(
-        new URL('https://worker.test/verdict?spot=atlantis'),
+    When('the widget asks for the conditions at spot "atlantis"', async () => {
+      response = await handleConditions(
+        new URL('https://worker.test/conditions?spot=atlantis'),
         cache,
         NOW,
         fakeOpenMeteo([])
@@ -242,9 +248,9 @@ describeFeature(feature, ({ Scenario }) => {
     Given('an empty cache and a forecast that fails', () => {
       cache = memoryCache();
     });
-    When('the widget asks for the verdict', async () => {
-      response = await handleVerdict(
-        new URL('https://worker.test/verdict'),
+    When('the widget asks for the conditions', async () => {
+      response = await handleConditions(
+        new URL('https://worker.test/conditions'),
         cache,
         NOW,
         failingFetch(calls)
@@ -257,66 +263,85 @@ describeFeature(feature, ({ Scenario }) => {
   });
 });
 
-describe('daylight API v2', () => {
+describe('conditions API v3', () => {
   it.each([
     'verdict:v2:donabate:2026-10-20T09',
     'verdict:v2:previous-engine:donabate:2026-10-20T09',
-  ])('does not reuse an earlier engine GO cached at %s', async (oldKey) => {
+    'conditions:v3:donabate:2026-10-20T09',
+  ])('never serves a v2 verdict payload cached at %s', async (key) => {
     const cache = memoryCache();
-    const legacy = buildTimeline(forecastHours(), launchSpot(), NOW);
-    // The old rules could mark 3s sea GO. Keep a fresh, valid v2 payload so this
-    // regression specifically exercises the engine-version cache boundary.
-    legacy.hours = legacy.hours.map((entry) => ({ ...entry, wavePeriodS: 3 }));
-    expect(legacy.hours[0]?.verdict).toBe('go');
-    expect(isVerdictTimeline(legacy)).toBe(true);
+    const legacy = {
+      schemaVersion: 2,
+      spot: { id: 'donabate', name: 'Donabate' },
+      generatedAt: new Date(NOW).toISOString(),
+      hours: buildConditionsTimeline(forecastHours(), launchSpot(), NOW).hours.map((entry) => ({
+        ...entry,
+        verdict: 'go',
+        board: 'longboard',
+        reason: 'worth going down',
+      })),
+    };
     const oldValue = JSON.stringify(legacy);
-    cache.store.set(oldKey, oldValue);
+    cache.store.set(key, oldValue);
     const calls: string[] = [];
 
-    const response = await handleVerdict(
-      new URL('https://worker.test/verdict'),
+    const response = await handleConditions(
+      new URL('https://worker.test/conditions'),
       cache,
       NOW,
-      fakeOpenMeteo(calls, 3)
+      fakeOpenMeteo(calls)
     );
     expect(response.status).toBe(200);
-    const timeline = await readTimeline(response);
-    expect(timeline.schemaVersion).toBe(2);
-    expect(timeline.hours[0]).toMatchObject({ verdict: 'maybe', wavePeriodS: 3 });
-    expect(timeline.hours[0]?.board).toBeUndefined();
+    const text = await response.text();
+    expect(text).not.toContain('"verdict"');
+    expect(text).not.toContain('"board"');
+    const timeline: unknown = JSON.parse(text);
+    expect(isConditionsTimeline(timeline)).toBe(true);
     expect(calls).toHaveLength(2);
-    expect(cache.store.get(CURRENT_HOUR_KEY)).toBe(JSON.stringify(timeline));
-    expect(cache.store.get(oldKey)).toBe(oldValue);
-    expect(cache.store.size).toBe(2);
+    expect(cache.store.get(CURRENT_HOUR_KEY)).toBe(text);
   });
 
-  it('marks every partly lit or dark hour dark, without a hidden board', () => {
-    const timeline = buildTimeline(forecastHours(), launchSpot(), NOW);
-    expect(timeline.schemaVersion).toBe(2);
+  it('rejects a v3 payload that carries any advice field', () => {
+    const timeline = buildConditionsTimeline(forecastHours(), launchSpot(), NOW);
+    expect(isConditionsTimeline(timeline)).toBe(true);
+    for (const field of ['verdict', 'reason', 'board']) {
+      expect(
+        isConditionsTimeline({ ...timeline, hours: [{ ...timeline.hours[0], [field]: 'go' }] })
+      ).toBe(false);
+    }
+    for (const field of ['swimVerdict', 'nextGoodWindow', 'verdict']) {
+      expect(isConditionsTimeline({ ...timeline, [field]: 'go' })).toBe(false);
+    }
+  });
+
+  it('marks every partly lit or dark hour as not daylight', () => {
+    const timeline = buildConditionsTimeline(forecastHours(), launchSpot(), NOW);
+    expect(timeline.schemaVersion).toBe(3);
     for (const entry of timeline.hours) {
       expect(entry.daylight).toBe(isDaylightHour(entry.time, launchSpot()));
       expect(Date.parse(entry.validUntil)).toBe(Date.parse(entry.time) + HOUR_MS);
-      if (!entry.daylight) {
-        expect(entry.verdict).toBe('dark');
-        expect(entry.board).toBeUndefined();
-      }
     }
     const { sunrise, sunset } = sunTimes(NOW, launchSpot().latitude, launchSpot().longitude);
     for (const boundary of [sunrise, sunset]) {
       if (boundary === undefined) throw new Error('missing sun boundary');
       const hour = new Date(Math.floor(boundary / HOUR_MS) * HOUR_MS).toISOString();
-      const entries = buildTimeline(forecastHours(), launchSpot(), Date.parse(hour)).hours;
-      expect(entries[0]).toMatchObject({ daylight: false, verdict: 'dark' });
+      const entries = buildConditionsTimeline(
+        forecastHours(),
+        launchSpot(),
+        Date.parse(hour)
+      ).hours;
+      expect(entries[0]).toMatchObject({ daylight: false });
     }
   });
 
   it('does not substitute future or expired data for current coverage', async () => {
-    expect(buildTimeline(forecastHours(), launchSpot(), MIDNIGHT - 1).hours).toEqual([]);
+    expect(buildConditionsTimeline(forecastHours(), launchSpot(), MIDNIGHT - 1).hours).toEqual([]);
     expect(
-      buildTimeline(forecastHours(), launchSpot(), MIDNIGHT + FORECAST_HOURS * HOUR_MS).hours
+      buildConditionsTimeline(forecastHours(), launchSpot(), MIDNIGHT + FORECAST_HOURS * HOUR_MS)
+        .hours
     ).toEqual([]);
-    const response = await handleVerdict(
-      new URL('https://worker.test/verdict'),
+    const response = await handleConditions(
+      new URL('https://worker.test/conditions'),
       memoryCache(),
       MIDNIGHT + FORECAST_HOURS * HOUR_MS,
       fakeOpenMeteo([])
@@ -332,9 +357,8 @@ describe('daylight API v2', () => {
       {
         hours: [
           {
-            ...buildTimeline(forecastHours(), launchSpot(), NOW).hours[0],
-            daylight: false,
-            verdict: 'go',
+            ...buildConditionsTimeline(forecastHours(), launchSpot(), NOW).hours[0],
+            daylight: !isDaylightHour('2026-10-20T09:00:00Z', launchSpot()),
           },
         ],
       },
@@ -342,11 +366,14 @@ describe('daylight API v2', () => {
       const cache = memoryCache();
       cache.store.set(
         CURRENT_HOUR_KEY,
-        JSON.stringify({ ...buildTimeline(forecastHours(), launchSpot(), NOW), ...change })
+        JSON.stringify({
+          ...buildConditionsTimeline(forecastHours(), launchSpot(), NOW),
+          ...change,
+        })
       );
       const calls: string[] = [];
-      const response = await handleVerdict(
-        new URL('https://worker.test/verdict'),
+      const response = await handleConditions(
+        new URL('https://worker.test/conditions'),
         cache,
         NOW,
         fakeOpenMeteo(calls)
@@ -356,37 +383,36 @@ describe('daylight API v2', () => {
     }
   });
 
-  it('serves the same conservative dark entry from cache across sunset', async () => {
+  it('serves the same conservative night entry from cache across sunset', async () => {
     const spot = launchSpot();
     const { sunset } = sunTimes(NOW, spot.latitude, spot.longitude);
     if (sunset === undefined) throw new Error('missing sunset');
     const cache = memoryCache();
     const calls: string[] = [];
     const first = await readTimeline(
-      await handleVerdict(
-        new URL('https://worker.test/verdict'),
+      await handleConditions(
+        new URL('https://worker.test/conditions'),
         cache,
         sunset - 1000,
         fakeOpenMeteo(calls)
       )
     );
     const second = await readTimeline(
-      await handleVerdict(
-        new URL('https://worker.test/verdict'),
+      await handleConditions(
+        new URL('https://worker.test/conditions'),
         cache,
         sunset + 1000,
         fakeOpenMeteo(calls)
       )
     );
-    expect(first.hours[0]).toMatchObject({ verdict: 'dark', daylight: false });
+    expect(first.hours[0]).toMatchObject({ daylight: false });
     expect(second).toEqual(first);
-    expect(second.hours[0]?.board).toBeUndefined();
     expect(calls).toHaveLength(2);
   });
 
   it('caps HTTP caching at the next forecast hour', async () => {
-    const response = await handleVerdict(
-      new URL('https://worker.test/verdict'),
+    const response = await handleConditions(
+      new URL('https://worker.test/conditions'),
       memoryCache(),
       Date.parse('2026-10-20T09:59:59Z'),
       fakeOpenMeteo([])
@@ -394,13 +420,6 @@ describe('daylight API v2', () => {
     expect(response.headers.get('Cache-Control')).toBe('public, max-age=1');
   });
 
-  it('rejects a board hidden in a dark cached entry', () => {
-    const timeline = buildTimeline(forecastHours(), launchSpot(), MIDNIGHT);
-    expect(isVerdictTimeline(timeline)).toBe(true);
-    expect(
-      isVerdictTimeline({ ...timeline, hours: [{ ...timeline.hours[0], board: 'sup' }] })
-    ).toBe(false);
-  });
   it('drops expired hours and uses the completion clock after a slow live fetch', async () => {
     const spot = launchSpot();
     const { sunset } = sunTimes(NOW, spot.latitude, spot.longitude);
@@ -410,8 +429,8 @@ describe('daylight API v2', () => {
     const spy = vi.spyOn(Date, 'now').mockImplementation(() => clock);
     const upstream = fakeOpenMeteo([]);
     try {
-      const response = await handleVerdict(
-        new URL('https://worker.test/verdict'),
+      const response = await handleConditions(
+        new URL('https://worker.test/conditions'),
         memoryCache(),
         undefined,
         async (input, init) => {
@@ -421,8 +440,7 @@ describe('daylight API v2', () => {
       );
       const timeline = await readTimeline(response);
       expect(Date.parse(timeline.hours[0]?.time ?? '')).toBe(boundary);
-      expect(timeline.hours[0]?.verdict).toBe('dark');
-      expect(timeline.hours[0]?.board).toBeUndefined();
+      expect(timeline.hours[0]?.daylight).toBe(false);
       expect(response.headers.get('Cache-Control')).toBe('public, max-age=300');
     } finally {
       spy.mockRestore();
@@ -432,11 +450,11 @@ describe('daylight API v2', () => {
   it('fails closed if a slow cache read outlives freshness or current coverage', async () => {
     for (const delay of [HOUR_MS, 41 * 60_000]) {
       let clock = NOW;
-      const cached = buildTimeline(forecastHours(), launchSpot(), NOW);
+      const cached = buildConditionsTimeline(forecastHours(), launchSpot(), NOW);
       if (delay < HOUR_MS) cached.hours = cached.hours.slice(0, 1);
       const spy = vi.spyOn(Date, 'now').mockImplementation(() => clock);
       try {
-        const response = await handleVerdict(new URL('https://worker.test/verdict'), {
+        const response = await handleConditions(new URL('https://worker.test/conditions'), {
           get: async () => {
             clock += delay;
             return JSON.stringify(cached);
@@ -452,8 +470,8 @@ describe('daylight API v2', () => {
   });
 
   it('keeps an explicitly injected clock fixed across async work', async () => {
-    const response = await handleVerdict(
-      new URL('https://worker.test/verdict'),
+    const response = await handleConditions(
+      new URL('https://worker.test/conditions'),
       memoryCache(),
       NOW,
       fakeOpenMeteo([])
@@ -462,11 +480,11 @@ describe('daylight API v2', () => {
   });
 
   it('rejects nonfinite and negative cached measurements', () => {
-    const timeline = buildTimeline(forecastHours(), launchSpot(), NOW);
-    for (const field of ['waveHeightM', 'wavePeriodS', 'windSpeedKmh']) {
+    const timeline = buildConditionsTimeline(forecastHours(), launchSpot(), NOW);
+    for (const field of ['waveHeightM', 'wavePeriodS', 'windSpeedKmh', 'windGustKmh']) {
       for (const value of [-1, NaN, Infinity, -Infinity]) {
         expect(
-          isVerdictTimeline({ ...timeline, hours: [{ ...timeline.hours[0], [field]: value }] })
+          isConditionsTimeline({ ...timeline, hours: [{ ...timeline.hours[0], [field]: value }] })
         ).toBe(false);
       }
     }
