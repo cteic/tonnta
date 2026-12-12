@@ -7,5 +7,7 @@ export {
   ScrollView,
   Button as TamaguiButton,
   TamaguiProvider,
+  Theme,
   styled,
+  useThemeName,
 } from 'tamagui';

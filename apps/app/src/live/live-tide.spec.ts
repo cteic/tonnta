@@ -1,8 +1,16 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
-import type { LiveTideState } from './live-tide';
-import { applyLiveMessage, EMPTY_LIVE_TIDE, formatLevel, formatSince } from './live-tide';
+import type { LiveTideState, SpotConnection, SpotLiveTide } from './live-tide';
+import {
+  applyLiveMessage,
+  applySpotLiveMessage,
+  connectionFor,
+  EMPTY_LIVE_TIDE,
+  formatLevel,
+  formatSince,
+  liveTideFor,
+} from './live-tide';
 import type { SseMessage, SseParser } from './sse';
 import { createSseParser } from './sse';
 
@@ -145,4 +153,41 @@ describeFeature(feature, ({ Scenario }) => {
       }
     );
   });
+  Scenario("Switching spot never shows the last spot's gauge", ({ Given, When, Then, And }) => {
+    let held: SpotLiveTide = { spotId: 'donabate', tide: EMPTY_LIVE_TIDE };
+    Given('live readings held for Donabate', () => {
+      held = applySpotLiveMessage(held, { spotId: 'donabate', message: snapshotMessage(6) });
+      expect(liveTideFor(held, 'donabate').readings.length).toBeGreaterThan(0);
+    });
+    When('the spot changes to Lahinch before its gauge has spoken', () => undefined);
+    Then('the card shows no readings for Lahinch', () => {
+      expect(liveTideFor(held, 'lahinch')).toEqual(EMPTY_LIVE_TIDE);
+    });
+    And("Lahinch's first snapshot replaces nothing from Donabate", () => {
+      held = applySpotLiveMessage(held, { spotId: 'lahinch', message: snapshotMessage(2) });
+      expect(held.spotId).toBe('lahinch');
+      expect(liveTideFor(held, 'lahinch').readings).toHaveLength(2);
+    });
+  });
+
+  Scenario(
+    "Changing spot does not carry the last gauge's live status",
+    ({ Given, When, Then, And }) => {
+      const held: SpotConnection = { spotId: 'donabate', status: 'live', lastActivityAt: START };
+      Given('a live connection held for Donabate', () => {
+        expect(connectionFor(held, 'donabate')).toEqual({
+          spotId: 'donabate',
+          status: 'live',
+          lastActivityAt: START,
+        });
+      });
+      When('the spot changes to Lahinch before its stream has reported', () => undefined);
+      Then('the card shows Lahinch as connecting', () => {
+        expect(connectionFor(held, 'lahinch').status).toBe('connecting');
+      });
+      And('it shows no activity time from Donabate', () => {
+        expect(connectionFor(held, 'lahinch').lastActivityAt).toBeUndefined();
+      });
+    }
+  );
 });

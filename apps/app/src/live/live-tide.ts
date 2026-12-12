@@ -1,6 +1,7 @@
 import { isRecord } from '@tonnta/data';
 import type { TideGaugeReading, TideTrend } from '@tonnta/types';
 
+import type { LiveStatus } from './live-connection';
 import type { SseMessage } from './sse';
 
 /** What the live tide card shows, folded from the worker's `/live` stream. */
@@ -85,4 +86,39 @@ export function formatSince(elapsedMs: number): string {
   if (seconds < 5) return 'just now';
   if (seconds < 60) return `${seconds}s ago`;
   return `${Math.floor(seconds / 60)} min ago`;
+}
+
+/** Live tide readings tagged with the spot whose gauge sent them. */
+export interface SpotLiveTide {
+  spotId: string;
+  tide: LiveTideState;
+}
+
+export interface SpotLiveMessage {
+  spotId: string;
+  message: SseMessage;
+}
+
+/**
+ * Fold a stream event for one spot. A message from another spot starts that
+ * spot from empty, so one gauge's readings never show under another's name.
+ */
+export function applySpotLiveMessage(held: SpotLiveTide, action: SpotLiveMessage): SpotLiveTide {
+  const base = held.spotId === action.spotId ? held.tide : EMPTY_LIVE_TIDE;
+  return { spotId: action.spotId, tide: applyLiveMessage(base, action.message) };
+}
+
+/** The readings to show for `spotId`: empty until its own gauge has spoken. */
+export function liveTideFor(held: SpotLiveTide, spotId: string): LiveTideState {
+  return held.spotId === spotId ? held.tide : EMPTY_LIVE_TIDE;
+}
+
+export interface SpotConnection {
+  spotId: string;
+  status: LiveStatus;
+  lastActivityAt?: number;
+}
+
+export function connectionFor(held: SpotConnection, spotId: string): SpotConnection {
+  return held.spotId === spotId ? held : { spotId, status: 'connecting' };
 }

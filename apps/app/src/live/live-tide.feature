@@ -32,3 +32,15 @@ Feature: Following the live tide gauge stream
 
   Scenario: The status line says how long ago the stream last spoke
     Then 2 seconds prints as "just now", 18 seconds as "18s ago" and 150 seconds as "2 min ago"
+
+  Scenario: Switching spot never shows the last spot's gauge
+    Given live readings held for Donabate
+    When the spot changes to Lahinch before its gauge has spoken
+    Then the card shows no readings for Lahinch
+    And Lahinch's first snapshot replaces nothing from Donabate
+
+  Scenario: Changing spot does not carry the last gauge's live status
+    Given a live connection held for Donabate
+    When the spot changes to Lahinch before its stream has reported
+    Then the card shows Lahinch as connecting
+    And it shows no activity time from Donabate
