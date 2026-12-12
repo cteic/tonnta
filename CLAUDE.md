@@ -59,6 +59,11 @@ pnpm build:packages  # build packages before the apps
 `dev` is the integration branch and the repo default; feature branches come off
 `dev` and PR back to it. `main` is production.
 
+To release, merge the open `chore: release x.y.z` PR into `dev`, then PR `dev`
+to `main` with a merge commit straight away. release-please tags the version
+when it reaches `main`. A change that lands on `dev` in between ships too, but
+is listed under the next version.
+
 ## Verification
 
 ```sh
