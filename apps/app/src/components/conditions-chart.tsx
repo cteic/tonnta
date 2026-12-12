@@ -5,12 +5,12 @@ import { View } from 'react-native';
 
 import Svg, { Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { Text, XStack, YStack } from '@tonnta/ui';
-import { colors } from '@tonnta/ui/theme';
+import { Text, useThemeName, XStack, YStack } from '@tonnta/ui';
 
 import type { ChartBox } from '@/chart/chart-geometry';
 import { buildChartGeometry, hourIndexAt } from '@/chart/chart-geometry';
 import { useAnalytics } from '@/lib/analytics';
+import { baseThemeName, chartPalette } from '@/lib/chart-palette';
 import { formatHour } from '@/lib/format';
 import type { SurfChartHour } from '@/lib/surf-forecast';
 import { surfChartHourLabel } from '@/lib/surf-forecast';
@@ -32,6 +32,7 @@ interface ConditionsChartProps {
  */
 export function ConditionsChart({ spotId, hours, timezone }: ConditionsChartProps) {
   const { track } = useAnalytics();
+  const palette = chartPalette(baseThemeName(useThemeName()));
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState(0);
   // Page x of the chart's left edge, taken when a touch starts. Move events
@@ -105,16 +106,16 @@ export function ConditionsChart({ spotId, hours, timezone }: ConditionsChartProp
                   y={BOX_MARGINS.top}
                   width={Math.max(band.width - 1, 0)}
                   height={HEIGHT - BOX_MARGINS.top - BOX_MARGINS.bottom}
-                  fill={colors.inkOnLight}
-                  opacity={0.35}
+                  fill={palette.night}
+                  opacity={palette.nightOpacity}
                 />
               )
             )}
-            <Path d={geometry.waveArea} fill={colors.fog} opacity={0.18} />
-            <Path d={geometry.waveLine} stroke={colors.fog} strokeWidth={2} fill="none" />
+            <Path d={geometry.waveArea} fill={palette.wave} opacity={0.18} />
+            <Path d={geometry.waveLine} stroke={palette.wave} strokeWidth={2} fill="none" />
             <Path
               d={geometry.windLine}
-              stroke={colors.mutedOnDark}
+              stroke={palette.wind}
               strokeWidth={1.5}
               strokeDasharray="4 4"
               fill="none"
@@ -124,7 +125,7 @@ export function ConditionsChart({ spotId, hours, timezone }: ConditionsChartProp
               x2={marker}
               y1={BOX_MARGINS.top}
               y2={HEIGHT - BOX_MARGINS.bottom}
-              stroke={colors.dawnAmber}
+              stroke={palette.marker}
               strokeWidth={2}
             />
             {geometry.ticks.map((tick) => (
@@ -133,7 +134,7 @@ export function ConditionsChart({ spotId, hours, timezone }: ConditionsChartProp
                 x={tick.x}
                 y={HEIGHT - 6}
                 fontSize={11}
-                fill={colors.mutedOnDark}
+                fill={palette.label}
                 textAnchor="middle"
               >
                 {formatHour(tick.time, timezone)}

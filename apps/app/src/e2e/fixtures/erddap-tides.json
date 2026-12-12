@@ -1,0 +1,20 @@
+{
+  "table": {
+    "columnNames": ["time", "stationID", "tide_time_category", "Water_Level_ODMalin"],
+    "columnTypes": ["String", "String", "String", "double"],
+    "columnUnits": ["UTC", null, null, "metres"],
+    "rows": [
+      ["2026-12-12T13:05:00Z", "Skerries", "HIGH", 1.884],
+      ["2026-12-12T19:15:00Z", "Skerries", "LOW", -1.626],
+      ["2026-12-13T01:35:00Z", "Skerries", "HIGH", 1.483],
+      ["2026-12-13T07:20:00Z", "Skerries", "LOW", -1.451],
+      ["2026-12-13T13:40:00Z", "Skerries", "HIGH", 1.824],
+      ["2026-12-13T19:55:00Z", "Skerries", "LOW", -1.564],
+      ["2026-12-14T02:15:00Z", "Skerries", "HIGH", 1.394],
+      ["2026-12-14T08:00:00Z", "Skerries", "LOW", -1.347],
+      ["2026-12-14T14:20:00Z", "Skerries", "HIGH", 1.738],
+      ["2026-12-14T20:35:00Z", "Skerries", "LOW", -1.493],
+      ["2026-12-15T02:55:00Z", "Skerries", "HIGH", 1.299]
+    ]
+  }
+}

@@ -12,13 +12,18 @@ export type BuoyState =
 
 const REFRESH_MS = 15 * 60_000;
 
+export interface StationState {
+  stationId: string | undefined;
+  state: BuoyState;
+}
+
 /** Latest buoy reading, refreshed while foregrounded and on return to the app. */
 export function useBuoy(stationId: string | undefined): BuoyState {
-  const [state, setState] = useState<BuoyState>({ status: 'loading' });
+  const [held, setHeld] = useState<StationState>({ stationId, state: { status: 'loading' } });
 
   useEffect(() => {
     if (stationId === undefined) {
-      setState({ status: 'ready', observation: undefined });
+      setHeld({ stationId, state: { status: 'ready', observation: undefined } });
       return undefined;
     }
     let cancelled = false;
@@ -28,10 +33,13 @@ export function useBuoy(stationId: string | undefined): BuoyState {
         const observation = await fetchBuoyObservation(stationId);
         if (cancelled) return;
         previous = observation ?? previous;
-        setState({ status: 'ready', observation });
+        setHeld({ stationId, state: { status: 'ready', observation } });
       } catch {
         if (!cancelled)
-          setState(previous === undefined ? { status: 'error' } : { status: 'error', previous });
+          setHeld({
+            stationId,
+            state: previous === undefined ? { status: 'error' } : { status: 'error', previous },
+          });
       }
     };
     void refresh();
@@ -46,7 +54,11 @@ export function useBuoy(stationId: string | undefined): BuoyState {
     };
   }, [stationId]);
 
-  return state;
+  return buoyStateFor(held, stationId);
+}
+
+export function buoyStateFor(held: StationState, stationId: string | undefined): BuoyState {
+  return held.stationId === stationId ? held.state : { status: 'loading' };
 }
 
 /** The reading to show: the latest, or the last good one while a refresh has failed. */
