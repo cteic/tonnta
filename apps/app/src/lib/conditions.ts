@@ -1,6 +1,5 @@
 import {
   applySwimWaterQuality,
-  assessHour,
   assessSwimHour,
   currentHourOf,
   DEFAULT_SPOT_ID,
@@ -12,21 +11,14 @@ import {
   getSpot,
   getWaterQualityStatus,
   headlineFor,
-  isDaylightHour,
   isWaterQualityUnknown,
-  nextGoodWindow,
-  summarizeDays,
 } from '@tonnta/data';
-import type { GoodWindow, Headline, SwimWindow } from '@tonnta/data';
+import type { Headline, SwimWindow } from '@tonnta/data';
 import type {
-  Board,
-  DailySummary,
   HourlyConditions,
   Spot,
   SwimVerdictResult,
   TideEvent,
-  Verdict,
-  VerdictResult,
   WaterQualityAlert,
   WaterQualityCheck,
   WaterQualityStatus,
@@ -37,17 +29,6 @@ import type {
  * device; a cached worker proxy takes over when spots and users grow.
  */
 
-/** One hour of the 24-hour chart. */
-export interface ChartHour {
-  time: string;
-  waveHeightM: number;
-  windSpeedKmh: number;
-  verdict: Verdict;
-  /** Whether the complete displayed hour falls inside daylight. */
-  daylight: boolean;
-  board?: Board;
-}
-
 /** Hours the conditions chart spans, from the current hour. */
 export const CHART_HOURS = 24;
 
@@ -57,16 +38,9 @@ export interface SpotOutlook {
   loadedAt: number;
   /** Retained locally so sunrise/sunset transitions never need a network request. */
   forecastHours: HourlyConditions[];
-  /** Verdict for the hour in progress. */
-  now: VerdictResult;
   /** What the hero leads with: the verdict in daylight, sunrise and first light after dark. */
   headline: Headline;
   currentHour?: HourlyConditions;
-  nextWindow?: GoodWindow;
-  /** One entry per day, session hours only — the 7-day strip. */
-  days: DailySummary[];
-  /** The current hour and the 23 after it, each with its verdict. */
-  hours: ChartHour[];
   tides: TideEvent[];
   /** Snámh: the swim verdict for the hour in progress. */
   swimNow: SwimVerdictResult;
@@ -82,25 +56,6 @@ export interface SpotOutlook {
 }
 
 const NO_DATA = 'No forecast data. Check back shortly.';
-
-export function chartHoursAt(hours: HourlyConditions[], spot: Spot, now: number): ChartHour[] {
-  const from = currentHourOf(hours, now);
-  if (from === undefined || Date.parse(from.time) > now || Date.parse(from.time) + 3_600_000 <= now)
-    return [];
-  const start = hours.indexOf(from);
-  return hours.slice(Math.max(start, 0), Math.max(start, 0) + CHART_HOURS).map((hour) => {
-    const result = assessHour(hour, spot);
-    const entry: ChartHour = {
-      time: hour.time,
-      waveHeightM: hour.waveHeightM,
-      windSpeedKmh: hour.windSpeedKmh,
-      verdict: result.verdict,
-      daylight: isDaylightHour(hour.time, spot),
-    };
-    if (entry.daylight && result.board !== undefined) entry.board = result.board;
-    return entry;
-  });
-}
 
 /** The worker's cached forecast. Override to point a dev build at `wrangler dev`. */
 export const FORECAST_URL =
@@ -198,10 +153,6 @@ export async function loadSpotOutlook(
   const waterQualityStatus = getWaterQualityStatus(waterQualityCheck, waterQuality, nowMs);
   const currentHour = currentHourOf(hours, nowMs);
   const headline = headlineFor(hours, spot, nowMs);
-  const now: VerdictResult =
-    currentHour !== undefined
-      ? assessHour(currentHour, spot)
-      : { verdict: 'flat', reason: NO_DATA };
   const swimNow = applySwimWaterQuality(
     currentHour !== undefined
       ? assessSwimHour(currentHour, tides)
@@ -214,10 +165,7 @@ export async function loadSpotOutlook(
     spot,
     loadedAt: nowMs,
     forecastHours: hours,
-    now,
     headline,
-    days: summarizeDays(hours, spot),
-    hours: chartHoursAt(hours, spot, nowMs),
     tides,
     swimNow,
     waterQualityCheck,
@@ -239,10 +187,6 @@ export async function loadSpotOutlook(
       waterQuality,
       waterQualityStatus
     );
-  }
-  const window = nextGoodWindow(hours, spot, nowMs);
-  if (window !== undefined) {
-    outlook.nextWindow = window;
   }
   return outlook;
 }

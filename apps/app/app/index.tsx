@@ -141,10 +141,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (outlook === undefined) return;
-    track(
-      'outlook_viewed',
-      Platform.OS === 'web' ? outlookViewed(outlook) : { spot: outlook.spot.id }
-    );
+    track('outlook_viewed', outlookViewed(outlook));
   }, [outlook, track]);
 
   return (

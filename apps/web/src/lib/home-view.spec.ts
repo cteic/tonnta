@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { assessHour, getSpot, headlineFor, summarizeDayFacts, summarizeDays } from '@tonnta/data';
+import { assessHour, getSpot, headlineFor, summarizeDayFacts } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 import { ThemeProvider } from '@tonnta/web-shell';
@@ -51,7 +51,6 @@ function goConditions(): SpotConditions {
     board: 'longboard',
     headline: headlineFor(hours, spot, NOW),
     currentHour,
-    days: summarizeDays(hours, spot),
     dayFacts: summarizeDayFacts(hours, spot),
     hours,
     tides: [{ time: '2026-07-04T15:00:00Z', kind: 'high', heightM: 1.9 }],

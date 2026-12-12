@@ -1,4 +1,3 @@
-import type { ChartHour } from '../lib/conditions';
 import type { SurfChartHour } from '../lib/surf-forecast';
 
 /**
@@ -26,7 +25,7 @@ export interface AxisTick {
   time: string;
 }
 
-export interface ChartGeometry<Hour extends SurfChartHour = ChartHour> {
+export interface ChartGeometry<Hour extends SurfChartHour = SurfChartHour> {
   bands: (Hour & ChartBand)[];
   waveLine: string;
   waveArea: string;
@@ -126,23 +125,4 @@ export function hourIndexAt(x: number, count: number, box: ChartBox): number {
   const plotWidth = Math.max(box.width - box.left - box.right, 1);
   const index = Math.floor(((x - box.left) / plotWidth) * count);
   return Math.min(Math.max(index, 0), count - 1);
-}
-
-/** Longest unbroken run of GO hours, for the chart's spoken summary. */
-export function longestGoRun(hours: ChartHour[]): { start: string; end: string } | undefined {
-  let best: { from: number; to: number } | undefined;
-  let runStart = -1;
-  hours.forEach((hour, index) => {
-    if (hour.daylight && hour.verdict === 'go') {
-      if (runStart === -1) runStart = index;
-      if (best === undefined || index - runStart > best.to - best.from)
-        best = { from: runStart, to: index };
-    } else {
-      runStart = -1;
-    }
-  });
-  if (best === undefined) return undefined;
-  const start = hours[best.from]?.time;
-  const end = hours[best.to]?.time;
-  return start === undefined || end === undefined ? undefined : { start, end };
 }
