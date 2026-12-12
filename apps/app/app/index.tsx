@@ -5,7 +5,7 @@ import { Platform, Pressable } from 'react-native';
 import { useURL } from 'expo-linking';
 import { Link } from 'expo-router';
 
-import { DEFAULT_SPOT_ID, getSpot } from '@tonnta/data';
+import { DEFAULT_SPOT_ID } from '@tonnta/data';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import { BuoyCard } from '@/components/buoy-card';
@@ -16,6 +16,8 @@ import { Body, Eyebrow, Screen } from '@/components/screen';
 import { useAnalytics } from '@/lib/analytics';
 import { outlookViewed } from '@/lib/analytics-events';
 import { discForSky, E2E_BUILD, nextDiscClock, pinSkyClock, skyFromUrl } from '@/lib/e2e-clock';
+import { appSpot, spotTitle } from '@/lib/settings';
+import { useSettings } from '@/lib/settings-store';
 import { useBuoy } from '@/lib/use-buoy';
 import type { BuoyState } from '@/lib/use-buoy';
 import type { OutlookState } from '@/lib/use-spot-outlook';
@@ -118,22 +120,23 @@ function OutlookBody({ state, mode, buoyState }: OutlookBodyProps) {
 }
 
 /** In an end-to-end build, `tonnta://?sky=night` or `?sky=day` shows that sky at any hour. */
-function useE2eSky() {
+function useE2eSky(latitude: number, longitude: number) {
   // The raw link, not the route params: Expo Router drops the query of a link to the root.
   const sky = skyFromUrl(useURL());
   useEffect(() => {
     const disc = discForSky(sky);
     if (!E2E_BUILD || disc === undefined) return;
-    const spot = getSpot(DEFAULT_SPOT_ID);
-    if (spot === undefined) return;
-    pinSkyClock(nextDiscClock(Date.now(), spot.latitude, spot.longitude, disc));
-  }, [sky]);
+    pinSkyClock(nextDiscClock(Date.now(), latitude, longitude, disc));
+  }, [sky, latitude, longitude]);
 }
 
 export default function HomeScreen() {
-  useE2eSky();
-  const state = useSpotOutlook(DEFAULT_SPOT_ID);
-  const buoyState = useBuoy(IS_NATIVE ? getSpot(DEFAULT_SPOT_ID)?.buoyStationId : undefined);
+  const { spotId } = useSettings();
+  // Native follows the spot chosen in Spots; the web build keeps the launch spot.
+  const spot = appSpot(IS_NATIVE ? spotId : DEFAULT_SPOT_ID);
+  useE2eSky(spot.latitude, spot.longitude);
+  const state = useSpotOutlook(spot.id);
+  const buoyState = useBuoy(IS_NATIVE ? spot.buoyStationId : undefined);
   const [mode, setMode] = useState<Mode>('surf');
   const { track } = useAnalytics();
   const outlook = state.status === 'ready' ? state.outlook : undefined;
@@ -159,9 +162,41 @@ export default function HomeScreen() {
           >
             Tonnta
           </Text>
-          <Eyebrow>Domhnach Bat · Donabate</Eyebrow>
+          {IS_NATIVE ? (
+            <Link href="/spots" asChild>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Spot: ${spot.name}`}
+                accessibilityHint="Choose another spot"
+                testID="open-spots"
+                hitSlop={8}
+              >
+                <XStack alignItems="center" gap="$3">
+                  <Eyebrow>{spotTitle(spot)}</Eyebrow>
+                  <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$accent">
+                    Change
+                  </Text>
+                </XStack>
+              </Pressable>
+            </Link>
+          ) : (
+            <Eyebrow>{spotTitle(spot)}</Eyebrow>
+          )}
         </YStack>
-        {IS_NATIVE ? null : (
+        {IS_NATIVE ? (
+          <Link href="/settings" asChild>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              testID="open-settings"
+              hitSlop={12}
+            >
+              <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+                Settings
+              </Text>
+            </Pressable>
+          </Link>
+        ) : (
           <XStack gap="$7">
             {NAV_LINKS.map((link) => (
               <Link key={link.href} href={link.href}>
@@ -176,8 +211,19 @@ export default function HomeScreen() {
 
       {IS_NATIVE ? null : <ModeToggle mode={mode} onChange={setMode} />}
       <OutlookBody state={state} mode={IS_NATIVE ? 'surf' : mode} buoyState={buoyState} />
-      <LiveTideCard spotId={DEFAULT_SPOT_ID} />
-      {IS_NATIVE ? <BuoyCard spotId={DEFAULT_SPOT_ID} state={buoyState} /> : null}
+      {spot.tideGaugeId !== undefined ? <LiveTideCard spotId={spot.id} /> : null}
+      {IS_NATIVE && spot.tideStationId !== undefined ? (
+        <Link href="/tides" asChild>
+          <Pressable accessibilityRole="button" testID="open-tides" hitSlop={8}>
+            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+              Today's and tomorrow's tide times →
+            </Text>
+          </Pressable>
+        </Link>
+      ) : null}
+      {IS_NATIVE && spot.buoyStationId !== undefined ? (
+        <BuoyCard spotId={spot.id} state={buoyState} />
+      ) : null}
     </Screen>
   );
 }

@@ -10,7 +10,7 @@
     "scheme": "tonnta",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#0B161E",
     "assetBundlePatterns": ["**/*"],
     "ios": {

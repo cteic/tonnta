@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { getSpot } from '@tonnta/data';
 
 import type { SpotOutlook } from './conditions';
-import { outlookRefreshState } from './use-spot-outlook';
+import type { SpotOutlookState } from './use-spot-outlook';
+import { outlookRefreshState, outlookStateFor } from './use-spot-outlook';
 
 vi.mock('react-native', () => ({ AppState: {} }));
 
@@ -57,5 +58,14 @@ describe('Native restricted-outlook refresh state', () => {
     expect(hook).toContain("setState(outlookRefreshState(lastOutlook, 'loading'))");
     expect(hook).toContain("setState(outlookRefreshState(lastOutlook, 'error', message))");
     expect(view).toContain('<Body>{outlook.refreshWarning}</Body>');
+  });
+
+  it('shows loading, not the last spot, once the spot changes', () => {
+    const held: SpotOutlookState = {
+      spotId: 'donabate',
+      state: { status: 'ready', outlook: restricted },
+    };
+    expect(outlookStateFor(held, 'donabate')).toEqual({ status: 'ready', outlook: restricted });
+    expect(outlookStateFor(held, 'lahinch')).toEqual({ status: 'loading' });
   });
 });
