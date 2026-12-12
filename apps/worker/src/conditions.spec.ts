@@ -212,10 +212,15 @@ describeFeature(feature, ({ Scenario }) => {
         expect(timeline.spot.id).toBe('donabate');
         expect(calls).toHaveLength(2);
       });
-      And('the timeline is cached for the current hour', () => {
-        const raw = cache.store.get(CURRENT_HOUR_KEY);
-        if (raw === undefined) throw new Error('nothing cached');
-        expect(isConditionsTimeline(JSON.parse(raw))).toBe(true);
+      And('the timeline is cached for the current hour', async () => {
+        const later = await handleConditions(
+          new URL('https://worker.test/conditions'),
+          cache,
+          NOW,
+          failingFetch([])
+        );
+        expect(later.status).toBe(200);
+        expect((await readTimeline(later)).hours).toHaveLength(24);
       });
     }
   );
@@ -256,9 +261,17 @@ describeFeature(feature, ({ Scenario }) => {
         failingFetch(calls)
       );
     });
-    Then('the response status is 502', () => {
+    Then('the response status is 502', async () => {
       expect(response?.status).toBe(502);
-      expect(cache.store.size).toBe(0);
+      const retryCalls: string[] = [];
+      const retry = await handleConditions(
+        new URL('https://worker.test/conditions'),
+        cache,
+        NOW,
+        fakeOpenMeteo(retryCalls)
+      );
+      expect(retry.status).toBe(200);
+      expect(retryCalls).toHaveLength(2);
     });
   });
 });
@@ -298,7 +311,14 @@ describe('conditions API v3', () => {
     const timeline: unknown = JSON.parse(text);
     expect(isConditionsTimeline(timeline)).toBe(true);
     expect(calls).toHaveLength(2);
-    expect(cache.store.get(CURRENT_HOUR_KEY)).toBe(text);
+    const later = await handleConditions(
+      new URL('https://worker.test/conditions'),
+      cache,
+      NOW,
+      failingFetch([])
+    );
+    expect(later.status).toBe(200);
+    expect(await readTimeline(later)).toEqual(timeline);
   });
 
   it('rejects a v3 payload that carries any advice field', () => {
@@ -488,5 +508,52 @@ describe('conditions API v3', () => {
         ).toBe(false);
       }
     }
+  });
+
+  it('serves and caches a valid timeline when upstream hours arrive out of order', async () => {
+    const shuffled: typeof fetch = async (input) => {
+      const response = await fakeOpenMeteo([])(input);
+      const payload: unknown = await response.json();
+      if (typeof payload !== 'object' || payload === null || !('hourly' in payload))
+        throw new Error('unexpected fixture');
+      const hourly: unknown = payload.hourly;
+      if (typeof hourly !== 'object' || hourly === null) throw new Error('unexpected fixture');
+      const reversed = Object.fromEntries(
+        Object.entries(hourly).map(([name, series]) => [
+          name,
+          Array.isArray(series) ? [...series].reverse() : series,
+        ])
+      );
+      return new Response(JSON.stringify({ hourly: reversed }), { status: 200 });
+    };
+    const cache = memoryCache();
+
+    const response = await handleConditions(
+      new URL('https://worker.test/conditions'),
+      cache,
+      NOW,
+      shuffled
+    );
+    expect(response.status).toBe(200);
+    const timeline = await readTimeline(response);
+    expect(timeline.hours[0]?.time).toBe('2026-10-20T09:00:00Z');
+    expect(timeline.hours).toHaveLength(24);
+
+    const later = await handleConditions(
+      new URL('https://worker.test/conditions'),
+      cache,
+      NOW,
+      failingFetch([])
+    );
+    expect(await readTimeline(later)).toEqual(timeline);
+  });
+
+  it('keeps one entry per hour when the forecast repeats an hour', () => {
+    const hours = forecastHours();
+    const repeated = hours[9];
+    if (repeated === undefined) throw new Error('fixture too short');
+    const timeline = buildConditionsTimeline([repeated, ...hours], launchSpot(), NOW);
+    expect(timeline.hours.filter((hour) => hour.time === repeated.time)).toHaveLength(1);
+    expect(isConditionsTimeline(timeline)).toBe(true);
   });
 });
