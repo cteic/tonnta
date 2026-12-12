@@ -212,6 +212,15 @@ export default function HomeScreen() {
       {IS_NATIVE ? null : <ModeToggle mode={mode} onChange={setMode} />}
       <OutlookBody state={state} mode={IS_NATIVE ? 'surf' : mode} buoyState={buoyState} />
       {spot.tideGaugeId !== undefined ? <LiveTideCard spotId={spot.id} /> : null}
+      {IS_NATIVE && spot.tideStationId !== undefined ? (
+        <Link href="/tides" asChild>
+          <Pressable accessibilityRole="button" testID="open-tides" hitSlop={8}>
+            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+              Today's and tomorrow's tide times →
+            </Text>
+          </Pressable>
+        </Link>
+      ) : null}
       {IS_NATIVE && spot.buoyStationId !== undefined ? (
         <BuoyCard spotId={spot.id} state={buoyState} />
       ) : null}
