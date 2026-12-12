@@ -5,11 +5,9 @@ import { StatusBar } from 'expo-status-bar';
 
 import { colors, tamaguiConfig, TamaguiProvider } from '@tonnta/ui';
 
-import { AnalyticsProvider } from '@/lib/analytics';
+import '@/e2e/fixture-switch';
 
-if (process.env.EXPO_PUBLIC_E2E === '1') {
-  require('@/e2e/install-fixture-fetch');
-}
+import { AnalyticsProvider } from '@/lib/analytics';
 
 /**
  * Root layout: Tamagui provider over a headerless native stack. On web the

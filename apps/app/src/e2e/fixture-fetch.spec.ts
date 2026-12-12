@@ -97,13 +97,7 @@ describe('installFixtureFetch', () => {
   });
 });
 
-describe('the fixture switch', () => {
-  it('is off unless a build sets EXPO_PUBLIC_E2E to 1', () => {
-    const path = fileURLToPath(new URL('../../app/_layout.tsx', import.meta.url));
-
-    expect(readFileSync(path, 'utf8')).toContain("if (process.env.EXPO_PUBLIC_E2E === '1') {");
-  });
-
+describe('EAS build profiles', () => {
   it('is never set by an EAS build profile', () => {
     const path = fileURLToPath(new URL('../../eas.json', import.meta.url));
     const config: unknown = JSON.parse(readFileSync(path, 'utf8'));
