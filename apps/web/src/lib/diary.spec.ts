@@ -12,7 +12,6 @@ function conditionsWith(overrides: Partial<SessionConditions> = {}): SessionCond
     wavePeriodS: 5,
     windSpeedKmh: 12,
     windState: 'cross-off',
-    verdict: 'go',
     ...overrides,
   };
 }

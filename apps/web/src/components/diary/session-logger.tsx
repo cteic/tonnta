@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-import { DEFAULT_SPOT_ID, getSpot, SPOTS } from '@tonnta/data';
-import type { Board } from '@tonnta/types';
+import { compassPoint, DEFAULT_SPOT_ID, getSpot, SPOTS, WIND_STATE_LABEL } from '@tonnta/data';
+import type { Board, TideEvent } from '@tonnta/types';
 
 import type {
   BeachReport,
@@ -73,34 +73,58 @@ function formatWhen(timestamp: string, spotId: string): string {
   }).format(new Date(timestamp));
 }
 
-function ForecastComparison({
-  snapshot,
-  spotId,
-}: {
+function formatTide(event: TideEvent, spotId: string): string {
+  return `${event.kind === 'high' ? 'High' : 'Low'} ${event.heightM.toFixed(2)} m at ${formatWhen(event.time, spotId)}`;
+}
+
+export interface ForecastComparisonProps {
   snapshot: ForecastSnapshot | undefined;
   spotId: string;
-}) {
+}
+
+/** Saved raw forecast values for a visit. Facts only: no verdict, reason or board. */
+export function ForecastComparison({ snapshot, spotId }: ForecastComparisonProps) {
   if (snapshot === undefined)
     return (
       <p style={{ margin: 0 }}>
         No saved forecast for this visit. You can still record what you saw.
       </p>
     );
+  const { hour, tide } = snapshot;
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      <strong>Saved model assessment: {snapshot.verdict.verdict.toUpperCase()}</strong>
-      <span>{snapshot.verdict.reason}</span>
+      <strong>Saved forecast values</strong>
       <span>
-        {snapshot.hour.waveHeightM.toFixed(1)}m open-water waves ·{' '}
-        {snapshot.hour.wavePeriodS.toFixed(1)}s · {Math.round(snapshot.hour.windSpeedKmh)}km/h wind
+        Waves {hour.waveHeightM.toFixed(1)} m open water · {hour.wavePeriodS.toFixed(1)} s · from{' '}
+        {compassPoint(hour.waveDirectionDeg)} ({Math.round(hour.waveDirectionDeg)}°)
       </span>
+      <span>
+        Wind {Math.round(hour.windSpeedKmh)} km/h, gusts {Math.round(hour.windGustKmh)} km/h · from{' '}
+        {compassPoint(hour.windDirectionDeg)} ({Math.round(hour.windDirectionDeg)}°),{' '}
+        {WIND_STATE_LABEL[hour.windState]}
+      </span>
+      <span>
+        Sea temperature {hour.seaTempC === undefined ? 'Unknown' : `${hour.seaTempC.toFixed(1)}°C`}
+      </span>
+      {tide === undefined ? (
+        <span>Tide: not saved</span>
+      ) : (
+        <span>
+          Tide (metres relative to {tide.datum}):{' '}
+          {[tide.previous, tide.next]
+            .filter((event): event is TideEvent => event !== undefined)
+            .map((event) => formatTide(event, spotId))
+            .join('; ')}
+        </span>
+      )}
       <small>
         For {formatWhen(snapshot.targetHour, spotId)}. Sources checked{' '}
         {formatWhen(snapshot.checkedAt, spotId)}; saved {formatWhen(snapshot.capturedAt, spotId)}.
       </small>
       <small>
-        Rules: {snapshot.engineVersion}. This is a saved hourly model assessment, not a measured
-        beach wave height or verified model issue time.
+        Sources: Open-Meteo for waves, wind and sea temperature
+        {tide === undefined ? '' : '; Marine Institute for tides'}. These are saved hourly model
+        values, not a measured beach wave height or verified model issue time.
       </small>
     </div>
   );
