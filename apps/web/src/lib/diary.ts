@@ -1,5 +1,5 @@
 import { getSpot, isRecord } from '@tonnta/data';
-import type { Board, Verdict, WindState } from '@tonnta/types';
+import type { Board, WindState } from '@tonnta/types';
 
 import type { ForecastSnapshot, LocalStorageLike, StorageResult } from './forecast-snapshots';
 import { matchForecastSnapshot, parseForecastSnapshot } from './forecast-snapshots';
@@ -19,7 +19,6 @@ export interface SessionConditions {
   windSpeedKmh: number;
   windState: WindState;
   seaTempC?: number;
-  verdict: Verdict;
 }
 
 export interface SessionEntry {
@@ -44,7 +43,6 @@ const WIND_STATES: readonly WindState[] = [
   'onshore',
   'glassy',
 ];
-const VERDICTS: readonly Verdict[] = ['go', 'maybe', 'flat', 'blown', 'unrated'];
 
 export function isRating(value: unknown): value is SessionRating {
   return typeof value === 'string' && RATINGS.some((rating) => rating === value);
@@ -58,19 +56,18 @@ function isWindState(value: unknown): value is WindState {
   return typeof value === 'string' && WIND_STATES.some((state) => state === value);
 }
 
-function isVerdict(value: unknown): value is Verdict {
-  return typeof value === 'string' && VERDICTS.some((verdict) => verdict === value);
-}
-
+/**
+ * Older entries also stored a verdict. It is ignored on read and never returned, so
+ * those entries still load without showing advice.
+ */
 function parseConditions(value: unknown): SessionConditions | undefined {
   if (!isRecord(value)) return undefined;
-  const { waveHeightM, wavePeriodS, windSpeedKmh, windState, verdict, seaTempC } = value;
+  const { waveHeightM, wavePeriodS, windSpeedKmh, windState, seaTempC } = value;
   if (
     typeof waveHeightM !== 'number' ||
     typeof wavePeriodS !== 'number' ||
     typeof windSpeedKmh !== 'number' ||
-    !isWindState(windState) ||
-    !isVerdict(verdict)
+    !isWindState(windState)
   ) {
     return undefined;
   }
@@ -79,7 +76,6 @@ function parseConditions(value: unknown): SessionConditions | undefined {
     wavePeriodS,
     windSpeedKmh,
     windState,
-    verdict,
   };
   if (typeof seaTempC === 'number') {
     conditions.seaTempC = seaTempC;
@@ -224,7 +220,14 @@ export function diaryInsights(entries: SessionEntry[]): DiaryInsights | undefine
 
 // V2 observations are separate from the legacy session diary. Legacy timestamps
 // and model conditions are not promoted into verified visit-time observations.
-export const BEACH_REPORT_STORAGE_KEY = 'tonnta.beach-checks.v2';
+/**
+ * Beach checks saved by earlier builds, whose comparisons may hold a schema 1 forecast
+ * with its verdict. This build never adds to this key and keeps every record in it
+ * byte for byte; it only removes a record the user deletes.
+ */
+export const LEGACY_BEACH_REPORT_STORAGE_KEY = 'tonnta.beach-checks.v2';
+/** Beach checks saved by this build, whose comparisons are schema 2 raw values. */
+export const BEACH_REPORT_STORAGE_KEY = 'tonnta.beach-checks.v3';
 export type ObservedSurf = 'flat' | 'small' | 'rideable' | 'messy';
 export type VisitKind = 'checked' | 'surfed';
 
@@ -271,7 +274,8 @@ export function parseBeachReport(value: unknown): BeachReport | undefined {
     typeof value.id !== 'string' ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value.id) ||
     typeof value.spotId !== 'string' ||
-    getSpot(value.spotId) === undefined ||
+    value.spotId.length === 0 ||
+    value.spotId.length > 100 ||
     typeof value.observedAt !== 'string' ||
     !Number.isFinite(Date.parse(value.observedAt)) ||
     typeof value.submittedAt !== 'string' ||
@@ -315,15 +319,19 @@ export function createBeachReport(
   snapshots: ForecastSnapshot[],
   now = new Date()
 ): BeachReport {
-  const report = parseBeachReport({
-    ...input,
-    observedAt: new Date(input.observedAt).toISOString(),
-    note: input.note?.trim().slice(0, 500) || undefined,
-    schemaVersion: 2,
-    id: crypto.randomUUID(),
-    submittedAt: now.toISOString(),
-    forecast: matchForecastSnapshot(snapshots, input.spotId, input.observedAt),
-  });
+  // A saved check may name a spot the app has since removed; a new one must name a current spot.
+  const report =
+    getSpot(input.spotId) === undefined
+      ? undefined
+      : parseBeachReport({
+          ...input,
+          observedAt: new Date(input.observedAt).toISOString(),
+          note: input.note?.trim().slice(0, 500) || undefined,
+          schemaVersion: 2,
+          id: crypto.randomUUID(),
+          submittedAt: now.toISOString(),
+          forecast: matchForecastSnapshot(snapshots, input.spotId, input.observedAt),
+        });
   if (report === undefined)
     throw new Error(
       'Choose a valid spot, visit time and sea state. Visit time cannot be in the future.'
@@ -331,27 +339,41 @@ export function createBeachReport(
   return report;
 }
 
+type RawArray = { ok: true; value: unknown[] } | { ok: false };
+
+function readRawArray(storage: LocalStorageLike, key: string): RawArray {
+  const raw = storage.getItem(key);
+  if (raw === null) return { ok: true, value: [] };
+  const parsed: unknown = JSON.parse(raw);
+  return Array.isArray(parsed) ? { ok: true, value: parsed } : { ok: false };
+}
+
+function storedId(value: unknown): string | undefined {
+  return isRecord(value) && typeof value.id === 'string' ? value.id : undefined;
+}
+
+/** Checks from both keys, newest first. Stored verdicts are never returned. */
 export function readBeachReports(storage: LocalStorageLike): StorageResult<BeachReport[]> {
   try {
-    const raw = storage.getItem(BEACH_REPORT_STORAGE_KEY);
-    if (raw === null) return { ok: true, value: [] };
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed))
+    const legacy = readRawArray(storage, LEGACY_BEACH_REPORT_STORAGE_KEY);
+    const current = readRawArray(storage, BEACH_REPORT_STORAGE_KEY);
+    if (!legacy.ok || !current.ok)
       return {
         ok: false,
         error: 'Beach checks could not be read. Existing data has not been changed.',
       };
-    const entries = parsed.map(parseBeachReport);
+    const entries = [...current.value, ...legacy.value].map(parseBeachReport);
     if (entries.some((entry) => entry === undefined))
       return {
         ok: false,
         error: 'Some beach checks could not be read. Existing data has not been changed.',
       };
+    const byId = new Map<string, BeachReport>();
+    for (const entry of entries)
+      if (entry !== undefined && !byId.has(entry.id)) byId.set(entry.id, entry);
     return {
       ok: true,
-      value: entries
-        .filter((entry): entry is BeachReport => entry !== undefined)
-        .sort((a, b) => b.observedAt.localeCompare(a.observedAt)),
+      value: [...byId.values()].sort((a, b) => b.observedAt.localeCompare(a.observedAt)),
     };
   } catch {
     return {
@@ -361,17 +383,72 @@ export function readBeachReports(storage: LocalStorageLike): StorageResult<Beach
   }
 }
 
-export function persistBeachReports(
+type StoredChecks = { ok: true; legacy: unknown[]; current: unknown[] } | { ok: false };
+
+/** Both raw arrays, only when every record in them is readable. */
+function readStoredChecks(storage: LocalStorageLike): StoredChecks {
+  const legacy = readRawArray(storage, LEGACY_BEACH_REPORT_STORAGE_KEY);
+  const current = readRawArray(storage, BEACH_REPORT_STORAGE_KEY);
+  if (!legacy.ok || !current.ok) return { ok: false };
+  if ([...legacy.value, ...current.value].some((record) => parseBeachReport(record) === undefined))
+    return { ok: false };
+  return { ok: true, legacy: legacy.value, current: current.value };
+}
+
+const UNREADABLE: StorageResult<never> = {
+  ok: false,
+  error: 'Beach checks could not be read. Existing data has not been changed.',
+};
+const NOT_SAVED: StorageResult<never> = {
+  ok: false,
+  error: 'Not saved. Device storage is full or unavailable. Keep this page open and try again.',
+};
+
+/**
+ * Add one new check to the current key and return every check. Stored records are
+ * never rewritten here, so a legacy check keeps its stored verdict and a check
+ * deleted in another tab is not brought back.
+ */
+export function saveBeachReport(
   storage: LocalStorageLike,
-  entries: BeachReport[]
-): StorageResult<null> {
+  report: BeachReport
+): StorageResult<BeachReport[]> {
   try {
-    storage.setItem(BEACH_REPORT_STORAGE_KEY, JSON.stringify(entries));
-    return { ok: true, value: null };
+    const stored = readStoredChecks(storage);
+    if (!stored.ok) return UNREADABLE;
+    const known = [...stored.legacy, ...stored.current].some(
+      (record) => storedId(record) === report.id
+    );
+    if (!known)
+      storage.setItem(BEACH_REPORT_STORAGE_KEY, JSON.stringify([...stored.current, report]));
+    return readBeachReports(storage);
+  } catch {
+    return NOT_SAVED;
+  }
+}
+
+/**
+ * Delete one check from whichever key holds it, writing only that key. The other
+ * records are written back exactly as stored, legacy fields included.
+ */
+export function removeBeachReport(
+  storage: LocalStorageLike,
+  id: string
+): StorageResult<BeachReport[]> {
+  try {
+    const stored = readStoredChecks(storage);
+    if (!stored.ok) return UNREADABLE;
+    const drop = (key: string, records: unknown[]): void => {
+      const kept = records.filter((record) => storedId(record) !== id);
+      if (kept.length !== records.length) storage.setItem(key, JSON.stringify(kept));
+    };
+    drop(LEGACY_BEACH_REPORT_STORAGE_KEY, stored.legacy);
+    drop(BEACH_REPORT_STORAGE_KEY, stored.current);
+    return readBeachReports(storage);
   } catch {
     return {
       ok: false,
-      error: 'Not saved. Device storage is full or unavailable. Keep this page open and try again.',
+      error: 'Could not remove this check. Device storage is unavailable.',
     };
   }
 }
@@ -424,9 +501,12 @@ export function removeLegacyEntry(
         error: 'Earlier sessions could not be read safely. Nothing was removed.',
       };
     }
-    const entries = parseDiary(raw).filter((entry) => entry.id !== id);
-    storage.setItem(DIARY_STORAGE_KEY, serializeDiary(entries));
-    return { ok: true, value: entries };
+    // Write the other records back exactly as stored, so their old verdicts stay in place
+    // and an earlier build that requires them can still read the diary.
+    const kept = parsed.filter((entry) => parseEntry(entry)?.id !== id);
+    const serialized = JSON.stringify(kept);
+    storage.setItem(DIARY_STORAGE_KEY, serialized);
+    return { ok: true, value: parseDiary(serialized) };
   } catch {
     return {
       ok: false,

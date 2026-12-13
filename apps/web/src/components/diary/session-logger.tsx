@@ -19,12 +19,14 @@ import {
   isRating,
   isVisitKind,
   parseDiary,
-  persistBeachReports,
   readBeachReports,
+  removeBeachReport,
   removeLegacyEntry,
+  saveBeachReport,
   visitLocalTime,
   visitTimeCandidates,
 } from '@/lib/diary';
+import { forecastDisplay, formatWhen } from '@/lib/forecast-display';
 import type { ForecastSnapshot } from '@/lib/forecast-snapshots';
 import { matchForecastSnapshot, readForecastSnapshots } from '@/lib/forecast-snapshots';
 
@@ -60,47 +62,32 @@ const SEA_LABELS: Record<ObservedSurf, string> = {
   messy: 'Messy · choppy or disorganised',
 };
 
-function formatWhen(timestamp: string, spotId: string): string {
-  return new Intl.DateTimeFormat('en-IE', {
-    timeZone: getSpot(spotId)?.timezone ?? 'Europe/Dublin',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  }).format(new Date(timestamp));
-}
-
-function ForecastComparison({
-  snapshot,
-  spotId,
-}: {
+export interface ForecastComparisonProps {
   snapshot: ForecastSnapshot | undefined;
   spotId: string;
-}) {
+}
+
+/** Saved raw forecast values for a visit. Facts only: no verdict, reason or board. */
+export function ForecastComparison({ snapshot, spotId }: ForecastComparisonProps) {
   if (snapshot === undefined)
     return (
       <p style={{ margin: 0 }}>
         No saved forecast for this visit. You can still record what you saw.
       </p>
     );
+  const display = forecastDisplay(snapshot, spotId);
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      <strong>Saved model assessment: {snapshot.verdict.verdict.toUpperCase()}</strong>
-      <span>{snapshot.verdict.reason}</span>
-      <span>
-        {snapshot.hour.waveHeightM.toFixed(1)}m open-water waves ·{' '}
-        {snapshot.hour.wavePeriodS.toFixed(1)}s · {Math.round(snapshot.hour.windSpeedKmh)}km/h wind
-      </span>
+      <strong>Saved forecast values</strong>
+      <span>{display.waves}</span>
+      <span>{display.wind}</span>
+      <span>{display.seaTemp}</span>
+      <span>{display.tide ?? 'Tide: not saved'}</span>
+      <small>{display.timing}</small>
       <small>
-        For {formatWhen(snapshot.targetHour, spotId)}. Sources checked{' '}
-        {formatWhen(snapshot.checkedAt, spotId)}; saved {formatWhen(snapshot.capturedAt, spotId)}.
-      </small>
-      <small>
-        Rules: {snapshot.engineVersion}. This is a saved hourly model assessment, not a measured
-        beach wave height or verified model issue time.
+        Sources: Open-Meteo for waves, wind and sea temperature
+        {snapshot.tide === undefined ? '' : '; Marine Institute for tides'}. These are saved hourly
+        model values, not a measured beach wave height or verified model issue time.
       </small>
     </div>
   );
@@ -171,12 +158,6 @@ export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
       return;
     }
     try {
-      // Re-read before writing so a previous save in another tab is retained.
-      const previous = readBeachReports(window.localStorage);
-      if (!previous.ok) {
-        setError(previous.error);
-        return;
-      }
       const entry = createBeachReport(
         {
           spotId,
@@ -190,15 +171,12 @@ export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
         },
         matched === undefined ? [] : [matched]
       );
-      const next = [entry, ...previous.value].sort((a, b) =>
-        b.observedAt.localeCompare(a.observedAt)
-      );
-      const result = persistBeachReports(window.localStorage, next);
+      const result = saveBeachReport(window.localStorage, entry);
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setEntries(next);
+      setEntries(result.value);
       setObservedSurf('');
       setGoodEnough('');
       setRating('');
@@ -216,18 +194,12 @@ export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
   function remove(id: string): void {
     setSaved(false);
     try {
-      const previous = readBeachReports(window.localStorage);
-      if (!previous.ok) {
-        setError(previous.error);
-        return;
-      }
-      const next = previous.value.filter((entry) => entry.id !== id);
-      const result = persistBeachReports(window.localStorage, next);
+      const result = removeBeachReport(window.localStorage, id);
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setEntries(next);
+      setEntries(result.value);
       setError('');
     } catch {
       setError('Could not remove this check. Device storage is unavailable.');
