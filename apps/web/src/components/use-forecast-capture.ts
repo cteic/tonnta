@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 
-import { SURF_VERDICT_ENGINE_VERSION } from '@tonnta/data';
 import type { SpotConditions } from '@tonnta/web-conditions';
 
 import { forecastHoursToCapture } from '@/lib/forecast-capture';
@@ -22,8 +21,8 @@ export function useForecastCapture(conditions: SpotConditions) {
           spotId: conditions.spot.id,
           checkedAt: conditions.loadedAt,
           capturedAt,
-          engineVersion: SURF_VERDICT_ENGINE_VERSION,
           hours,
+          tides: conditions.tides,
         });
         if (cancelled) return;
         const result = persistForecastSnapshots(window.localStorage, snapshots);
