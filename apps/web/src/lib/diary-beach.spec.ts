@@ -12,6 +12,7 @@ import {
   createBeachReport,
   createEntry,
   DIARY_STORAGE_KEY,
+  LEGACY_BEACH_REPORT_STORAGE_KEY,
   parseBeachReport,
   parseDiary,
   persistBeachReports,
@@ -310,9 +311,9 @@ describe('migrating diary data saved with a verdict', () => {
     ]);
     expect(removeLegacyEntry(storage, 'not-this-one')).toEqual({ ok: true, value: entries });
   });
-  it('keeps an old beach check and its forecast values, dropping only the verdict', () => {
+  it('keeps an old beach check and its forecast values, hiding only the verdict', () => {
     const storage = store();
-    storage.setItem(BEACH_REPORT_STORAGE_KEY, JSON.stringify([OLD_REPORT]));
+    storage.setItem(LEGACY_BEACH_REPORT_STORAGE_KEY, JSON.stringify([OLD_REPORT]));
     const result = readBeachReports(storage);
     if (!result.ok) throw new Error(result.error);
     const [report] = result.value;
@@ -326,6 +327,9 @@ describe('migrating diary data saved with a verdict', () => {
     expect(persistBeachReports(storage, next).ok).toBe(true);
     const reread = readBeachReports(storage);
     expect(reread.ok && reread.value.map((entry) => entry.id)).toContain(OLD_REPORT.id);
+    // The stored verdict is kept as it was, only out of sight.
+    expect(storage.getItem(LEGACY_BEACH_REPORT_STORAGE_KEY)).toBe(JSON.stringify([OLD_REPORT]));
+    expect(storage.getItem(BEACH_REPORT_STORAGE_KEY)).not.toMatch(/verdict|Clean offshore/);
   });
   it('shows an old saved forecast as raw values, never as advice', () => {
     const report = parseBeachReport(OLD_REPORT);

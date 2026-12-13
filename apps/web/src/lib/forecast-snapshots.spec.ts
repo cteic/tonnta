@@ -6,6 +6,7 @@ import {
   captureForecastSnapshots,
   FORECAST_STORAGE_BUDGET_BYTES,
   FORECAST_STORAGE_KEY,
+  LEGACY_FORECAST_STORAGE_KEY,
   matchForecastSnapshot,
   parseForecastSnapshot,
   persistForecastSnapshots,
@@ -237,7 +238,7 @@ const V1_SNAPSHOT = {
 describe('saved forecasts from schema 1', () => {
   it('load with their raw values and without the old verdict', () => {
     const storage = store();
-    storage.setItem(FORECAST_STORAGE_KEY, JSON.stringify([V1_SNAPSHOT]));
+    storage.setItem(LEGACY_FORECAST_STORAGE_KEY, JSON.stringify([V1_SNAPSHOT]));
     const result = readForecastSnapshots(storage);
     if (!result.ok) throw new Error(result.error);
     expect(result.value).toEqual([
@@ -260,15 +261,27 @@ describe('saved forecasts from schema 1', () => {
     ]);
     expect(JSON.stringify(result.value)).not.toMatch(/verdict|reason|Clean offshore|longboard/);
   });
-  it('are kept alongside new records when new forecasts are saved', async () => {
+  it('are kept, verdict and all, when new forecasts are saved', async () => {
     const storage = store();
-    storage.setItem(FORECAST_STORAGE_KEY, JSON.stringify([V1_SNAPSHOT]));
+    const stored = JSON.stringify([V1_SNAPSHOT]);
+    storage.setItem(LEGACY_FORECAST_STORAGE_KEY, stored);
     const fresh = await snapshot({ capturedAt: Date.parse('2026-11-09T11:00Z') });
     expect(persistForecastSnapshots(storage, [fresh]).ok).toBe(true);
+    expect(persistForecastSnapshots(storage, [await snapshot()]).ok).toBe(true);
     const result = readForecastSnapshots(storage);
     if (!result.ok) throw new Error(result.error);
     expect(result.value.map((item) => item.id)).toEqual([fresh.id, V1_SNAPSHOT.id]);
-    expect(storage.getItem(FORECAST_STORAGE_KEY)).not.toContain('verdict');
+    // The schema 1 key is never rewritten, so its stored verdict stays byte for byte.
+    expect(storage.getItem(LEGACY_FORECAST_STORAGE_KEY)).toBe(stored);
+    expect(storage.getItem(FORECAST_STORAGE_KEY)).not.toMatch(/verdict|Clean offshore/);
+    expect(JSON.stringify(result.value)).not.toMatch(/verdict|reason|Clean offshore/);
+  });
+  it('still save new forecasts when the schema 1 history is damaged', async () => {
+    const storage = store();
+    storage.setItem(LEGACY_FORECAST_STORAGE_KEY, '[{"broken":true}]');
+    expect(persistForecastSnapshots(storage, [await snapshot()]).ok).toBe(true);
+    expect(storage.getItem(LEGACY_FORECAST_STORAGE_KEY)).toBe('[{"broken":true}]');
+    expect(readForecastSnapshots(storage).ok).toBe(false);
   });
 });
 

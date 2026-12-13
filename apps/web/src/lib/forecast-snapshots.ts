@@ -1,7 +1,13 @@
 import { getSpot, isRecord } from '@tonnta/data';
 import type { HourlyConditions, TideEvent, WindState } from '@tonnta/types';
 
-export const FORECAST_STORAGE_KEY = 'tonnta.forecast-snapshots.v1';
+/**
+ * Schema 1 history, as earlier builds wrote it, verdicts included. This build reads it
+ * but never writes it, so an earlier build can still read and append to it.
+ */
+export const LEGACY_FORECAST_STORAGE_KEY = 'tonnta.forecast-snapshots.v1';
+/** Schema 2 history: the only forecast key this build writes. */
+export const FORECAST_STORAGE_KEY = 'tonnta.forecast-snapshots.v2';
 const HOUR_MS = 3_600_000;
 const MAX_SNAPSHOTS = 4096;
 /** Keep well below common localStorage quotas, reserving space for beach reports. */
@@ -281,11 +287,12 @@ export async function captureForecastSnapshots(
   );
 }
 
-export function readForecastSnapshots(
-  storage: LocalStorageLike
+function readSnapshotKey(
+  storage: LocalStorageLike,
+  key: string
 ): StorageResult<ForecastSnapshot[]> {
   try {
-    const raw = storage.getItem(FORECAST_STORAGE_KEY);
+    const raw = storage.getItem(key);
     if (raw === null) return { ok: true, value: [] };
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed))
@@ -305,11 +312,31 @@ export function readForecastSnapshots(
   }
 }
 
+/**
+ * Both histories, newest first. Schema 1 records come back with raw values only; their
+ * stored verdicts stay in the schema 1 key untouched and are never returned.
+ */
+export function readForecastSnapshots(
+  storage: LocalStorageLike
+): StorageResult<ForecastSnapshot[]> {
+  const legacy = readSnapshotKey(storage, LEGACY_FORECAST_STORAGE_KEY);
+  if (!legacy.ok) return legacy;
+  const current = readSnapshotKey(storage, FORECAST_STORAGE_KEY);
+  if (!current.ok) return current;
+  const byId = new Map(current.value.map((snapshot) => [snapshot.id, snapshot]));
+  for (const snapshot of legacy.value) if (!byId.has(snapshot.id)) byId.set(snapshot.id, snapshot);
+  return {
+    ok: true,
+    value: [...byId.values()].sort((a, b) => b.capturedAt.localeCompare(a.capturedAt)),
+  };
+}
+
 export function persistForecastSnapshots(
   storage: LocalStorageLike,
   snapshots: ForecastSnapshot[]
 ): StorageResult<null> {
-  const previous = readForecastSnapshots(storage);
+  // Only the schema 2 key is rewritten. The schema 1 key is left byte for byte as it was.
+  const previous = readSnapshotKey(storage, FORECAST_STORAGE_KEY);
   if (!previous.ok) return previous;
   const byId = new Map(previous.value.map((snapshot) => [snapshot.id, snapshot]));
   for (const value of snapshots) {
