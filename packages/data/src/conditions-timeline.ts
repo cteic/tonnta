@@ -44,9 +44,12 @@ export interface ConditionsTimeline {
 /** Advice fields from schema version 2. A v3 payload carrying any of them is rejected. */
 const ADVICE_FIELDS: readonly string[] = [
   'verdict',
+  'verdictLabel',
   'reason',
   'board',
   'swimVerdict',
+  'swimReason',
+  'swimRecommendationWithheld',
   'nextGoodWindow',
 ];
 

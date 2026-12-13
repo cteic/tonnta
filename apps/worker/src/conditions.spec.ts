@@ -324,12 +324,26 @@ describe('conditions API v3', () => {
   it('rejects a v3 payload that carries any advice field', () => {
     const timeline = buildConditionsTimeline(forecastHours(), launchSpot(), NOW);
     expect(isConditionsTimeline(timeline)).toBe(true);
-    for (const field of ['verdict', 'reason', 'board']) {
+    for (const field of [
+      'verdict',
+      'verdictLabel',
+      'reason',
+      'board',
+      'swimReason',
+      'swimRecommendationWithheld',
+    ]) {
       expect(
         isConditionsTimeline({ ...timeline, hours: [{ ...timeline.hours[0], [field]: 'go' }] })
       ).toBe(false);
     }
-    for (const field of ['swimVerdict', 'nextGoodWindow', 'verdict']) {
+    for (const field of [
+      'swimVerdict',
+      'nextGoodWindow',
+      'verdict',
+      'verdictLabel',
+      'swimReason',
+      'swimRecommendationWithheld',
+    ]) {
       expect(isConditionsTimeline({ ...timeline, [field]: 'go' })).toBe(false);
     }
   });
