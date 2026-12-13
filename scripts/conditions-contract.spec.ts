@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   currentEntry,
@@ -108,7 +108,9 @@ function upstreamFixture(start = START) {
     wind_gusts_10m: [16, 16, 16],
   };
   const windTime = [...time];
+  const upstream = { down: false };
   const fetchImpl: typeof fetch = async (input) => {
+    if (upstream.down) return new Response('upstream down', { status: 503 });
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
     expect(url.searchParams.get('timezone')).toBe('UTC');
     const isMarine = url.hostname === 'marine-api.open-meteo.com';
@@ -117,7 +119,13 @@ function upstreamFixture(start = START) {
       hourly: { time: isMarine ? time : windTime, ...(isMarine ? marine : wind) },
     });
   };
-  const cache = { get: vi.fn(async () => null), put: vi.fn(async () => undefined) };
+  const stored = new Map<string, string>();
+  const cache = {
+    get: async (key: string) => stored.get(key) ?? null,
+    put: async (key: string, value: string) => {
+      stored.set(key, value);
+    },
+  };
   const request = (now = start) =>
     handleConditions(
       new URL('https://tonnta.test/conditions?spot=donabate'),
@@ -125,7 +133,7 @@ function upstreamFixture(start = START) {
       now,
       fetchImpl
     );
-  return { marine, wind, windTime, cache, request };
+  return { marine, wind, windTime, upstream, stored, request };
 }
 
 async function decodeResponse(response: Response) {
@@ -147,17 +155,18 @@ describe('Upstream-to-HTTP deterministic surf fixtures', () => {
       wavePeriodS: period,
       seaTempC: 12,
     });
-    expect(fixture.cache.put).toHaveBeenCalledOnce();
+    fixture.upstream.down = true;
+    expect(await decodeResponse(await fixture.request())).toEqual(wire);
   });
 
   it('produces identical output for identical inputs and clock', async () => {
-    const fixture = upstreamFixture();
-    fixture.marine.wave_period = [3.99, 4, 5];
-    const first = await decodeResponse(await fixture.request());
-    const second = await decodeResponse(await fixture.request());
-    expect(second).toEqual(first);
+    const fixtures = [upstreamFixture(), upstreamFixture()];
+    for (const fixture of fixtures) fixture.marine.wave_period = [3.99, 4, 5];
     // Both requests use fresh adapter work, not a cache replay.
-    expect(fixture.cache.put).toHaveBeenCalledTimes(2);
+    const [first, second] = await Promise.all(
+      fixtures.map(async (fixture) => decodeResponse(await fixture.request()))
+    );
+    expect(second).toEqual(first);
   });
 
   it('distinguishes a valid zero sea from missing observations', async () => {
@@ -186,7 +195,9 @@ describe('Upstream-to-HTTP deterministic surf fixtures', () => {
       await expect(
         fetchConditionsTimeline('https://tonnta.test/conditions', endpoint)
       ).rejects.toThrow('HTTP 502');
-      expect(fixture.cache.put).not.toHaveBeenCalled();
+      expect(fixture.stored.size).toBe(0);
+      fixture.upstream.down = true;
+      expect((await fixture.request()).status).toBe(502);
     }
   );
 

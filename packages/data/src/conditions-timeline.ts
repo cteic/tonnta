@@ -44,9 +44,12 @@ export interface ConditionsTimeline {
 /** Advice fields from schema version 2. A v3 payload carrying any of them is rejected. */
 const ADVICE_FIELDS: readonly string[] = [
   'verdict',
+  'verdictLabel',
   'reason',
   'board',
   'swimVerdict',
+  'swimReason',
+  'swimRecommendationWithheld',
   'nextGoodWindow',
 ];
 
@@ -143,10 +146,17 @@ export function buildConditionsTimeline(
   now: number,
   count: number = CONDITIONS_TIMELINE_HOURS
 ): ConditionsTimeline {
-  const current = hours.some(
+  const ordered = hours
+    .filter((hour) => Number.isFinite(Date.parse(hour.time)))
+    .sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
+    .filter(
+      (hour, index, sorted) =>
+        index === 0 || Date.parse(hour.time) !== Date.parse(sorted[index - 1]?.time ?? '')
+    );
+  const current = ordered.some(
     (hour) => Date.parse(hour.time) <= now && Date.parse(hour.time) + HOUR_MS > now
   );
-  const upcoming = (current ? hours : [])
+  const upcoming = (current ? ordered : [])
     .filter((hour) => Date.parse(hour.time) + HOUR_MS > now)
     .slice(0, count)
     .map((hour) => toHourConditions(hour, spot));
