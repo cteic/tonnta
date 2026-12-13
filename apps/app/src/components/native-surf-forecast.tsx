@@ -8,7 +8,7 @@ import { Text, XStack, YStack } from '@tonnta/ui';
 import type { SpotOutlook } from '@/lib/conditions';
 import { usePinnedSkyClock } from '@/lib/e2e-clock';
 import { formatDayName, formatHour } from '@/lib/format';
-import { surfDayDetail, surfForecastAt } from '@/lib/surf-forecast';
+import { surfDayDetail, surfForecastAt, surfNotices } from '@/lib/surf-forecast';
 import type { SurfDayDetail } from '@/lib/surf-forecast';
 import { latestObservation } from '@/lib/use-buoy';
 import type { BuoyState } from '@/lib/use-buoy';
@@ -32,13 +32,23 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
   const buoy = latestObservation(buoyState);
   const forecast = surfForecastAt(outlook.forecastHours, spot, outlook.loadedAt, clock);
   if (refreshFailed || forecast.status === 'stale') {
-    return <Body>The surf forecast is out of date. Waiting for updated data.</Body>;
+    return (
+      <>
+        {surfNotices(outlook.refreshWarning, undefined).map((notice) => (
+          <Body key={notice}>{notice}</Body>
+        ))}
+        <Body>The surf forecast is out of date. Waiting for updated data.</Body>
+      </>
+    );
   }
 
   const { current, dark, sunrise, firstLight, hours, days } = forecast;
   const scene = solarScene(new Date(skyClock), spot.latitude, spot.longitude);
   return (
     <>
+      {surfNotices(outlook.refreshWarning, current).map((notice) => (
+        <Body key={notice}>{notice}</Body>
+      ))}
       <SurfHero
         spot={spot}
         scene={scene}

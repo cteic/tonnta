@@ -1,6 +1,6 @@
 # 0006. Home-screen widgets fed by a worker verdict timeline
 
-- Status: Accepted
+- Status: Superseded by [0010](0010-facts-only-widgets.md)
 - Date: 2026-10-21
 
 ## Context

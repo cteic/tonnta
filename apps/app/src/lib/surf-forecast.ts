@@ -1,4 +1,10 @@
-import { isDaylight, isDaylightHour, isForecastFresh, sunTimes } from '@tonnta/data';
+import {
+  isDaylight,
+  isDaylightHour,
+  isForecastFresh,
+  isThunderstorm,
+  sunTimes,
+} from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import { CHART_HOURS } from './conditions';
@@ -30,6 +36,23 @@ type SurfForecast =
       hours: SurfChartHour[];
       days: SurfDay[];
     };
+
+/** Lightning in the current hour, stated as a forecast fact. */
+export const THUNDERSTORM_NOTICE = 'Thunderstorms forecast for this hour. Lightning risk.';
+
+/**
+ * Notices shown above the surf facts. A refresh warning shows even when the
+ * forecast itself is too old to show; a thunderstorm shows for the current hour.
+ */
+export function surfNotices(
+  refreshWarning: string | undefined,
+  current: HourlyConditions | undefined
+): string[] {
+  const notices: string[] = [];
+  if (refreshWarning !== undefined) notices.push(refreshWarning);
+  if (current !== undefined && isThunderstorm(current)) notices.push(THUNDERSTORM_NOTICE);
+  return notices;
+}
 
 export function surfChartHourLabel(hour: SurfChartHour, timezone: string): string {
   const forecast =

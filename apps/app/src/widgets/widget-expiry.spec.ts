@@ -118,6 +118,16 @@ describe('Widget source expiry and compatibility', () => {
     expect(toTimelineEntries(timeline(), NaN)).toEqual([]);
   });
 
+  it('rejects a spot Irish name that is not text, and keeps a missing one optional', () => {
+    const withName = (irishName: unknown): unknown => ({
+      ...timeline(),
+      spot: { id: 'donabate', name: 'Donabate', irishName },
+    });
+    expect(isConditionsTimeline(withName(123))).toBe(false);
+    expect(isConditionsTimeline(withName('Domhnach Bat'))).toBe(true);
+    expect(isConditionsTimeline(timeline())).toBe(true);
+  });
+
   it('uses a timestamped Android snapshot of waves and wind only', () => {
     const props = toAndroidSnapshot(timeline(), START + 10_000);
     expect(props.waves).toBe('0.6m @ 5s');
