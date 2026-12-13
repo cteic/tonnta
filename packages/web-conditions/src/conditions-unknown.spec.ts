@@ -70,4 +70,15 @@ describe('Missing forecast is unknown, never flat', () => {
     expect(value).not.toHaveProperty('now');
     expect(value).not.toHaveProperty('nextWindow');
   });
+
+  it.each([
+    ['the next hour across a gap', '2026-07-01T13:00:00Z'],
+    ['an hour that has already ended', '2026-07-01T11:00:00Z'],
+  ])('reports an unknown forecast when the only hour is %s', async (_label, time) => {
+    vi.mocked(fetchHourlyConditions).mockResolvedValue([{ ...hour, time }]);
+    const value = await loadSpotConditions('donabate');
+    expect(value.forecastStatus).toBe('unknown');
+    expect(value.currentHour).toBeUndefined();
+    expect(value.board).toBeUndefined();
+  });
 });

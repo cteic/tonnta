@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...BASE_METADATA, ...(await indexingMetadata()) };
 }
 
-const UPDATED = '11 December 2026';
+const UPDATED = '12 December 2026';
 const CONTACT = 'contact@cteic.ie';
 
 export default function PrivacyPage() {
@@ -30,9 +30,9 @@ export default function PrivacyPage() {
       <Section title="Without telling us anything">
         <p>
           The forecast, the tide, the buoy readings and the widgets work without any personal data.
-          Your device asks our servers, and the app asks Open-Meteo, for conditions at a surf spot.
-          Like any web request, these carry your IP address, which our hosting provider logs briefly
-          for security and operations.
+          Your device asks our servers, and the app asks Open-Meteo and the Marine Institute, for
+          conditions at a surf spot. Like any web request, these carry your IP address, which our
+          hosting provider logs briefly for security and operations.
         </p>
       </Section>
 

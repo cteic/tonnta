@@ -12,9 +12,17 @@ Legacy `tonnta.diary.v1` entries remain unchanged and visible unless explicitly 
 
 ## Forecast evidence
 
-`captureForecastSnapshots` takes `{ spotId, checkedAt, capturedAt?, engineVersion, hours: [{ hour, verdict }] }` and produces snapshots. The surf screen captures retained full-daylight hourly assessments when opened. This does not claim every hour was individually displayed, or that the hourly verdict is identical to a partial-hour dawn/dusk hero.
+`captureForecastSnapshots` takes `{ spotId, checkedAt, capturedAt?, hours, tides? }` and produces schema 2 snapshots. The surf screen captures retained full-daylight hours when opened. This does not claim every hour was individually displayed.
 
-The snapshot stores the exact hourly model inputs, effective spot thresholds/orientation/location/timezone, verdict/reason/board and `SURF_VERDICT_ENGINE_VERSION` (currently `donabate-short-period-v1`). SHA-256 IDs cover canonical contents, target hour, rules version and checked time. Later renders of the same assessment keep the original stored capture. The source-check timestamp is not upstream model issue time. The upstream model run/issuance is unknown; these are client-held records, not authenticated server evidence.
+A schema 2 snapshot stores raw values only: the exact hourly wave, wind and sea temperature inputs from Open-Meteo, the spot orientation/location/timezone, and the Marine Institute tide turns either side of the hour in metres relative to OD Malin. It stores no verdict, reason, board, thresholds or rules version. SHA-256 IDs cover the forecast content only, not check or save times, so the same values seen on a later check keep the first stored record. The source-check timestamp is not upstream model issue time. The upstream model run/issuance is unknown; these are client-held records, not authenticated server evidence.
+
+Earlier builds stored schema 1 snapshots with a verdict, reason, board, thresholds and rules version. Those records stay stored exactly as written. Their legacy fields are never shown, exported or used; only their raw values feed matching. Each store keeps old and new records under separate keys so a rollback to an earlier build still reads its own data:
+
+| Store                | Earlier build's key (read here, never added to)            | This build's key               |
+| -------------------- | ---------------------------------------------------------- | ------------------------------ |
+| Forecast history     | `tonnta.forecast-snapshots.v1` (never rewritten)           | `tonnta.forecast-snapshots.v2` |
+| Beach checks         | `tonnta.beach-checks.v2` (only a deleted check is dropped) | `tonnta.beach-checks.v3`       |
+| Legacy session diary | `tonnta.diary.v1` (only a deleted session is dropped)      | none                           |
 
 `readForecastSnapshots(storage)` and `persistForecastSnapshots(storage, snapshots)` return `{ ok: true, value }` or `{ ok: false, error }`. Snapshot storage keeps at most 4,096 records within a conservative 1 MiB UTF-16 estimate, evicting oldest records and reserving space for reports. Known quota failures trigger bounded further oldest-record eviction; corrupt/unavailable stores are not overwritten. A report embeds its chosen snapshot, so trimming history or a later forecast cannot replace the original evidence.
 
@@ -30,7 +38,7 @@ An already-open form can save without a forecast or network. Cold offline naviga
 
 ## Manual review only
 
-These checks can later support manual comparison by beach, observed time, saved assessment and rules version. Satisfaction is not physical forecast accuracy: a tiny day can still be good enough for a longboard. No competitor ratings are copied or treated as ground truth. Do not claim measured accuracy gains from this feature, or automatically change thresholds from sparse reports.
+These checks can later support manual comparison by beach, observed time and saved raw forecast values. Satisfaction is not physical forecast accuracy: a tiny day can still be good enough for a longboard. No competitor ratings are copied or treated as ground truth. Do not claim measured accuracy gains from this feature, or automatically change thresholds from sparse reports.
 
 ## Validation
 

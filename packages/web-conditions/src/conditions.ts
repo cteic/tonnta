@@ -38,6 +38,7 @@ import type {
 
 const FORECAST_REVALIDATE_S = 900; // 15 min — model updates are 6-hourly
 const LIVE_REVALIDATE_S = 600; // 10 min — buoy reports hourly
+const HOUR_MS = 60 * 60 * 1000;
 
 async function loadWaterQuality(
   spot: Spot
@@ -139,7 +140,13 @@ export async function loadSpotConditions(
     warnings.push(waterQualityMessage(waterQualityStatus));
   }
 
-  const currentHour = currentHourOf(hours, nowMs);
+  const nearest = currentHourOf(hours, nowMs);
+  const currentHour =
+    nearest !== undefined &&
+    Date.parse(nearest.time) <= nowMs &&
+    Date.parse(nearest.time) + HOUR_MS > nowMs
+      ? nearest
+      : undefined;
   const headline = headlineFor(hours, spot, nowMs);
   const board = currentHour === undefined ? undefined : assessHour(currentHour, spot).board;
   const swimNow: SwimVerdictResult = applySwimWaterQuality(

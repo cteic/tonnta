@@ -67,6 +67,7 @@ export async function conditionsTimeline(
 
   const timeline = buildConditionsTimeline(await fetchHourlyConditions(spot, fetchImpl), spot, now);
   if (timeline.hours.length === 0) throw new Error('No current forecast coverage');
+  if (!isConditionsTimeline(timeline)) throw new Error('Built timeline fails the v3 contract');
   try {
     await cache.put(key, JSON.stringify(timeline), { expirationTtl: CACHE_TTL_S });
   } catch {
