@@ -34,9 +34,11 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
   if (refreshFailed || forecast.status === 'stale') {
     return (
       <>
-        {surfNotices(outlook.refreshWarning, undefined).map((notice) => (
-          <Body key={notice}>{notice}</Body>
-        ))}
+        {surfNotices({ refreshWarning: outlook.refreshWarning, forecast: [], now: clock }).map(
+          (notice) => (
+            <Body key={notice}>{notice}</Body>
+          )
+        )}
         <Body>The surf forecast is out of date. Waiting for updated data.</Body>
       </>
     );
@@ -46,7 +48,12 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
   const scene = solarScene(new Date(skyClock), spot.latitude, spot.longitude);
   return (
     <>
-      {surfNotices(outlook.refreshWarning, current).map((notice) => (
+      {surfNotices({
+        refreshWarning: outlook.refreshWarning,
+        forecast: outlook.forecastHours,
+        now: clock,
+        firstLight,
+      }).map((notice) => (
         <Body key={notice}>{notice}</Body>
       ))}
       <SurfHero
