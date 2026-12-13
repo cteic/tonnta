@@ -127,6 +127,7 @@ export function isConditionsTimeline(value: unknown): value is ConditionsTimelin
     !isRecord(value.spot) ||
     typeof value.spot.id !== 'string' ||
     typeof value.spot.name !== 'string' ||
+    (value.spot.irishName !== undefined && typeof value.spot.irishName !== 'string') ||
     !isTime(value.generatedAt)
   )
     return false;

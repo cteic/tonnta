@@ -65,16 +65,16 @@ That needs the visit time, spot, deployed rules and original forecast evidence.
 
 Run `pnpm test:contract` for the cross-package fixtures in
 `scripts/conditions-contract.spec.ts`. These synthetic Open-Meteo responses pass
-through the real source adapter, worker HTTP handler, JSON decoder and widget
-projections without network access. They lock down:
+through the real source adapter, worker HTTP handler, shared v3 decoder and
+widget projections without network access. They lock down:
 
-- Valid daytime scoring and board selection at 3.99s, 4s and 5s, including the
-  boardless short-period MAYBE and Android's non-actionable snapshot.
+- Schema version 3 output: waves, wind and sea temperature only, with no
+  verdict, reason or board anywhere in the response or the widget.
 - Missing or invalid current forecast inputs returning an uncached 502, even when
   later hours are valid. The widget fetch rejects that response rather than
-  substituting a future GO.
+  substituting a future hour.
 - Wind/marine timestamp alignment and missing future hours remaining unavailable.
-- Sunrise/sunset-straddling forecast hours staying dark and boardless.
+- Sunrise/sunset-straddling forecast hours marked as not daylight.
 - UTC validity intervals, exclusive expiry and spot-local display across both
   Europe/Dublin daylight-saving changes, independent of the device timezone.
 
