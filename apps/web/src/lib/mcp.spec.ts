@@ -11,6 +11,7 @@ import {
   buildConditionsSummary,
   handleMcpRequest,
   MCP_PROTOCOL_VERSION,
+  SURF_TOOL,
   SURF_TOOL_NAME,
 } from './mcp';
 import { SITE_URL } from './site';
@@ -49,7 +50,8 @@ function conditionsFixture(): SpotConditions {
   return {
     spot: spotNamed('donabate'),
     loadedAt: NOW.getTime(),
-    now: NOW_VERDICT,
+    forecastStatus: 'current',
+    board: 'longboard',
     headline: { kind: 'verdict', hour: CURRENT_HOUR, result: NOW_VERDICT },
     currentHour: CURRENT_HOUR,
     days: [],
@@ -60,6 +62,28 @@ function conditionsFixture(): SpotConditions {
     swimWindows: [],
     warnings: [],
   };
+}
+
+/** Schema version 2 advice fields. None may appear in a v3 result. */
+const ADVICE_FIELDS = [
+  'verdict',
+  'verdictLabel',
+  'reason',
+  'swimVerdict',
+  'swimReason',
+  'swimRecommendationWithheld',
+  'board',
+  'nextGoodWindow',
+] as const;
+
+const VERDICT_WORDS =
+  /\b(GO|MAYBE|FLAT|BLOWN OUT|FACTS ONLY|worth going|Board call|bring the|Next good window|Stay out of the water)\b/;
+
+function expectFactsOnly(payload: Record<string, unknown>, summary: string): void {
+  expect(payload.schemaVersion).toBe(3);
+  for (const field of ADVICE_FIELDS) expect(payload).not.toHaveProperty(field);
+  expect(summary).not.toMatch(VERDICT_WORDS);
+  expect(summary).not.toMatch(/Longboard|Foamie|\bSUP\b/);
 }
 
 function dependencies(conditions: SpotConditions = conditionsFixture()) {
@@ -135,7 +159,7 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('An agent asks whether Donabate is worth surfing', ({ Given, When, Then, And }) => {
+  Scenario('An agent asks for the conditions at Donabate', ({ Given, When, Then, And }) => {
     let body: unknown;
     let response: JsonRpcResponse | undefined;
 
@@ -150,22 +174,32 @@ describeFeature(feature, ({ Scenario }) => {
     When('the agent calls get_surf_conditions', async () => {
       response = await handleMcpRequest(body, dependencies());
     });
-    Then('the result leads with a readable summary naming the verdict and the board', () => {
-      const result = resultOf(response);
-      expect(result.isError).toBe(false);
-      const content = result.content;
-      expect(content).toMatchObject([{ type: 'text' }]);
-      const text = firstText(content);
-      expect(text).toContain('Donabate');
-      expect(text).toContain('GO');
-      expect(text).toContain('Longboard');
-      expect(text).toContain('0.6m at 5s');
-      expect(text).toContain('next high water');
-    });
-    And('the result also carries the numbers as structured content', () => {
-      expect(resultOf(response).structuredContent).toMatchObject({
-        verdict: 'go',
-        board: 'longboard',
+    Then(
+      'the result leads with a readable summary of the facts, with no verdict or board call',
+      () => {
+        const result = resultOf(response);
+        expect(result.isError).toBe(false);
+        const content = result.content;
+        expect(content).toMatchObject([{ type: 'text' }]);
+        const text = firstText(content);
+        expect(text).toContain('Donabate');
+        expect(text).toContain('Facts only, not advice');
+        expect(text).toContain('0.6m at 5s');
+        expect(text).toContain('gusts 18 km/h');
+        expect(text).toContain('Next high water');
+        expect(text).toContain('relative to OD Malin');
+        expect(text).not.toMatch(VERDICT_WORDS);
+        expect(text).not.toContain('Longboard');
+      }
+    );
+    And('the result also carries the numbers as structured content with schema version 3', () => {
+      const structured = resultOf(response).structuredContent;
+      if (!isRecord(structured)) throw new Error('expected structured content');
+      expectFactsOnly(structured, firstText(resultOf(response).content));
+      expect(structured).toMatchObject({
+        schemaVersion: 3,
+        forecastStatus: 'current',
+        daylight: true,
         forecastHour: {
           waveHeightM: 0.6,
           wavePeriodS: 5,
@@ -174,7 +208,7 @@ describeFeature(feature, ({ Scenario }) => {
           windDirection: 'WSW',
           seaTempC: 15.2,
         },
-        tide: { state: 'rising' },
+        tide: { state: 'rising', heightDatum: 'OD Malin' },
         spot: { id: 'donabate', latitude: 53.487, longitude: -6.107 },
       });
     });
@@ -230,15 +264,18 @@ describeFeature(feature, ({ Scenario }) => {
       const unrated: VerdictResult = { verdict: 'unrated', reason: FACTS_ONLY_REASON };
       const conditions = conditionsFixture();
       conditions.spot = spotNamed('mullaghmore-head');
-      conditions.now = unrated;
+      delete conditions.board;
       conditions.headline = { kind: 'verdict', hour: CURRENT_HOUR, result: unrated };
       response = await handleMcpRequest(body, dependencies(conditions));
     });
-    Then('the summary says it shows facts only and never MAYBE', () => {
+    Then('the summary carries the same facts and never a verdict word', () => {
       const text = firstText(resultOf(response).content);
-      expect(text).toContain('FACTS ONLY');
-      expect(text).not.toContain('MAYBE');
-      expect(resultOf(response).structuredContent).toMatchObject({ verdict: 'unrated' });
+      expect(text).toContain('Mullaghmore Head');
+      expect(text).toContain('0.6m at 5s');
+      const structured = resultOf(response).structuredContent;
+      if (!isRecord(structured)) throw new Error('expected structured content');
+      expectFactsOnly(structured, text);
+      expect(structured.forecastStatus).toBe('current');
     });
   });
 
@@ -320,7 +357,7 @@ describe('live MCP daylight and freshness', () => {
     return { ...conditions, loadedAt: clock - 1000, hours: [hour], currentHour: hour };
   }
 
-  it('recomputes cached positive verdicts on both sides of sunrise and sunset', () => {
+  it('reports daylight as a fact on both sides of sunrise and sunset, with no advice', () => {
     const spot = spotNamed('donabate');
     const { sunrise, sunset } = sunTimes(NOW.getTime(), spot.latitude, spot.longitude);
     if (sunrise === undefined || sunset === undefined) throw new Error('missing sun times');
@@ -335,23 +372,15 @@ describe('live MCP daylight and freshness', () => {
       const conditions = at(clock);
       const payload = buildConditionsPayload(conditions, new Date(clock));
       const summary = buildConditionsSummary(conditions, new Date(clock));
-      expect(payload.schemaVersion).toBe(2);
-      expect(payload.verdict === 'dark').toBe(dark);
-      if (dark) {
-        expect(payload.swimVerdict).toBe('dark');
-        expect(payload.board).toBeUndefined();
-        expect(payload.nextGoodWindow).toBeUndefined();
-        expect(payload.forecastHour).toBeDefined();
-        expect(summary).toContain('Stay out of the water');
-        expect(summary).not.toContain('Board call');
-        expect(summary).not.toContain('GO');
-      } else {
-        expect(payload.verdict).toBe('go');
-      }
+      expectFactsOnly(payload, summary);
+      expect(payload.daylight).toBe(!dark);
+      expect(payload.forecastStatus).toBe('current');
+      expect(payload.forecastHour).toBeDefined();
+      expect(summary).toContain(dark ? 'It is dark.' : 'It is daylight.');
     }
   });
 
-  it('reports unavailable instead of positive or flat for stale and missing coverage', () => {
+  it('reports unknown instead of a default reading for stale and missing coverage', () => {
     for (const conditions of [
       { ...conditionsFixture(), loadedAt: NOW.getTime() - 3_600_000 },
       { ...conditionsFixture(), hours: [] },
@@ -359,11 +388,13 @@ describe('live MCP daylight and freshness', () => {
       { ...conditionsFixture(), hours: [{ ...CURRENT_HOUR, time: '2026-08-18T08:00:00Z' }] },
     ]) {
       const payload = buildConditionsPayload(conditions, NOW);
-      expect(payload.verdict).toBe('unavailable');
-      expect(payload.swimVerdict).toBe('unavailable');
-      expect(payload.board).toBeUndefined();
+      const summary = buildConditionsSummary(conditions, NOW);
+      expectFactsOnly(payload, summary);
+      expect(payload.forecastStatus).toBe('unknown');
       expect(payload.forecastHour).toBeUndefined();
-      expect(buildConditionsSummary(conditions, NOW)).toContain('UNAVAILABLE');
+      expect(JSON.stringify(payload)).not.toContain('flat');
+      expect(summary).toContain('Current forecast: unknown');
+      expect(summary).not.toContain('0.6m');
     }
   });
 
@@ -388,8 +419,8 @@ describe('live MCP daylight and freshness', () => {
       }
     );
     expect(resultOf(response).structuredContent).toMatchObject({
-      verdict: 'dark',
-      swimVerdict: 'dark',
+      schemaVersion: 3,
+      daylight: false,
     });
   });
   it('bounds live validity by hour end, freshness and sunset', () => {
@@ -412,29 +443,36 @@ describe('live MCP daylight and freshness', () => {
   });
 });
 
-describe('MCP window interval semantics', () => {
-  it('reports the end of the last forecast hour in prose and structured output', () => {
+describe('MCP schema version 3 has no advice', () => {
+  it('never reports a good window, even when a later hour would have been GO', () => {
     const conditions = conditionsFixture();
     conditions.hours = [
       { ...CURRENT_HOUR, waveHeightM: 0.1 },
       { ...CURRENT_HOUR, time: '2026-08-18T10:00:00.000Z' },
     ];
-    expect(buildConditionsSummary(conditions, NOW)).toContain('11:00–12:00');
-    expect(buildConditionsPayload(conditions, NOW).nextGoodWindow).toMatchObject({
-      start: '2026-08-18T10:00:00.000Z',
-      end: '2026-08-18T11:00:00.000Z',
-    });
+    const payload = buildConditionsPayload(conditions, NOW);
+    const summary = buildConditionsSummary(conditions, NOW);
+    expectFactsOnly(payload, summary);
+    expect(summary).not.toContain('11:00');
   });
-});
 
-describe('MCP local surf uncertainty', () => {
-  it('recomputes short-period uncertainty instead of repeating a stale positive hero', () => {
+  it('reports short-period sea as its numbers, not as uncertainty advice', () => {
     const conditions = conditionsFixture();
     conditions.hours = [{ ...CURRENT_HOUR, wavePeriodS: 3 }];
     const payload = buildConditionsPayload(conditions, NOW);
-    expect(payload.verdict).toBe('maybe');
-    expect(payload.board).toBeUndefined();
-    expect(buildConditionsSummary(conditions, NOW)).toContain('Short-period sea');
+    const summary = buildConditionsSummary(conditions, NOW);
+    expectFactsOnly(payload, summary);
+    expect(payload.forecastHour).toMatchObject({ wavePeriodS: 3 });
+    expect(summary).toContain('0.6m at 3s');
+  });
+
+  it('describes the tool and the server as facts only', async () => {
+    expect(SURF_TOOL.description).toContain('Facts only');
+    expect(SURF_TOOL.description).not.toMatch(/verdict \(|board call \(|worth surfing/i);
+    const init = resultOf(
+      await handleMcpRequest({ jsonrpc: '2.0', id: 1, method: 'initialize' }, dependencies())
+    );
+    expect(init.instructions).toContain('no verdict or advice');
   });
 });
 
@@ -448,20 +486,17 @@ describe('MCP bathing-notice knowledge', () => {
       const conditions = conditionsFixture();
       if (check !== undefined) conditions.waterQualityCheck = check;
       const result = buildConditionsPayload(conditions, NOW);
-      expect(result.swimVerdict).toBe('no');
-      expect(result.swimRecommendationWithheld).toBe(true);
+      expectFactsOnly(result, buildConditionsSummary(conditions, NOW));
       expect(result.waterQualityStatus).toBe(check?.status ?? 'unchecked');
-      expect(result.waterQualityNotice).toBeTypeOf('string');
-      expect(result.swimReason).toBeTypeOf('string');
-      expect(result.verdict).toBe('go');
+      expect(result.waterQualityMeasured).toBe(false);
+      expect(result.waterQualityNotice).toContain('Check local advice');
     }
   });
   it('bounds notice reporting by expiry without ever turning empty alerts into swim clearance', () => {
     const conditions = conditionsFixture();
     conditions.waterQualityCheck = { status: 'checked', checkedAt: NOW.getTime() };
     const result = buildConditionsPayload(conditions, NOW);
-    expect(result.swimVerdict).toBe('no');
-    expect(result.swimRecommendationWithheld).toBe(true);
+    expect(result).not.toHaveProperty('swimVerdict');
     expect(result.waterQualityMeasured).toBe(false);
     expect(result.waterQualityNoticeScope).toBe('in-season-incidents-only');
     expect(result.waterQualityStatus).toBe('not-reported');
@@ -469,8 +504,8 @@ describe('MCP bathing-notice knowledge', () => {
     expect(result.waterQualityNotice).toContain('Current water quality is unknown');
     const stale = buildConditionsPayload(conditions, new Date(NOW.getTime() + 900_000));
     expect(stale.waterQualityStatus).toBe('stale');
-    expect(stale.swimVerdict).toBe('no');
-    expect(stale.swimRecommendationWithheld).toBe(true);
+    expect(stale.waterQualityNotice).toContain('need rechecking');
+    expect(stale).not.toHaveProperty('swimVerdict');
   });
   it('retains a known restriction despite failed check metadata', () => {
     const conditions = conditionsFixture();
@@ -482,9 +517,9 @@ describe('MCP bathing-notice knowledge', () => {
     };
     const result = buildConditionsPayload(conditions, NOW);
     expect(result.waterQualityStatus).toBe('restricted');
-    expect(result.swimVerdict).toBe('no');
-    expect(result.swimRecommendationWithheld).toBe(false);
-    expect(result.swimReason).toContain('bathing restriction');
+    expect(result.waterQualityNotice).toContain('bathing restriction');
+    expect(result).not.toHaveProperty('swimVerdict');
+    expect(buildConditionsSummary(conditions, NOW)).toContain('bathing restriction');
   });
 });
 
@@ -506,19 +541,35 @@ describe('MCP prose bathing-notice separation', () => {
       expect(text).toContain('Water-quality notices:');
       if (status === 'restricted') expect(text).toContain('Stay out');
       else {
-        expect(text).toContain('No swimming recommendation');
         expect(text).toContain(status === 'stale' ? 'need rechecking' : 'have not been checked');
       }
     }
   );
 });
 
-it('expires notice retrieval metadata even with negative weather advice', () => {
+it('expires notice retrieval metadata even with a large sea', () => {
   const conditions = conditionsFixture();
   conditions.hours = [{ ...CURRENT_HOUR, waveHeightM: 3 }];
   conditions.waterQualityCheck = { status: 'checked', checkedAt: NOW.getTime() };
   const result = buildConditionsPayload(conditions, NOW);
-  expect(result.swimVerdict).toBe('no');
+  expect(result).not.toHaveProperty('swimVerdict');
   expect(result.waterQualityStatus).toBe('not-reported');
   expect(result.validUntil).toBe(new Date(NOW.getTime() + 900_000).toISOString());
+});
+
+describe('llms.txt matches the implemented MCP contract', () => {
+  it('advertises schema version 3 facts and no verdict, board call or swim verdict', async () => {
+    const { readFileSync } = await import('node:fs');
+    const guide = readFileSync(new URL('../../public/llms.txt', import.meta.url), 'utf8');
+    const agents = guide.slice(guide.indexOf('## For agents'), guide.indexOf('## Optional'));
+    expect(agents).toContain(SURF_TOOL_NAME);
+    expect(agents).toContain('`schemaVersion: 3`');
+    expect(agents).toContain('OD Malin');
+    expect(agents).not.toMatch(/mean sea level\)|relative to mean sea level/);
+    const payload = buildConditionsPayload(conditionsFixture(), NOW);
+    for (const field of Object.keys(payload)) expect(agents).toContain(`\`${field}`);
+    expect(agents).not.toMatch(
+      /returns the current verdict|board call for|swimVerdict|nextGoodWindow/
+    );
+  });
 });

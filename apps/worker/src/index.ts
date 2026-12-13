@@ -10,6 +10,8 @@ import {
   parseUnsubscribeEndpoint,
   upcomingAlertWindow,
 } from './alerts';
+import { handleConditions } from './conditions';
+import type { ConditionsCache } from './conditions';
 import { allowedOrigins, withCors } from './cors';
 import { handleForecast } from './forecast';
 import { handleLive } from './live';
@@ -18,8 +20,6 @@ import { handleConfirm, handleFounderCount, handleRestore } from './pro';
 import type { SqlStatement } from './pro';
 import { handleSwellMap, isSwellMapPath } from './swell-map';
 import type { SwellMapBucket } from './swell-map';
-import { handleVerdict } from './verdict';
-import type { VerdictCache } from './verdict';
 
 export interface Env {
   CACHE: KVNamespace;
@@ -47,7 +47,7 @@ export interface WorkerDatabase {
 }
 
 export interface WorkerEnv extends Omit<Env, 'CACHE' | 'DB' | 'SWELL_MAP'> {
-  CACHE: VerdictCache & LiveCache;
+  CACHE: ConditionsCache & LiveCache;
   DB: WorkerDatabase;
   SWELL_MAP?: SwellMapBucket;
 }
@@ -247,8 +247,10 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
   if (url.pathname === '/forecast' && request.method === 'GET') {
     return handleForecast(url, env.CACHE);
   }
-  if (url.pathname === '/verdict' && request.method === 'GET') {
-    return handleVerdict(url, env.CACHE);
+  // `/verdict` is the schema version 2 path. It now serves the same v3 facts,
+  // which an older v2 decoder rejects and shows as unavailable.
+  if ((url.pathname === '/conditions' || url.pathname === '/verdict') && request.method === 'GET') {
+    return handleConditions(url, env.CACHE);
   }
   if (url.pathname === '/subscribe' && request.method === 'POST') {
     return handleSubscribe(request, env);

@@ -47,7 +47,8 @@ function goConditions(): SpotConditions {
   return {
     spot,
     loadedAt: NOW,
-    now: assessHour(currentHour, spot),
+    forecastStatus: 'current',
+    board: 'longboard',
     headline: headlineFor(hours, spot, NOW),
     currentHour,
     days: summarizeDays(hours, spot),
@@ -83,8 +84,9 @@ const VERDICT_WORDS = /\b(go|grand|great|maybe|flat|worth it|blown out|téigh)\b
 describe('Surf site screen', () => {
   it('starts from a GO-worthy hour, so the facts-only checks below mean something', () => {
     const conditions = goConditions();
-    expect(conditions.now.verdict).toBe('go');
-    expect(conditions.now.board).toBe('longboard');
+    const currentHour = conditions.currentHour;
+    if (currentHour === undefined) throw new Error('Missing current hour');
+    expect(assessHour(currentHour, spot)).toMatchObject({ verdict: 'go', board: 'longboard' });
     expect(conditions.headline.kind).toBe('verdict');
   });
 
@@ -218,9 +220,10 @@ describe('Surf site screen', () => {
     const missing: SpotConditions = {
       ...base,
       headline: { kind: 'none' },
-      now: { verdict: 'flat', reason: 'No forecast data. Check back shortly.' },
+      forecastStatus: 'unknown',
     };
     delete missing.currentHour;
+    delete missing.board;
     for (const themeId of THEME_IDS) {
       const text = visibleText(render(createElement(HomeView, { conditions: missing }), themeId));
       expect(text).toContain('Current conditions unavailable');

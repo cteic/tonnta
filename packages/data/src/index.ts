@@ -113,3 +113,12 @@ export {
   isWaterQualityUnknown,
   waterQualityMessage,
 } from './water-quality';
+export {
+  CONDITIONS_SCHEMA_VERSION,
+  CONDITIONS_TIMELINE_HOURS,
+  buildConditionsTimeline,
+  isConditionsTimeline,
+  isHourConditions,
+  toHourConditions,
+} from './conditions-timeline';
+export type { ConditionsTimeline, HourConditions } from './conditions-timeline';

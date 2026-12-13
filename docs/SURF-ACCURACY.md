@@ -64,7 +64,7 @@ That needs the visit time, spot, deployed rules and original forecast evidence.
 ## Deterministic regression baseline
 
 Run `pnpm test:contract` for the cross-package fixtures in
-`scripts/verdict-contract.spec.ts`. These synthetic Open-Meteo responses pass
+`scripts/conditions-contract.spec.ts`. These synthetic Open-Meteo responses pass
 through the real source adapter, worker HTTP handler, JSON decoder and widget
 projections without network access. They lock down:
 

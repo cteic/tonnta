@@ -39,7 +39,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   const { tokens } = theme;
   const { spot } = conditions;
   // No current hour means no board: never carry a tag over from stale data.
-  const board = conditions.currentHour === undefined ? undefined : conditions.now.board;
+  const board = conditions.currentHour === undefined ? undefined : conditions.board;
   let surfHero = <SeaHero board={board} hour={conditions.currentHour} spotName={spot.name} />;
   if (theme.hero === 'eiri') {
     surfHero = (
