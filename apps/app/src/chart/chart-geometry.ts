@@ -120,6 +120,11 @@ export function buildChartGeometry<Hour extends SurfChartHour>(
 }
 
 /** The hour whose slot contains `x`, clamped to the chart. */
+/** The bands the chart shades: hours outside full daylight. Daylight hours stay clear. */
+export function nightBands<Band extends { daylight: boolean }>(bands: readonly Band[]): Band[] {
+  return bands.filter((band) => !band.daylight);
+}
+
 export function hourIndexAt(x: number, count: number, box: ChartBox): number {
   if (count === 0) return -1;
   const plotWidth = Math.max(box.width - box.left - box.right, 1);

@@ -8,7 +8,7 @@ import Svg, { Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { Text, useThemeName, XStack, YStack } from '@tonnta/ui';
 
 import type { ChartBox } from '@/chart/chart-geometry';
-import { buildChartGeometry, hourIndexAt } from '@/chart/chart-geometry';
+import { buildChartGeometry, hourIndexAt, nightBands } from '@/chart/chart-geometry';
 import { useAnalytics } from '@/lib/analytics';
 import { baseThemeName, chartPalette } from '@/lib/chart-palette';
 import { formatHour } from '@/lib/format';
@@ -98,19 +98,17 @@ export function ConditionsChart({ spotId, hours, timezone }: ConditionsChartProp
       >
         {width > 0 ? (
           <Svg width={width} height={HEIGHT} pointerEvents="none">
-            {geometry.bands.map((band) =>
-              band.daylight ? null : (
-                <Rect
-                  key={band.x}
-                  x={band.x}
-                  y={BOX_MARGINS.top}
-                  width={Math.max(band.width - 1, 0)}
-                  height={HEIGHT - BOX_MARGINS.top - BOX_MARGINS.bottom}
-                  fill={palette.night}
-                  opacity={palette.nightOpacity}
-                />
-              )
-            )}
+            {nightBands(geometry.bands).map((band) => (
+              <Rect
+                key={band.x}
+                x={band.x}
+                y={BOX_MARGINS.top}
+                width={Math.max(band.width - 1, 0)}
+                height={HEIGHT - BOX_MARGINS.top - BOX_MARGINS.bottom}
+                fill={palette.night}
+                opacity={palette.nightOpacity}
+              />
+            ))}
             <Path d={geometry.waveArea} fill={palette.wave} opacity={0.18} />
             <Path d={geometry.waveLine} stroke={palette.wave} strokeWidth={2} fill="none" />
             <Path
