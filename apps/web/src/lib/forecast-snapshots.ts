@@ -314,17 +314,19 @@ function readSnapshotKey(
 
 /**
  * Both histories, newest first. Schema 1 records come back with raw values only; their
- * stored verdicts stay in the schema 1 key untouched and are never returned.
+ * stored verdicts stay in the schema 1 key untouched and are never returned. A damaged
+ * schema 1 key is left as it is and skipped, so it cannot hide forecasts this build
+ * saved: capture and comparison stay in step.
  */
 export function readForecastSnapshots(
   storage: LocalStorageLike
 ): StorageResult<ForecastSnapshot[]> {
-  const legacy = readSnapshotKey(storage, LEGACY_FORECAST_STORAGE_KEY);
-  if (!legacy.ok) return legacy;
   const current = readSnapshotKey(storage, FORECAST_STORAGE_KEY);
   if (!current.ok) return current;
+  const legacy = readSnapshotKey(storage, LEGACY_FORECAST_STORAGE_KEY);
   const byId = new Map(current.value.map((snapshot) => [snapshot.id, snapshot]));
-  for (const snapshot of legacy.value) if (!byId.has(snapshot.id)) byId.set(snapshot.id, snapshot);
+  for (const snapshot of legacy.ok ? legacy.value : [])
+    if (!byId.has(snapshot.id)) byId.set(snapshot.id, snapshot);
   return {
     ok: true,
     value: [...byId.values()].sort((a, b) => b.capturedAt.localeCompare(a.capturedAt)),

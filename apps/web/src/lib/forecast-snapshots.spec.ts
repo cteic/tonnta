@@ -276,12 +276,13 @@ describe('saved forecasts from schema 1', () => {
     expect(storage.getItem(FORECAST_STORAGE_KEY)).not.toMatch(/verdict|Clean offshore/);
     expect(JSON.stringify(result.value)).not.toMatch(/verdict|reason|Clean offshore/);
   });
-  it('still save new forecasts when the schema 1 history is damaged', async () => {
+  it('do not hide new forecasts when the schema 1 history is damaged', async () => {
     const storage = store();
     storage.setItem(LEGACY_FORECAST_STORAGE_KEY, '[{"broken":true}]');
-    expect(persistForecastSnapshots(storage, [await snapshot()]).ok).toBe(true);
+    const fresh = await snapshot();
+    expect(persistForecastSnapshots(storage, [fresh]).ok).toBe(true);
     expect(storage.getItem(LEGACY_FORECAST_STORAGE_KEY)).toBe('[{"broken":true}]');
-    expect(readForecastSnapshots(storage).ok).toBe(false);
+    expect(readForecastSnapshots(storage)).toEqual({ ok: true, value: [fresh] });
   });
 });
 

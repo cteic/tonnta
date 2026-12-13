@@ -15,9 +15,10 @@ import {
   LEGACY_BEACH_REPORT_STORAGE_KEY,
   parseBeachReport,
   parseDiary,
-  persistBeachReports,
   readBeachReports,
+  removeBeachReport,
   removeLegacyEntry,
+  saveBeachReport,
   serializeDiary,
   visitLocalTime,
   visitTimeCandidates,
@@ -92,7 +93,8 @@ describe('private beach reports', () => {
     const matched = createBeachReport(VISIT, snapshots, NOW);
     const unmatched = createBeachReport(VISIT, [], NOW);
     const storage = store();
-    expect(persistBeachReports(storage, [matched, unmatched]).ok).toBe(true);
+    expect(saveBeachReport(storage, matched).ok).toBe(true);
+    expect(saveBeachReport(storage, unmatched).ok).toBe(true);
     expect(readBeachReports(storage)).toEqual({ ok: true, value: [matched, unmatched] });
     storage.setItem(FORECAST_STORAGE_KEY, '[]');
     expect(readBeachReports(storage)).toEqual({ ok: true, value: [matched, unmatched] });
@@ -117,7 +119,7 @@ describe('private beach reports', () => {
     );
     const storage = store();
     storage.setItem(DIARY_STORAGE_KEY, serializeDiary([entry]));
-    persistBeachReports(storage, [createBeachReport(VISIT, [], NOW)]);
+    saveBeachReport(storage, createBeachReport(VISIT, [], NOW));
     expect(parseDiary(storage.getItem(DIARY_STORAGE_KEY))).toEqual([entry]);
     expect(parseBeachReport(entry)).toBeUndefined();
   });
@@ -136,7 +138,7 @@ describe('private beach reports', () => {
     const storage = store();
     storage.setItem(DIARY_STORAGE_KEY, serializeDiary([old, other]));
     const reports = [createBeachReport(VISIT, [], NOW)];
-    persistBeachReports(storage, reports);
+    saveBeachReport(storage, reports[0] ?? createBeachReport(VISIT, [], NOW));
     expect(removeLegacyEntry(storage, old.id)).toEqual({ ok: true, value: [other] });
     expect(parseDiary(storage.getItem(DIARY_STORAGE_KEY))).toEqual([other]);
     expect(readBeachReports(storage)).toEqual({ ok: true, value: reports });
@@ -181,7 +183,7 @@ describe('private beach reports', () => {
         throw new Error('full');
       },
     };
-    const result = persistBeachReports(broken, [createBeachReport(VISIT, [], NOW)]);
+    const result = saveBeachReport(broken, createBeachReport(VISIT, [], NOW));
     expect(result.ok).toBe(false);
     const storage = store();
     storage.setItem(BEACH_REPORT_STORAGE_KEY, '[{"bad":true}]');
@@ -323,13 +325,36 @@ describe('migrating diary data saved with a verdict', () => {
     expect(report?.forecast?.id).toBe(OLD_REPORT.forecast.id);
     expect(JSON.stringify(result.value)).not.toMatch(/verdict|Clean offshore/);
     // Saving another check keeps the old one.
-    const next = [createBeachReport(VISIT, [], NOW), ...result.value];
-    expect(persistBeachReports(storage, next).ok).toBe(true);
+    expect(saveBeachReport(storage, createBeachReport(VISIT, [], NOW)).ok).toBe(true);
     const reread = readBeachReports(storage);
     expect(reread.ok && reread.value.map((entry) => entry.id)).toContain(OLD_REPORT.id);
     // The stored verdict is kept as it was, only out of sight.
     expect(storage.getItem(LEGACY_BEACH_REPORT_STORAGE_KEY)).toBe(JSON.stringify([OLD_REPORT]));
     expect(storage.getItem(BEACH_REPORT_STORAGE_KEY)).not.toMatch(/verdict|Clean offshore/);
+  });
+  it('does not bring back a check another tab deleted', () => {
+    const storage = store();
+    storage.setItem(LEGACY_BEACH_REPORT_STORAGE_KEY, JSON.stringify([OLD_REPORT]));
+    const staleTab = readBeachReports(storage);
+    expect(staleTab.ok && staleTab.value).toHaveLength(1);
+    expect(removeBeachReport(storage, OLD_REPORT.id).ok).toBe(true);
+    const saved = saveBeachReport(storage, createBeachReport(VISIT, [], NOW));
+    expect(saved.ok && saved.value.map((entry) => entry.id)).not.toContain(OLD_REPORT.id);
+    expect(storage.getItem(BEACH_REPORT_STORAGE_KEY)).not.toContain(OLD_REPORT.id);
+    expect(storage.getItem(LEGACY_BEACH_REPORT_STORAGE_KEY)).toBe('[]');
+  });
+  it('deletes an old check by writing only the old key', () => {
+    const values = new Map([[LEGACY_BEACH_REPORT_STORAGE_KEY, JSON.stringify([OLD_REPORT])]]);
+    const full: LocalStorageLike = {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => {
+        // At quota, only a write that shrinks an existing key succeeds.
+        if (!values.has(key)) throw new Error('QuotaExceededError');
+        values.set(key, value);
+      },
+    };
+    expect(removeBeachReport(full, OLD_REPORT.id)).toEqual({ ok: true, value: [] });
+    expect(values.has(BEACH_REPORT_STORAGE_KEY)).toBe(false);
   });
   it('shows an old saved forecast as raw values, never as advice', () => {
     const report = parseBeachReport(OLD_REPORT);

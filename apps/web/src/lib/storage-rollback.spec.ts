@@ -14,9 +14,10 @@ import {
   DIARY_STORAGE_KEY,
   LEGACY_BEACH_REPORT_STORAGE_KEY,
   parseDiary,
-  persistBeachReports,
   readBeachReports,
+  removeBeachReport,
   removeLegacyEntry,
+  saveBeachReport,
 } from './diary';
 import {
   captureForecastSnapshots,
@@ -220,13 +221,11 @@ describe('rolling back to the build before schema 2', () => {
       snapshot === undefined ? [] : [snapshot],
       new Date('2026-11-09T16:00Z')
     );
-    expect(persistBeachReports(storage, [fresh, ...read.value]).ok).toBe(true);
+    expect(read.value).toHaveLength(2);
+    expect(saveBeachReport(storage, fresh).ok).toBe(true);
     expect(storage.getItem(LEGACY_BEACH_REPORT_STORAGE_KEY)).toBe(JSON.stringify([first, second]));
 
-    const afterSave = readBeachReports(storage);
-    if (!afterSave.ok) throw new Error(afterSave.error);
-    const remaining = afterSave.value.filter((entry) => entry.id !== second.id);
-    expect(persistBeachReports(storage, remaining).ok).toBe(true);
+    expect(removeBeachReport(storage, String(second.id)).ok).toBe(true);
 
     // The earlier build sees only the old key: the untouched check, comparison and verdict.
     const legacy = storedArray(storage, LEGACY_BEACH_REPORT_STORAGE_KEY);

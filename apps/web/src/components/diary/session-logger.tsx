@@ -19,9 +19,10 @@ import {
   isRating,
   isVisitKind,
   parseDiary,
-  persistBeachReports,
   readBeachReports,
+  removeBeachReport,
   removeLegacyEntry,
+  saveBeachReport,
   visitLocalTime,
   visitTimeCandidates,
 } from '@/lib/diary';
@@ -157,12 +158,6 @@ export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
       return;
     }
     try {
-      // Re-read before writing so a previous save in another tab is retained.
-      const previous = readBeachReports(window.localStorage);
-      if (!previous.ok) {
-        setError(previous.error);
-        return;
-      }
       const entry = createBeachReport(
         {
           spotId,
@@ -176,15 +171,12 @@ export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
         },
         matched === undefined ? [] : [matched]
       );
-      const next = [entry, ...previous.value].sort((a, b) =>
-        b.observedAt.localeCompare(a.observedAt)
-      );
-      const result = persistBeachReports(window.localStorage, next);
+      const result = saveBeachReport(window.localStorage, entry);
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setEntries(next);
+      setEntries(result.value);
       setObservedSurf('');
       setGoodEnough('');
       setRating('');
@@ -202,18 +194,12 @@ export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
   function remove(id: string): void {
     setSaved(false);
     try {
-      const previous = readBeachReports(window.localStorage);
-      if (!previous.ok) {
-        setError(previous.error);
-        return;
-      }
-      const next = previous.value.filter((entry) => entry.id !== id);
-      const result = persistBeachReports(window.localStorage, next);
+      const result = removeBeachReport(window.localStorage, id);
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setEntries(next);
+      setEntries(result.value);
       setError('');
     } catch {
       setError('Could not remove this check. Device storage is unavailable.');

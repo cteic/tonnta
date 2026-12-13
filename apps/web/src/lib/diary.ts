@@ -383,39 +383,72 @@ export function readBeachReports(storage: LocalStorageLike): StorageResult<Beach
   }
 }
 
+type StoredChecks = { ok: true; legacy: unknown[]; current: unknown[] } | { ok: false };
+
+/** Both raw arrays, only when every record in them is readable. */
+function readStoredChecks(storage: LocalStorageLike): StoredChecks {
+  const legacy = readRawArray(storage, LEGACY_BEACH_REPORT_STORAGE_KEY);
+  const current = readRawArray(storage, BEACH_REPORT_STORAGE_KEY);
+  if (!legacy.ok || !current.ok) return { ok: false };
+  if ([...legacy.value, ...current.value].some((record) => parseBeachReport(record) === undefined))
+    return { ok: false };
+  return { ok: true, legacy: legacy.value, current: current.value };
+}
+
+const UNREADABLE: StorageResult<never> = {
+  ok: false,
+  error: 'Beach checks could not be read. Existing data has not been changed.',
+};
+const NOT_SAVED: StorageResult<never> = {
+  ok: false,
+  error: 'Not saved. Device storage is full or unavailable. Keep this page open and try again.',
+};
+
 /**
- * Make the stored checks match `entries`. A check is never edited, so a check already
- * stored is written back exactly as it was read, legacy fields included. New checks go
- * to the current key only. The legacy key is rewritten only when a check is deleted
- * from it, and then only by dropping that record.
+ * Add one new check to the current key and return every check. Stored records are
+ * never rewritten here, so a legacy check keeps its stored verdict and a check
+ * deleted in another tab is not brought back.
  */
-export function persistBeachReports(
+export function saveBeachReport(
   storage: LocalStorageLike,
-  entries: BeachReport[]
-): StorageResult<null> {
+  report: BeachReport
+): StorageResult<BeachReport[]> {
   try {
-    const legacy = readRawArray(storage, LEGACY_BEACH_REPORT_STORAGE_KEY);
-    const current = readRawArray(storage, BEACH_REPORT_STORAGE_KEY);
-    if (!legacy.ok || !current.ok)
-      return {
-        ok: false,
-        error: 'Not saved. Beach checks could not be read. Existing data has not been changed.',
-      };
-    const wanted = new Set(entries.map((entry) => entry.id));
-    const legacyIds = new Set(legacy.value.map(storedId));
-    const keptLegacy = legacy.value.filter((record) => wanted.has(storedId(record) ?? ''));
-    const stored = new Map(current.value.map((record) => [storedId(record), record]));
-    const next = entries
-      .filter((entry) => !legacyIds.has(entry.id))
-      .map((entry): unknown => stored.get(entry.id) ?? entry);
-    storage.setItem(BEACH_REPORT_STORAGE_KEY, JSON.stringify(next));
-    if (keptLegacy.length !== legacy.value.length)
-      storage.setItem(LEGACY_BEACH_REPORT_STORAGE_KEY, JSON.stringify(keptLegacy));
-    return { ok: true, value: null };
+    const stored = readStoredChecks(storage);
+    if (!stored.ok) return UNREADABLE;
+    const known = [...stored.legacy, ...stored.current].some(
+      (record) => storedId(record) === report.id
+    );
+    if (!known)
+      storage.setItem(BEACH_REPORT_STORAGE_KEY, JSON.stringify([...stored.current, report]));
+    return readBeachReports(storage);
+  } catch {
+    return NOT_SAVED;
+  }
+}
+
+/**
+ * Delete one check from whichever key holds it, writing only that key. The other
+ * records are written back exactly as stored, legacy fields included.
+ */
+export function removeBeachReport(
+  storage: LocalStorageLike,
+  id: string
+): StorageResult<BeachReport[]> {
+  try {
+    const stored = readStoredChecks(storage);
+    if (!stored.ok) return UNREADABLE;
+    const drop = (key: string, records: unknown[]): void => {
+      const kept = records.filter((record) => storedId(record) !== id);
+      if (kept.length !== records.length) storage.setItem(key, JSON.stringify(kept));
+    };
+    drop(LEGACY_BEACH_REPORT_STORAGE_KEY, stored.legacy);
+    drop(BEACH_REPORT_STORAGE_KEY, stored.current);
+    return readBeachReports(storage);
   } catch {
     return {
       ok: false,
-      error: 'Not saved. Device storage is full or unavailable. Keep this page open and try again.',
+      error: 'Could not remove this check. Device storage is unavailable.',
     };
   }
 }
