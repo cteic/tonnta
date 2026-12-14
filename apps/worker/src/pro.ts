@@ -175,11 +175,14 @@ function newToken(): string {
   return hex;
 }
 
-export async function handleFounderCount(env: Env, json: JsonResponder): Promise<Response> {
+export async function handleFounderCount(
+  env: { DB: SqlDatabase },
+  json: JsonResponder
+): Promise<Response> {
   const row = await env.DB.prepare(
     "SELECT COUNT(*) AS sold FROM entitlements WHERE tier = 'founder' AND status = 'active'"
-  ).first<{ sold: number }>();
-  const sold = row?.sold ?? 0;
+  ).first();
+  const sold = typeof row?.sold === 'number' ? row.sold : 0;
   return json({ sold, cap: FOUNDER_CAP, remaining: founderRemaining(sold) }, 200);
 }
 

@@ -10,11 +10,11 @@ Feature: The Tonnta MCP endpoint
     When the endpoint handles it
     Then it returns get_surf_conditions with an input schema
 
-  Scenario: An agent asks whether Donabate is worth surfing
+  Scenario: An agent asks for the conditions at Donabate
     Given conditions of 0.6m at 5s with a cross-off breeze
     When the agent calls get_surf_conditions
-    Then the result leads with a readable summary naming the verdict and the board
-    And the result also carries the numbers as structured content
+    Then the result leads with a readable summary of the facts, with no verdict or board call
+    And the result also carries the numbers as structured content with schema version 3
 
   Scenario: A spot outside Ireland is named with its own country
     Given conditions at El Cotillo, Fuerteventura
@@ -25,7 +25,7 @@ Feature: The Tonnta MCP endpoint
   Scenario: An agent asks about a spot that shows facts only
     Given conditions at Mullaghmore Head, which has no rating
     When the agent calls get_surf_conditions for that spot
-    Then the summary says it shows facts only and never MAYBE
+    Then the summary carries the same facts and never a verdict word
 
   Scenario: An unknown method is a JSON-RPC error
     Given a JSON-RPC request for a method that does not exist

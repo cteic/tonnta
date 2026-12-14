@@ -140,8 +140,10 @@ pnpm build
 
 Branches follow GitFlow. `dev` is the default and integration branch. Feature
 branches (`feat/*`, `fix/*`, `chore/*`, `ci/*`, `docs/*`) come off `dev` and PR
-back to it. A release is one `dev` to `main` PR. Commits follow Conventional
-Commits, enforced by commitlint.
+back to it. A release is one `dev` to `main` PR, merged with a merge commit:
+merge the open `chore: release x.y.z` PR into `dev` first, and release-please
+tags the version when it reaches `main`. Commits follow Conventional Commits, enforced by
+commitlint.
 
 Mobile updates use fingerprint runtime versions: an over-the-air update
 reaches only the builds whose native code matches it

@@ -1,4 +1,10 @@
-import { isDaylight, isDaylightHour, isForecastFresh, sunTimes } from '@tonnta/data';
+import {
+  isDaylight,
+  isDaylightHour,
+  isForecastFresh,
+  isThunderstorm,
+  sunTimes,
+} from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import { CHART_HOURS } from './conditions';
@@ -30,6 +36,44 @@ type SurfForecast =
       hours: SurfChartHour[];
       days: SurfDay[];
     };
+
+/** Lightning in the current hour, stated as a forecast fact. */
+export const THUNDERSTORM_NOTICE = 'Thunderstorms forecast for this hour. Lightning risk.';
+/** Lightning forecast for the first-light hour shown after dark. */
+export const FIRST_LIGHT_THUNDERSTORM_NOTICE =
+  'Thunderstorms forecast at first light. Lightning risk.';
+
+export interface SurfNoticesInput {
+  refreshWarning: string | undefined;
+  /** Forecast hours to check for a thunderstorm now; empty when the forecast is too old. */
+  forecast: readonly HourlyConditions[];
+  now: number;
+  firstLight?: HourlyConditions | undefined;
+}
+
+/**
+ * Notices shown above the surf facts. A refresh warning shows even when the
+ * forecast itself is too old to show. A thunderstorm shows when any forecast
+ * interval covering now has one, whatever minute it starts on, and when the
+ * first-light hour has one.
+ */
+export function surfNotices({
+  refreshWarning,
+  forecast,
+  now,
+  firstLight,
+}: SurfNoticesInput): string[] {
+  const notices: string[] = [];
+  if (refreshWarning !== undefined) notices.push(refreshWarning);
+  const stormNow = forecast.some((hour) => {
+    const start = Date.parse(hour.time);
+    return start <= now && now < start + HOUR_MS && isThunderstorm(hour);
+  });
+  if (stormNow) notices.push(THUNDERSTORM_NOTICE);
+  if (firstLight !== undefined && isThunderstorm(firstLight))
+    notices.push(FIRST_LIGHT_THUNDERSTORM_NOTICE);
+  return notices;
+}
 
 export function surfChartHourLabel(hour: SurfChartHour, timezone: string): string {
   const forecast =

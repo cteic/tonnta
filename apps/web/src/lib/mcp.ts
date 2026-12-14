@@ -1,6 +1,7 @@
 import {
   DEFAULT_SPOT_ID,
   getSpot,
+  isDaylight,
   isRecord,
   MAX_FORECAST_AGE_MS,
   MAX_WATER_QUALITY_AGE_MS,
@@ -11,13 +12,10 @@ import {
 import type { Spot, TideEvent } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 import {
-  BOARD_LABEL,
   compassPoint,
   conditionsAt,
   formatDayName,
   formatHour,
-  formatHourRange,
-  VERDICT_LABEL,
   WIND_STATE_LABEL,
 } from '@tonnta/web-conditions';
 
@@ -28,14 +26,19 @@ import { SITE_NAME, SITE_URL } from '@/lib/site';
  * `initialize`, `tools/list` and `tools/call`, which is small enough that a
  * framework would be more code than the thing it wraps.
  *
- * One tool, deliberately: the question an agent actually gets asked about
- * this site is "is it worth surfing today?", and that is what
- * `get_surf_conditions` answers — in prose first, numbers second.
- * It takes a spot id, so every spot in the registry is reachable.
+ * One tool, deliberately: `get_surf_conditions` returns the current
+ * conditions at a spot, in prose first and numbers second. It reports facts
+ * only (schema version 3): no verdict, reason, board call or good window.
+ * The surfer decides. It takes a spot id, so every spot in the registry is
+ * reachable.
  */
 
 export const MCP_PROTOCOL_VERSION = '2026-07-28';
 export const SURF_TOOL_NAME = 'get_surf_conditions';
+export const MCP_SCHEMA_VERSION = 3;
+
+/** The vertical datum of the Marine Institute tide heights: OD Malin, not local mean sea level. */
+export const TIDE_HEIGHT_DATUM = 'OD Malin';
 
 /** Advertised in the tool schema so an agent need not guess a spot id. */
 const SPOT_IDS: readonly string[] = SPOTS.map((spot) => spot.id);
@@ -92,7 +95,7 @@ export const SURF_TOOL: McpTool = {
   name: SURF_TOOL_NAME,
   title: 'Get surf conditions',
   description:
-    'Answer "is it worth surfing today?" for a Tonnta surf spot, defaulting to Donabate beach, County Dublin, Ireland. Returns the current verdict (GO, MAYBE, FLAT, BLOWN OUT, DARK or UNAVAILABLE), wave height and period, wind speed, direction and whether it is onshore or offshore, the tide state, sea temperature, and the board call (SUP, foamie or longboard) with the reasoning.',
+    'Current surf conditions for a Tonnta spot, defaulting to Donabate beach, County Dublin, Ireland: wave height, period and direction, wind speed, gusts and direction, whether the wind is offshore, cross-shore or onshore, sea temperature, the next tide (heights relative to OD Malin), the latest buoy reading and EPA bathing-notice status. Facts only: it gives no verdict, advice or board call, and reports unknown when a source fails.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -177,76 +180,41 @@ function spotUrl(spot: Spot): string {
   return spot.id === DEFAULT_SPOT_ID ? `${SITE_URL}/` : `${SITE_URL}/s/${spot.id}`;
 }
 
-function livePresentation(conditions: SpotConditions) {
-  if (conditions.headline.kind === 'dark') {
-    return {
-      verdict: 'dark',
-      label: 'DARK',
-      spokenLabel: 'DARK',
-      reason: 'It is dark. Stay out of the water. No live surf, swim or board recommendation.',
-    };
-  }
-  if (conditions.headline.kind === 'none') {
-    return {
-      verdict: 'unavailable',
-      label: 'UNAVAILABLE',
-      spokenLabel: 'UNAVAILABLE',
-      reason: 'Current forecast unavailable. Check again before heading out.',
-    };
-  }
-  const label = VERDICT_LABEL[conditions.now.verdict];
-  return {
-    verdict: conditions.now.verdict,
-    label: label.english,
-    spokenLabel: `${label.english} (${label.irish})`,
-    reason: conditions.now.reason,
-  };
-}
-
 /**
  * The prose half of the tool result. Agents quote sentences far more
  * reliably than they quote JSON, so this is what leads the response.
  */
 export function buildConditionsSummary(conditions: SpotConditions, now: Date): string {
   conditions = conditionsAt(conditions, now.getTime());
-  const { spot, now: verdict, currentHour, headline } = conditions;
-  const presentation = livePresentation(conditions);
+  const { spot, currentHour } = conditions;
+  const daylight = isDaylight(now.getTime(), spot.latitude, spot.longitude);
   const lines: string[] = [
-    `${spot.name}, ${spot.region}, ${COUNTRY_NAME[spot.country]}: ${presentation.spokenLabel}.`,
-    presentation.reason,
-    'The surf outlook describes modeled weather, not water quality.',
-    `Water-quality notices: ${waterQualityMessage(conditions.waterQualityStatus ?? 'unchecked')}`,
+    `${spot.name}, ${spot.region}, ${COUNTRY_NAME[spot.country]}: current conditions. Facts only, not advice.`,
+    daylight ? 'It is daylight.' : 'It is dark.',
+    'Forecast values describe modeled weather, not water quality.',
   ];
-  if (conditions.swimNow.withheld === 'water-quality-unknown') {
-    lines.push('No swimming recommendation is being made while bathing advice is unknown.');
-  }
 
-  if (currentHour !== undefined) {
-    const wind = `${Math.round(currentHour.windSpeedKmh)} km/h ${WIND_STATE_LABEL[currentHour.windState]} from ${compassPoint(currentHour.windDirectionDeg)}`;
+  if (currentHour === undefined) {
+    lines.push('Current forecast: unknown. The forecast source is unavailable or out of date.');
+  } else {
+    const wind = `${Math.round(currentHour.windSpeedKmh)} km/h ${WIND_STATE_LABEL[currentHour.windState]} from ${compassPoint(currentHour.windDirectionDeg)}, gusts ${Math.round(currentHour.windGustKmh)} km/h`;
     const sea =
       currentHour.seaTempC !== undefined ? `, sea ${currentHour.seaTempC.toFixed(1)}°C` : '';
     lines.push(
-      `Waves ${currentHour.waveHeightM.toFixed(1)}m at ${currentHour.wavePeriodS.toFixed(0)}s, wind ${wind}${sea}.`
+      `Waves ${currentHour.waveHeightM.toFixed(1)}m at ${currentHour.wavePeriodS.toFixed(0)}s from ${compassPoint(currentHour.waveDirectionDeg)}, wind ${wind}${sea}.`
     );
-  }
-
-  if (headline.kind === 'verdict' && verdict.board !== undefined) {
-    lines.push(`Board call: bring the ${BOARD_LABEL[verdict.board]}.`);
   }
 
   const tide = nextTide(conditions.tides, now);
   if (tide !== undefined) {
     lines.push(
-      `Tide is ${tide.kind === 'high' ? 'coming in' : 'going out'} — next ${tide.kind} water ${formatDayName(tide.time, spot.timezone)} ${formatHour(tide.time, spot.timezone)} at ${tide.heightM.toFixed(1)}m.`
+      `Tide is ${tide.kind === 'high' ? 'coming in' : 'going out'}. Next ${tide.kind} water ${formatDayName(tide.time, spot.timezone)} ${formatHour(tide.time, spot.timezone)} at ${tide.heightM.toFixed(1)}m relative to ${TIDE_HEIGHT_DATUM}.`
     );
   }
 
-  const window = conditions.nextWindow;
-  if (headline.kind === 'verdict' && window !== undefined && verdict.verdict !== 'go') {
-    lines.push(
-      `Next good window: ${formatDayName(window.start, spot.timezone)} ${formatHourRange(window.start, window.end, spot.timezone)}.`
-    );
-  }
+  lines.push(
+    `Water-quality notices: ${waterQualityMessage(conditions.waterQualityStatus ?? 'unchecked')}`
+  );
 
   if (conditions.warnings.length > 0) {
     lines.push(conditions.warnings.join(' '));
@@ -262,9 +230,8 @@ export function buildConditionsPayload(
   now: Date
 ): Record<string, unknown> {
   conditions = conditionsAt(conditions, now.getTime());
-  const { spot, currentHour, headline } = conditions;
-  const live = headline.kind === 'verdict';
-  const presentation = livePresentation(conditions);
+  const { spot, currentHour } = conditions;
+  const daylight = isDaylight(now.getTime(), spot.latitude, spot.longitude);
   const tide = nextTide(conditions.tides, now);
 
   let validUntil = now.getTime();
@@ -273,9 +240,12 @@ export function buildConditionsPayload(
       Date.parse(currentHour.time) + 3_600_000,
       conditions.loadedAt + MAX_FORECAST_AGE_MS
     );
-    if (live) {
-      const { sunset } = sunTimes(now.getTime(), spot.latitude, spot.longitude);
-      if (sunset !== undefined) validUntil = Math.min(validUntil, sunset);
+    // The daylight fact flips at sunrise and sunset.
+    const { sunrise, sunset } = sunTimes(now.getTime(), spot.latitude, spot.longitude);
+    for (const boundary of [sunrise, sunset]) {
+      if (boundary !== undefined && boundary > now.getTime()) {
+        validUntil = Math.min(validUntil, boundary);
+      }
     }
   }
 
@@ -289,7 +259,7 @@ export function buildConditionsPayload(
     );
   }
   const payload: Record<string, unknown> = {
-    schemaVersion: 2,
+    schemaVersion: MCP_SCHEMA_VERSION,
     evaluatedAt: now.toISOString(),
     validUntil: new Date(validUntil).toISOString(),
     spot: {
@@ -301,12 +271,8 @@ export function buildConditionsPayload(
       longitude: spot.longitude,
       timezone: spot.timezone,
     },
-    verdict: presentation.verdict,
-    verdictLabel: presentation.label,
-    reason: presentation.reason,
-    swimVerdict: live ? conditions.swimNow.verdict : presentation.verdict,
-    swimReason: live ? conditions.swimNow.reason : presentation.reason,
-    swimRecommendationWithheld: conditions.swimNow.withheld === 'water-quality-unknown',
+    forecastStatus: currentHour === undefined ? 'unknown' : 'current',
+    daylight,
     waterQualityStatus: conditions.waterQualityStatus ?? 'unchecked',
     waterQualityMeasured: false,
     waterQualityNoticeScope:
@@ -316,9 +282,6 @@ export function buildConditionsPayload(
     source: spotUrl(spot),
   };
 
-  if (live && conditions.now.board !== undefined) {
-    payload.board = conditions.now.board;
-  }
   if (currentHour !== undefined) {
     payload.forecastHour = {
       time: currentHour.time,
@@ -336,14 +299,8 @@ export function buildConditionsPayload(
   if (tide !== undefined) {
     payload.tide = {
       state: tide.kind === 'high' ? 'rising' : 'falling',
+      heightDatum: TIDE_HEIGHT_DATUM,
       nextEvent: { kind: tide.kind, time: tide.time, heightM: tide.heightM },
-    };
-  }
-  if (live && conditions.nextWindow !== undefined) {
-    payload.nextGoodWindow = {
-      start: conditions.nextWindow.start,
-      end: new Date(Date.parse(conditions.nextWindow.end) + 3_600_000).toISOString(),
-      ...(conditions.nextWindow.board !== undefined ? { board: conditions.nextWindow.board } : {}),
     };
   }
   if (conditions.buoy !== undefined) {
@@ -417,7 +374,7 @@ export async function handleMcpRequest(
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: SITE_NAME.toLowerCase(), title: SITE_NAME, version: '1.0.0' },
         instructions:
-          'Call get_surf_conditions to find out whether it is worth surfing right now. It defaults to Donabate beach, County Dublin; pass spot_id for another spot.',
+          'Call get_surf_conditions for the current surf conditions as facts: waves, wind, sea temperature, tide and buoy readings. It gives no verdict or advice; the surfer decides. It defaults to Donabate beach, County Dublin; pass spot_id for another spot.',
       });
     case 'tools/list':
       return success(request.id, { tools: MCP_TOOLS });

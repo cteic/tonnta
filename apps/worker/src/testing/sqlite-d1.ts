@@ -18,7 +18,13 @@ function toSqlValue(value: unknown): SQLInputValue {
   throw new Error(`Unsupported SQL value: ${String(value)}`);
 }
 
-function statement(db: DatabaseSync, query: string, values: SQLInputValue[]): SqlStatement {
+/** `SqlStatement` plus `all()`, which the alert cron uses to read every subscription. */
+export interface TestStatement extends SqlStatement {
+  bind(...values: unknown[]): TestStatement;
+  all(): Promise<{ results: Record<string, unknown>[] }>;
+}
+
+function statement(db: DatabaseSync, query: string, values: SQLInputValue[]): TestStatement {
   return {
     bind: (...next) => statement(db, query, next.map(toSqlValue)),
     // Each call resolves on a later microtask, as D1's network calls do, so
@@ -33,10 +39,16 @@ function statement(db: DatabaseSync, query: string, values: SQLInputValue[]): Sq
       const row = db.prepare(query).get(...values);
       return row === undefined ? null : { ...row };
     },
+    all: async () => {
+      await Promise.resolve();
+      const rows = db.prepare(query).all(...values);
+      return { results: rows.map((row) => ({ ...row })) };
+    },
   };
 }
 
 export interface TestDatabase extends SqlDatabase {
+  prepare(query: string): TestStatement;
   exec(sql: string): void;
   query(sql: string): Record<string, unknown>[];
 }

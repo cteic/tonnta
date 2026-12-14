@@ -1,16 +1,16 @@
 import {
   currentEntry,
-  fetchVerdictTimeline,
+  fetchConditionsTimeline,
   toAndroidSnapshot,
   toTimelineEntries,
   unavailableWidgetProps,
-} from './verdict-timeline';
-import type { WidgetTimelineEntry } from './verdict-timeline';
-import type { VerdictWidgetProps } from './verdict-widget-props';
+} from './conditions-timeline';
+import type { WidgetTimelineEntry } from './conditions-timeline';
+import type { ConditionsWidgetProps } from './conditions-widget-props';
 
 export interface WidgetSink {
   updateTimeline(entries: WidgetTimelineEntry[]): void;
-  updateSnapshot(props: VerdictWidgetProps): void;
+  updateSnapshot(props: ConditionsWidgetProps): void;
 }
 
 /** Pure orchestration seam: fetch failure must clear old recommendations, not retain them. */
@@ -30,7 +30,7 @@ export async function refreshWidgetContent(
   try {
     // Remove any previous-version or expired recommendation before waiting on the network.
     clear();
-    const timeline = await fetchVerdictTimeline(url, fetchImpl);
+    const timeline = await fetchConditionsTimeline(url, fetchImpl);
     const completedAt = clock();
     const entries = toTimelineEntries(timeline, completedAt);
     const current = currentEntry(entries, completedAt);

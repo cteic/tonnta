@@ -22,12 +22,10 @@ const hour: HourlyConditions = {
 const conditions = { spot, loadedAt: now, hours: [hour] } as SpotConditions;
 
 describe('Local forecast evidence capture', () => {
-  it('records the actual short-period assessment, not the cached hero verdict', () => {
+  it('records the raw forecast hour and no verdict', () => {
     const saved = forecastHoursToCapture(conditions, now);
-    expect(saved).toHaveLength(1);
-    expect(saved[0]?.hour).toEqual(hour);
-    expect(saved[0]?.verdict.verdict).toBe('maybe');
-    expect(saved[0]?.verdict.board).toBeUndefined();
+    expect(saved).toEqual([hour]);
+    expect(saved[0]).not.toHaveProperty('verdict');
   });
   it('never manufactures a past forecast from today’s retrieved forecast', () => {
     const old = { ...hour, time: '2026-11-09T11:00:00Z' };
@@ -45,7 +43,7 @@ describe('Local forecast evidence capture', () => {
     }));
     const saved = forecastHoursToCapture({ ...conditions, hours }, now);
     expect(saved.length).toBeGreaterThan(0);
-    for (const { hour: value } of saved) {
+    for (const value of saved) {
       expect(Date.parse(value.time) + 3_600_000).toBeGreaterThan(now);
       expect(Date.parse(value.time)).toBeLessThan(now + 7 * 24 * 3_600_000);
       expect(isDaylightHour(value.time, conditions.spot)).toBe(true);

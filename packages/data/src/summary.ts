@@ -1,12 +1,4 @@
-import type {
-  Board,
-  DailySummary,
-  DayFacts,
-  HourlyConditions,
-  Spot,
-  Verdict,
-  WindState,
-} from '@tonnta/types';
+import type { Board, DayFacts, HourlyConditions, Spot } from '@tonnta/types';
 
 import { isDaylightHour } from './daylight';
 import type { VerdictThresholds } from './verdict';
@@ -52,24 +44,6 @@ function localStamp(isoTime: string, timezone: string): LocalStamp | undefined {
     return undefined;
   }
   return { date: `${year}-${month}-${day}`, hour: Number(hour) };
-}
-
-const VERDICT_RANK: Record<Verdict, number> = { go: 4, maybe: 3, flat: 2, unrated: 1, blown: 0 };
-
-function dominantWindState(states: WindState[]): WindState {
-  const counts = new Map<WindState, number>();
-  for (const state of states) {
-    counts.set(state, (counts.get(state) ?? 0) + 1);
-  }
-  let best: WindState = 'cross';
-  let bestCount = -1;
-  for (const [state, count] of counts) {
-    if (count > bestCount) {
-      best = state;
-      bestCount = count;
-    }
-  }
-  return best;
 }
 
 /** Contiguous runs of GO hours within session time, best (longest) first. */
@@ -134,59 +108,6 @@ export function nextGoodWindow(
   return findGoodWindows(hours, spot, thresholds ?? spotThresholds(spot))
     .filter((window) => Date.parse(window.end) + HOUR_MS > now)
     .sort((a, b) => a.start.localeCompare(b.start))[0];
-}
-
-export function summarizeDays(
-  hours: HourlyConditions[],
-  spot: Spot,
-  thresholds?: VerdictThresholds
-): DailySummary[] {
-  const byDate = new Map<string, HourlyConditions[]>();
-  for (const hour of hours) {
-    const stamp = localStamp(hour.time, spot.timezone);
-    if (stamp === undefined || !isDaylightHour(hour.time, spot)) {
-      continue;
-    }
-    const bucket = byDate.get(stamp.date) ?? [];
-    bucket.push(hour);
-    byDate.set(stamp.date, bucket);
-  }
-
-  const summaries: DailySummary[] = [];
-  for (const [date, dayHours] of byDate) {
-    let bestVerdict: Verdict = 'blown';
-    let board: Board | undefined;
-    let maxWave = 0;
-    const windStates: WindState[] = [];
-
-    for (const hour of dayHours) {
-      const result = assessHour(hour, spot, thresholds ?? spotThresholds(spot));
-      windStates.push(hour.windState);
-      maxWave = Math.max(maxWave, hour.waveHeightM);
-      if (VERDICT_RANK[result.verdict] > VERDICT_RANK[bestVerdict]) {
-        bestVerdict = result.verdict;
-        board = result.board;
-      }
-    }
-
-    const summary: DailySummary = {
-      date,
-      verdict: bestVerdict,
-      maxWaveHeightM: maxWave,
-      dominantWindState: dominantWindState(windStates),
-    };
-    if (board !== undefined) {
-      summary.board = board;
-    }
-    const windows = findGoodWindows(dayHours, spot, thresholds ?? spotThresholds(spot));
-    const bestWindow = windows[0];
-    if (bestWindow !== undefined) {
-      summary.bestWindow = { start: bestWindow.start, end: bestWindow.end };
-    }
-    summaries.push(summary);
-  }
-
-  return summaries.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** Circular mean of compass bearings, 0 to 360. Plain averaging breaks across north. */

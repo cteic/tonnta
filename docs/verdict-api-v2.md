@@ -1,5 +1,10 @@
 # Daylight-safe verdict API (schema version 2)
 
+Historical. Schema version 3 replaced this contract: `GET /conditions` (and
+`/verdict`) and MCP `get_surf_conditions` now return facts only, with no
+verdict, reason, board or window. See `packages/data/src/conditions-timeline.ts`
+and the "For agents" section of `apps/web/public/llms.txt`.
+
 This is a breaking change to recommendation enums. As reviewed on 11 November
 2026, [CTE-87](https://linear.app/cteic/issue/CTE-87/decide-whether-installed-v1-widgets-exist-before-shipping-the-v2)
 is recorded Done, and PR #68 records that no widgets were installed outside

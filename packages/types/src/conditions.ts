@@ -115,16 +115,6 @@ export interface WaterQualityAlert {
   startDate?: string;
 }
 
-export interface DailySummary {
-  date: string; // YYYY-MM-DD in spot-local time
-  verdict: Verdict;
-  board?: Board;
-  maxWaveHeightM: number;
-  dominantWindState: WindState;
-  /** Best surfable window in spot-local time, when one exists. */
-  bestWindow?: { start: string; end: string };
-}
-
 /**
  * Plain per-day facts over the daylight hours of one spot-local day. No
  * verdict: ranges and a prevailing wind direction the surfer reads for themselves.

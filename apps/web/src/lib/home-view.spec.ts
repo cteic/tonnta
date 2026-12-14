@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { assessHour, getSpot, headlineFor, summarizeDayFacts, summarizeDays } from '@tonnta/data';
+import { assessHour, getSpot, headlineFor, summarizeDayFacts } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 import { ThemeProvider } from '@tonnta/web-shell';
@@ -17,7 +17,7 @@ vi.mock('@tonnta/web-shell', async (importOriginal) => ({
   ThemePicker: () => null,
 }));
 vi.mock('@/components/spot-switcher', () => ({ SpotSwitcher: () => 'spot-picker' }));
-// Pro alerts are out of scope for the facts-only change and keep their own copy.
+// GO alerts are paused (GO_ALERTS on the worker), so the home view offers no alert sign-up.
 vi.mock('@/components/alert-card', () => ({ AlertCard: () => 'surf-alerts' }));
 
 const donabate = getSpot('donabate');
@@ -47,10 +47,10 @@ function goConditions(): SpotConditions {
   return {
     spot,
     loadedAt: NOW,
-    now: assessHour(currentHour, spot),
+    forecastStatus: 'current',
+    board: 'longboard',
     headline: headlineFor(hours, spot, NOW),
     currentHour,
-    days: summarizeDays(hours, spot),
     dayFacts: summarizeDayFacts(hours, spot),
     hours,
     tides: [{ time: '2026-07-04T15:00:00Z', kind: 'high', heightM: 1.9 }],
@@ -83,8 +83,9 @@ const VERDICT_WORDS = /\b(go|grand|great|maybe|flat|worth it|blown out|téigh)\b
 describe('Surf site screen', () => {
   it('starts from a GO-worthy hour, so the facts-only checks below mean something', () => {
     const conditions = goConditions();
-    expect(conditions.now.verdict).toBe('go');
-    expect(conditions.now.board).toBe('longboard');
+    const currentHour = conditions.currentHour;
+    if (currentHour === undefined) throw new Error('Missing current hour');
+    expect(assessHour(currentHour, spot)).toMatchObject({ verdict: 'go', board: 'longboard' });
     expect(conditions.headline.kind).toBe('verdict');
   });
 
@@ -120,7 +121,7 @@ describe('Surf site screen', () => {
     expect(html).toContain('regional sea estimates');
     expect(html).toContain('information, not advice');
     expect(html).toContain('spot-picker');
-    expect(html).toContain('surf-alerts');
+    expect(html).not.toContain('surf-alerts');
   });
 
   it('shows the surf night screen after dark with first light as facts', () => {
@@ -218,9 +219,10 @@ describe('Surf site screen', () => {
     const missing: SpotConditions = {
       ...base,
       headline: { kind: 'none' },
-      now: { verdict: 'flat', reason: 'No forecast data. Check back shortly.' },
+      forecastStatus: 'unknown',
     };
     delete missing.currentHour;
+    delete missing.board;
     for (const themeId of THEME_IDS) {
       const text = visibleText(render(createElement(HomeView, { conditions: missing }), themeId));
       expect(text).toContain('Current conditions unavailable');

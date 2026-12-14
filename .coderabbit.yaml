@@ -9,7 +9,8 @@ tone_instructions: >-
 reviews:
   profile: chill
   request_changes_workflow: false
-  high_level_summary: true
+  # The author writes the PR description, so CodeRabbit adds nothing to it.
+  high_level_summary: false
   collapse_walkthrough: true
   sequence_diagrams: false
   poem: false
@@ -130,6 +131,25 @@ reviews:
         rejected and why, and the consequences. Flag an ADR that edits an
         accepted decision in place instead of superseding it with a new one.
     # END repo-specific path_instructions
+  # Bots never commit to cteic branches: every commit is authored by a
+  # person. Each finishing touch below can push a commit or open a pull
+  # request, and each is on by default, so the base turns them all off.
+  # Reviews and inline suggestions are unaffected.
+  finishing_touches:
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+    simplify:
+      enabled: false
+    unit_tests:
+      enabled: false
+  # Off by default today. Set here so a change of default cannot approve a
+  # pull request without a person.
+  auto_approvals:
+    enabled: false
   # BEGIN repo-specific reviews (extra keys under reviews, such as pre_merge_checks)
   pre_merge_checks:
     # Comments here are for what the code cannot say, not one per function,

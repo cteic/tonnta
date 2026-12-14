@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "472f0a7238883684599c9e65020b8405df70bcaa",
+  "initial-version": "0.1.0",
+  "bump-minor-pre-major": true,
+  "include-component-in-tag": false,
+  "pull-request-title-pattern": "chore: release ${version}",
+  "group-pull-request-title-pattern": "chore: release ${version}",
+  "pull-request-header": "Merging this sets the version on `dev`. The tag and the GitHub release follow when `dev` reaches `main`.",
+  "pull-request-footer": "Type: release",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "tonnta"
+    }
+  }
+}

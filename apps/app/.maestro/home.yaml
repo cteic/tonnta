@@ -24,6 +24,11 @@ appId: ie.tonnta.app
 - assertNotVisible:
     id: 'mode-swim'
 - assertNotVisible: 'Pro'
+# Open-Meteo's licence asks for a link beside the forecast.
+- scrollUntilVisible:
+    element:
+      id: 'open-meteo-link'
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: 'surf-day-.*'

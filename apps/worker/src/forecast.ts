@@ -7,7 +7,7 @@ import {
 import type { ForecastPayload } from '@tonnta/data';
 import type { Spot } from '@tonnta/types';
 
-import type { VerdictCache } from './verdict';
+import type { ConditionsCache } from './conditions';
 
 /** Open-Meteo refreshes hourly; 15 minutes keeps a phone's view close to it. */
 const CACHE_TTL_S = 15 * 60;
@@ -20,7 +20,7 @@ function cacheKey(spotId: string, now: number): string {
 }
 
 async function readCached(
-  cache: VerdictCache,
+  cache: ConditionsCache,
   key: string,
   spotId: string
 ): Promise<ForecastPayload | undefined> {
@@ -36,7 +36,7 @@ async function readCached(
 /** The spot's forecast hours, from the cache when fresh, otherwise from Open-Meteo. */
 export async function forecastPayload(
   spot: Spot,
-  cache: VerdictCache,
+  cache: ConditionsCache,
   now: number = Date.now(),
   fetchImpl: typeof fetch = fetch
 ): Promise<ForecastPayload> {
@@ -72,7 +72,7 @@ function respond(body: unknown, status: number, maxAgeS: number): Response {
 /** `GET /forecast?spot=<id>`: the spot's Open-Meteo hours, cached at the edge. */
 export async function handleForecast(
   url: URL,
-  cache: VerdictCache,
+  cache: ConditionsCache,
   now?: number,
   fetchImpl: typeof fetch = fetch
 ): Promise<Response> {
