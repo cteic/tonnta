@@ -105,10 +105,10 @@ describe('provisional Donabate short-period uncertainty guard', () => {
     const hours = [hour, { ...hour, time: '2026-11-09T13:00:00Z' }];
     const now = Date.parse('2026-11-09T12:15:00Z');
     const headline = headlineFor(hours, donabate, now);
-    expect(headline.kind).toBe('verdict');
-    if (headline.kind !== 'verdict') throw new Error('Missing daylight verdict');
-    expect(headline.result.verdict).toBe('maybe');
-    expect(headline.result.board).toBeUndefined();
+    expect(headline.kind).toBe('hour');
+    if (headline.kind !== 'hour') throw new Error('Missing daylight hour');
+    expect(assessHour(headline.hour, donabate).verdict).toBe('maybe');
+    expect(assessHour(headline.hour, donabate).board).toBeUndefined();
     expect(findGoodWindows(hours, donabate)).toEqual([]);
     expect(nextGoodWindow(hours, donabate, now)).toBeUndefined();
   });

@@ -1,4 +1,4 @@
-import { loadSpotConditions } from '@tonnta/web-conditions/server';
+import { loadSpotConditions, toPublicConditions } from '@tonnta/web-conditions/server';
 
 import { AppFooter } from '@/components/app-footer';
 import { HomeView } from '@/components/home-view';
@@ -11,7 +11,7 @@ import { HomeView } from '@/components/home-view';
  * landmark inside another and put the footer inside the main content.
  */
 export async function SpotScreen({ spotId }: { spotId: string }) {
-  const conditions = await loadSpotConditions(spotId);
+  const conditions = toPublicConditions(await loadSpotConditions(spotId));
 
   return (
     <>

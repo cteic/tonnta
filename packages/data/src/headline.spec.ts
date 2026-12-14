@@ -55,10 +55,10 @@ describeFeature(feature, ({ Scenario }) => {
         headline = headlineFor(hours, spot, irish(22, '11:30'));
       });
       Then('the headline is the verdict for the 11:00 hour', () => {
-        expect(headline.kind).toBe('verdict');
-        if (headline.kind === 'verdict') {
+        expect(headline.kind).toBe('hour');
+        if (headline.kind === 'hour') {
           expect(headline.hour.time).toBe('2026-10-22T10:00:00Z');
-          expect(headline.result.verdict).toBe('go');
+          expect(headline).not.toHaveProperty('result');
         }
       });
     }
@@ -86,7 +86,7 @@ describeFeature(feature, ({ Scenario }) => {
       And('it previews the verdict for the hour the sun rises in, 08:00', () => {
         if (headline.kind !== 'dark') throw new Error('not dark');
         expect(headline.firstLight?.hour.time).toBe('2026-10-23T07:00:00Z');
-        expect(headline.firstLight?.result.verdict).toBe('go');
+        expect(headline.firstLight).not.toHaveProperty('result');
       });
       And('the preview is labelled from sunrise, because that hour starts in the dark', () => {
         if (headline.kind !== 'dark' || headline.firstLight === undefined)
