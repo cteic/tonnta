@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 
 import type { HourlyConditions } from '@tonnta/types';
 
+import { coastArt } from './coast-art';
 import { forecastWeather, isThunderstorm, seaTempBand } from './weather';
 
 const feature = await loadFeature('./weather.feature');
@@ -66,5 +67,14 @@ describeFeature(feature, ({ Scenario }) => {
         expect(isThunderstorm(withCode(97))).toBe(true);
       }
     );
+  });
+  Scenario('Sea lion silhouette', ({ Then }) => {
+    Then('every sea lion path is black by day and night', () => {
+      for (const night of [true, false]) {
+        expect(new Set(coastArt('lion', night).map((path) => path.fill))).toEqual(
+          new Set(['#000000'])
+        );
+      }
+    });
   });
 });

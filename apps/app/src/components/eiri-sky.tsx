@@ -38,9 +38,73 @@ import { CoastLife } from './coast-life';
 
 type Sky = NonNullable<ReturnType<typeof forecastWeather>>['sky'];
 
+interface PrecipitationProps extends Size {
+  snow: boolean;
+  still: boolean;
+}
+
+function Precipitation({ width, height, snow, still }: PrecipitationProps) {
+  const progress = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    if (still) {
+      progress.setValue(0.5);
+      return undefined;
+    }
+    progress.setValue(0);
+    const fall = Animated.loop(
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: snow ? 5000 : 1650,
+        easing: Easing.linear,
+        useNativeDriver: true,
+        isInteraction: false,
+      })
+    );
+    fall.start();
+    return () => fall.stop();
+  }, [snow, still, progress]);
+  const inputRange = [0, 1];
+  return (
+    <View
+      style={{ ...StyleSheet.absoluteFill, overflow: 'hidden' }}
+      testID={snow ? 'coast-snow' : 'coast-rain'}
+    >
+      <Animated.View
+        style={{
+          opacity: progress.interpolate({
+            inputRange: [0, 0.2, 0.8, 1],
+            outputRange: [0, 0.55, 0.55, 0],
+          }),
+          transform: [
+            { translateX: progress.interpolate({ inputRange, outputRange: [6, -6] }) },
+            { translateY: progress.interpolate({ inputRange, outputRange: [-32, 32] }) },
+          ],
+        }}
+      >
+        <Svg width={width} height={height}>
+          {Array.from({ length: 74 }, (_, i) => {
+            const x = (((i * 37) % 101) * width) / 100;
+            const y = (((i * 17) % 98) * height) / 100;
+            return snow ? (
+              <Circle key={i} cx={x} cy={y} r={1.6} fill="#fafbff" />
+            ) : (
+              <Path
+                key={i}
+                d={`M${x} ${y}l-2 9`}
+                stroke="#fafbff"
+                strokeLinecap="round"
+                strokeWidth={1.2}
+              />
+            );
+          })}
+        </Svg>
+      </Animated.View>
+    </View>
+  );
+}
+
 function WeatherVeil({ sky, width, height, night }: Size & { sky: Sky; night: boolean }) {
   const colour = night ? '#9CAECF' : '#F1F8FA';
-  const precipitation = sky === 'rain' || sky === 'storm' || sky === 'snow';
   return (
     <G>
       {sky === 'partial' ? null : (
@@ -76,23 +140,6 @@ function WeatherVeil({ sky, width, height, night }: Size & { sky: Sky; night: bo
                 opacity={0.35}
               />
             ))}
-      {precipitation
-        ? Array.from({ length: Math.ceil(width / 7) }, (_, i) => {
-            const x = (i * 67) % width;
-            const y = height - 7 - ((i * 37) % 85);
-            return sky === 'snow' ? (
-              <Circle key={i} cx={x} cy={y} r={1.6} fill="#FFF" opacity={0.8} />
-            ) : (
-              <Path
-                key={i}
-                d={`M${x} ${y}l-3 7`}
-                stroke={colour}
-                strokeWidth={1.4}
-                opacity={0.72}
-              />
-            );
-          })
-        : null}
     </G>
   );
 }
@@ -158,6 +205,10 @@ export function EiriSky({ scene, sky }: EiriSkyProps) {
                 <Stop key={stop.offset} offset={stop.offset} stopColor={stop.colour} />
               ))}
             </LinearGradient>
+            <LinearGradient id="nightFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset={0} stopColor={scene.water} stopOpacity={0} />
+              <Stop offset={1} stopColor={scene.water} stopOpacity={1} />
+            </LinearGradient>
             <LinearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
               <Stop offset={0} stopColor="#E8A33D" stopOpacity={0} />
               <Stop offset={1} stopColor="#E8A33D" stopOpacity={0.15 + scene.glow * 0.45} />
@@ -206,15 +257,22 @@ export function EiriSky({ scene, sky }: EiriSkyProps) {
           {sky === undefined || sky === 'clear' ? null : (
             <WeatherVeil sky={sky} width={size.width} height={size.height} night={!sun} />
           )}
-          <Rect
-            y={size.height - 1}
-            width={size.width}
-            height={1}
-            fill="rgba(255, 236, 200, 0.9)"
-            opacity={0.35 + scene.glow * 0.65}
-          />
+          {sun ? (
+            <Rect
+              y={size.height - 1}
+              width={size.width}
+              height={1}
+              fill="rgba(255, 236, 200, 0.9)"
+              opacity={0.35 + scene.glow * 0.65}
+            />
+          ) : (
+            <Rect y={size.height - 12} height={12} width={size.width} fill="url(#nightFade)" />
+          )}
         </Svg>
       )}
+      {size && (sky === 'rain' || sky === 'storm' || sky === 'snow') ? (
+        <Precipitation {...size} snow={sky === 'snow'} still={reduceMotion} />
+      ) : null}
       {size === undefined ||
       sun ||
       (sky !== undefined && sky !== 'clear' && sky !== 'partial') ? null : (

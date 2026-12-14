@@ -179,6 +179,9 @@ describe('Surf site screen', () => {
     const html = render(createElement(HomeView, { conditions }), themeId);
     expect(html).toContain('role="slider"');
     expect(html).toContain('aria-valuemax="23"');
+    expect(html.indexOf('The week ahead')).toBeLessThan(html.indexOf('Next 24 hours'));
+    expect(html.indexOf('surf-day-2026-07-07')).toBeLessThan(html.indexOf('role="slider"'));
+
     expect(html.match(/data-testid="surf-day-\d{4}-\d{2}-\d{2}"/g)).toHaveLength(7);
     expect(html).toMatch(
       /<button[^>]*aria-expanded="false"[^>]*aria-controls="[^"]+"[^>]*data-testid="surf-day-2026-07-05"/
@@ -254,6 +257,8 @@ describe('Surf site screen', () => {
       expect(html).toContain('data-testid="dark-hero"');
       expect(html).toContain('data-testid="eiri-disc"');
       expect(html).toContain('data-disc="moon"');
+      expect(html).toContain('data-testid="night-horizon"');
+      expect(html).not.toContain('rgba(255, 236, 200, 0.9)');
       // The moon is drawn in tonight's phase, not as a plain disc.
       expect(html).toMatch(
         /data-moon-phase="(new|waxing crescent|first quarter|waxing gibbous|full|waning gibbous|last quarter|waning crescent)"/

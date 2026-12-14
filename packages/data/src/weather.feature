@@ -8,3 +8,6 @@ Feature: Reading the weather for the water
 
   Scenario: Sky follows the available forecast
     Then cloud, fog, precipitation and thunderstorms have distinct skies and unknown codes have no label
+
+  Scenario: Sea lion silhouette
+    Then every sea lion path is black by day and night

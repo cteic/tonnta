@@ -49,7 +49,7 @@ interface DayStripProps {
 
 export function DayStrip({ conditions }: DayStripProps) {
   const {
-    theme: { tokens },
+    theme: { tokens, hero },
   } = useAppTheme();
   const [selected, setSelected] = useState<string>();
   const panelId = useId();
@@ -57,19 +57,21 @@ export function DayStrip({ conditions }: DayStripProps) {
   const forecast = surfForecastAt(hours, spot, loadedAt, evaluatedAt);
   if (forecast.status === 'stale' || !forecast.days.some((day) => day.maxWaveHeightM !== undefined))
     return <p>Daily forecast: {UNKNOWN}</p>;
+  const coastal = hero === 'eiri';
+  const surface = coastal ? '#1A343F' : tokens.surface;
+  const wave = coastal ? '#E8ECEB' : tokens.sea.maybe;
   const active = selectedSurfDay(forecast.days, selected);
   const detail =
     active === undefined ? undefined : surfDayDetail(hours, spot, active.date, evaluatedAt);
   const timezone = spot.timezone;
   return (
     <>
-      <ConditionsChart key={forecast.hours[0]?.time} hours={forecast.hours} timezone={timezone} />
       <section style={{ containerType: 'inline-size' }}>
         <h2 style={{ ...eyebrowStyle(tokens), color: tokens.textSoft, marginBottom: 8 }}>
           An tseachtain · The week ahead
         </h2>
         <p style={{ margin: '0 0 12px', fontSize: 14, color: tokens.textSoft }}>
-          Highest available waves. Select a day for its daylight hours.
+          Peak wave estimates · Select a day for daylight hours.
         </p>
         <div className="tonnta-week">
           {forecast.days.map((day) => {
@@ -92,8 +94,9 @@ export function DayStrip({ conditions }: DayStripProps) {
                 style={{
                   ...cardStyle(tokens),
                   minWidth: 0,
-                  background: expanded ? tokens.accentSoftBg : tokens.surface,
-                  padding: '14px 0 0',
+                  background: expanded ? tokens.accentSoftBg : surface,
+                  padding: '10px 0',
+                  borderRadius: coastal ? 6 : (tokens.cardRadiusPx ?? 16),
                   overflow: 'hidden',
                   color: tokens.text,
                   font: 'inherit',
@@ -103,7 +106,7 @@ export function DayStrip({ conditions }: DayStripProps) {
                   opacity: day.maxWaveHeightM === undefined ? 0.65 : 1,
                 }}
               >
-                <strong style={{ display: 'block', fontSize: 14 }}>{name}</strong>
+                <strong style={{ display: 'block', fontSize: 13 }}>{name}</strong>
                 <span style={{ display: 'block', fontSize: 12, color: tokens.textSoft }}>
                   {shortDate}
                 </span>
@@ -120,7 +123,7 @@ export function DayStrip({ conditions }: DayStripProps) {
                 <svg
                   aria-hidden="true"
                   width="100%"
-                  height={36}
+                  height={32}
                   viewBox="0 50 340 125"
                   preserveAspectRatio="none"
                   style={{ display: 'block' }}
@@ -129,7 +132,7 @@ export function DayStrip({ conditions }: DayStripProps) {
                     <path
                       key={band.opacity}
                       d={band.path}
-                      fill={expanded ? tokens.accent : tokens.sea.maybe}
+                      fill={expanded ? tokens.accent : wave}
                       opacity={band.opacity}
                     />
                   ))}
@@ -208,6 +211,7 @@ export function DayStrip({ conditions }: DayStripProps) {
           Open-Meteo model estimates for open water, not breaking waves at the beach.
         </p>
       </section>
+      <ConditionsChart key={forecast.hours[0]?.time} hours={forecast.hours} timezone={timezone} />
     </>
   );
 }

@@ -166,12 +166,13 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           style={{
             maxWidth: 720,
             margin: '0 auto',
-            padding: '28px 24px 8px',
+            padding: '16px 16px 8px',
             display: 'grid',
             gap: 16,
           }}
         >
           <Warnings warnings={conditions.warnings} />
+          <DayStrip key={spot.id} conditions={conditions} />
           <p style={{ margin: 0, fontSize: 13, color: tokens.textSoft }}>
             These are regional sea estimates, not measured breaking waves at {spot.name}. This is
             information, not advice: you decide whether to surf.{' '}
@@ -179,7 +180,6 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
               About this information
             </a>
           </p>
-          <DayStrip key={spot.id} conditions={conditions} />
           <section style={{ padding: 16, border: `1px solid ${tokens.border}`, borderRadius: 12 }}>
             <a href={`/log?spot=${encodeURIComponent(spot.id)}`} style={{ color: tokens.accent }}>
               Been to the beach? Add a quick check

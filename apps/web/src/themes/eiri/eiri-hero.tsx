@@ -21,7 +21,7 @@ import {
 } from '@tonnta/data';
 import type { MoonPhase, SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
-import { boardTag, SeaBands, SeaStateLabel, surfHourFacts } from '@tonnta/web-conditions';
+import { boardTag, SeaBands, surfHourFacts } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
 
 import { Coast, WeatherSky } from './coast';
@@ -158,7 +158,7 @@ function GlassChip({ value, label, scene }: { value: string; label: string; scen
     <div
       style={{
         flex: 1,
-        minWidth: 72,
+        minWidth: 60,
         textAlign: 'center',
         padding: '10px 6px 9px',
         borderRadius: 14,
@@ -221,12 +221,16 @@ export function EiriHero({
         position: 'relative',
         overflow: 'hidden',
         background: scene.water,
-        paddingBottom: 'clamp(96px, 34vw, 190px)',
+        paddingBottom: 140,
+        maxWidth: 720,
+        margin: '0 auto',
+        borderRadius: 12,
+        width: 'calc(100% - 32px)',
       }}
     >
       {/* sky: ends at the horizon, so a low sun or moon sits clear of the stat chips */}
       <div style={{ position: 'relative', background: skyGradient(scene) }}>
-        <NightStars scene={scene} />
+        {!veiled && <NightStars scene={scene} />}
         {/* sun / moon */}
         <div
           aria-hidden
@@ -255,22 +259,35 @@ export function EiriHero({
         </div>
         <WeatherSky weather={weather} night={moonlit} />
         {/* horizon line + glow */}
-        <div
-          aria-hidden
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 1,
-            zIndex: 1,
-            background: 'rgba(255, 236, 200, 0.9)',
-            boxShadow: `0 0 ${18 + scene.glow * 26}px ${2 + scene.glow * 6}px rgba(232, 163, 61, ${
-              0.15 + scene.glow * 0.45
-            })`,
-            opacity: 0.35 + scene.glow * 0.65,
-          }}
-        />
+        {moonlit ? (
+          <div
+            aria-hidden
+            data-testid="night-horizon"
+            style={{
+              position: 'absolute',
+              inset: 'auto 0 0',
+              height: 12,
+              background: `linear-gradient(transparent, ${scene.water})`,
+            }}
+          />
+        ) : (
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 1,
+              zIndex: 1,
+              background: 'rgba(255, 236, 200, 0.9)',
+              boxShadow: `0 0 ${18 + scene.glow * 26}px ${2 + scene.glow * 6}px rgba(232, 163, 61, ${
+                0.15 + scene.glow * 0.45
+              })`,
+              opacity: 0.35 + scene.glow * 0.65,
+            }}
+          />
+        )}
 
         <div
           style={{
@@ -279,25 +296,15 @@ export function EiriHero({
             maxWidth: 720,
             margin: '0 auto',
             // keep the words clear of the disc, however high the sun climbs
-            padding: `30px 24px max(clamp(72px, 24vw, 118px), ${discTopPx(scene) + 24}px)`,
+            padding: `18px 16px max(68px, ${discTopPx(scene) + 24}px)`,
           }}
         >
-          {weather && (
-            <div className="coast-label" style={{ color: scene.text }}>
-              Forecast · {weather.label}
-            </div>
-          )}
-          {moonlit && (
-            <div className="coast-label" style={{ color: scene.text }}>
-              {moonPhaseLabel(scene.moon)}
-            </div>
-          )}
           {night !== undefined ? (
-            <div className="tonnta-surface-in" style={{ marginTop: 26 }}>
+            <div className="tonnta-surface-in" style={{ marginTop: 10 }}>
               {night}
             </div>
           ) : (
-            <div className="tonnta-surface-in" style={{ textAlign: 'center', marginTop: 26 }}>
+            <div className="tonnta-surface-in" style={{ textAlign: 'center', marginTop: 10 }}>
               <p
                 style={{
                   margin: 0,
@@ -315,7 +322,7 @@ export function EiriHero({
                   margin: '2px 0 0',
                   fontFamily: "'Clash Display', sans-serif",
                   fontWeight: 600,
-                  fontSize: 'clamp(60px, 16vw, 104px)',
+                  fontSize: 'clamp(60px, 20vw, 76px)',
                   lineHeight: 1,
                   letterSpacing: '-0.015em',
                   color: scene.text,
@@ -325,29 +332,10 @@ export function EiriHero({
                 <span className="tonnta-visually-hidden">{spotName} surf conditions: waves </span>
                 {facts.waveHeight}
               </h1>
-              <SeaStateLabel
-                hour={hour}
-                wordStyle={{
-                  margin: '6px 0 0',
-                  fontFamily: "'Clash Display', sans-serif",
-                  fontWeight: 600,
-                  fontSize: 'clamp(24px, 7vw, 32px)',
-                  lineHeight: 1.1,
-                  color: scene.text,
-                }}
-                ruleStyle={{
-                  marginTop: 2,
-                  fontFamily: "'Spline Sans Mono', monospace",
-                  fontWeight: 400,
-                  fontSize: 11,
-                  letterSpacing: '0.06em',
-                  color: scene.textMuted,
-                }}
-              />
               <p
                 style={{
                   margin: '10px auto 0',
-                  maxWidth: '32ch',
+                  maxWidth: 300,
                   fontFamily: "'Spline Sans Mono', monospace",
                   fontSize: 13,
                   lineHeight: 1.5,
@@ -378,6 +366,19 @@ export function EiriHero({
               ) : null}
             </div>
           )}
+          <div style={{ marginTop: 16 }}>
+            {' '}
+            {weather && (
+              <div className="coast-label" style={{ color: scene.text }}>
+                Forecast · {weather.label}
+              </div>
+            )}
+            {moonlit && (
+              <div className="coast-label" style={{ color: scene.text }}>
+                {moonPhaseLabel(scene.moon)}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -388,7 +389,7 @@ export function EiriHero({
             zIndex: 2,
             maxWidth: 720,
             margin: '0 auto',
-            padding: '14px 24px 0',
+            padding: '12px 12px 0',
           }}
         >
           {hour !== undefined ? (
@@ -405,7 +406,7 @@ export function EiriHero({
               wind {facts.windSpeed} {facts.windDirection} · {facts.windState}
             </p>
           ) : null}
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {hour === undefined
               ? null
               : surfChips(hour).map((chip) => (
@@ -420,7 +421,9 @@ export function EiriHero({
         </div>
       )}
 
-      <SeaBands hour={hour} colour={seaColour} />
+      <div aria-hidden className="coast-bands">
+        <SeaBands hour={hour} colour={seaColour} />
+      </div>
       <Coast night={moonlit} weather={weather} />
     </header>
   );

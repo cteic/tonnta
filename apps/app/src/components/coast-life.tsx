@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { coastArt } from '@tonnta/data';
 
@@ -120,6 +120,12 @@ function Figure({ kind, night, still }: FigureProps) {
       }}
     >
       <Svg width={64} height={96} viewBox="-32 -48 64 96">
+        {night && kind === 'buoy' ? (
+          <>
+            <Circle cy={-36} r={12} fill="#ffda74" opacity={0.13} />
+            <Circle cy={-36} r={7} fill="#ffda74" opacity={0.25} />
+          </>
+        ) : null}
         {coastArt(kind, night).map(({ d, fill }) => (
           <Path key={d} d={d} fill={fill} />
         ))}

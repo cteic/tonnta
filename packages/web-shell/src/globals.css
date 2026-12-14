@@ -203,16 +203,14 @@ a {
 }
 .tonnta-peak {
   font:
-    600 24px/1 'Clash Display',
+    600 20px/1.2 'Clash Display',
     sans-serif;
   display: block;
-  margin: 10px 0 0;
+  margin: 4px 0;
   letter-spacing: -0.02em;
 }
 .tonnta-peak small {
-  font:
-    500 13px 'General Sans',
-    sans-serif;
+  font: inherit;
 }
 .tonnta-day-summary {
   margin: 14px 0;
@@ -291,7 +289,7 @@ a {
     font-size: 12px;
   }
   .tonnta-peak {
-    font-size: 21px;
+    font-size: clamp(15px, 5vw, 20px);
   }
 }
 .tonnta-metrics {
@@ -510,4 +508,14 @@ a {
     opacity: 0.9;
     transform: translateY(-2px);
   }
+}
+
+.coast-bands {
+  position: absolute;
+  inset: auto 0 0;
+  height: 140px;
+  overflow: hidden;
+}
+.coast-bands .tonnta-sea-band {
+  max-height: 140px;
 }
