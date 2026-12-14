@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
-import type { SpotConditions } from '@tonnta/web-conditions';
+import type { PublicSpotConditions } from '@tonnta/web-conditions';
 
 import { forecastHoursToCapture } from '@/lib/forecast-capture';
 import { captureForecastSnapshots, persistForecastSnapshots } from '@/lib/forecast-snapshots';
 
 /** Private local evidence for a later beach check. No network writes or account required. */
-export function useForecastCapture(conditions: SpotConditions) {
+export function useForecastCapture(conditions: PublicSpotConditions) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;

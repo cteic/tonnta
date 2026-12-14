@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 
-import type { SpotConditions } from './conditions';
-import { conditionsAt, nextConditionsCheckDelay } from './live-conditions';
+import type { PublicSpotConditions } from './conditions';
+import { nextConditionsCheckDelay, surfConditionsAt } from './live-conditions';
 
 /** Local clock only: no repeated API calls or browser-router refreshes. */
-export function useLiveConditions(initial: SpotConditions): SpotConditions {
+export function useLiveConditions(initial: PublicSpotConditions): PublicSpotConditions {
   const [now, setNow] = useState<number>();
   const { latitude, longitude } = initial.spot;
   const { loadedAt } = initial;
@@ -35,5 +35,5 @@ export function useLiveConditions(initial: SpotConditions): SpotConditions {
     };
   }, [latitude, longitude, loadedAt, checkedAt]);
   // Initial HTML and hydration agree; immediately recheck the actual clock on mount.
-  return now === undefined ? initial : conditionsAt(initial, now);
+  return now === undefined ? initial : surfConditionsAt(initial, now);
 }

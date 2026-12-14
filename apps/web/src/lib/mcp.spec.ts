@@ -1,8 +1,8 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { describe, expect, it } from 'vitest';
 
-import { FACTS_ONLY_REASON, getSpot, isRecord, sunTimes } from '@tonnta/data';
-import type { HourlyConditions, Spot, VerdictResult } from '@tonnta/types';
+import { getSpot, isRecord, sunTimes } from '@tonnta/data';
+import type { HourlyConditions, Spot } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 
 import type { JsonRpcResponse } from './mcp';
@@ -40,19 +40,13 @@ const CURRENT_HOUR: HourlyConditions = {
   seaTempC: 15.2,
 };
 
-const NOW_VERDICT: VerdictResult = {
-  verdict: 'go',
-  board: 'longboard',
-  reason: '0.6m at 5s and the wind is clean — worth going down.',
-};
-
 function conditionsFixture(): SpotConditions {
   return {
     spot: spotNamed('donabate'),
     loadedAt: NOW.getTime(),
     forecastStatus: 'current',
     board: 'longboard',
-    headline: { kind: 'verdict', hour: CURRENT_HOUR, result: NOW_VERDICT },
+    headline: { kind: 'hour', hour: CURRENT_HOUR },
     currentHour: CURRENT_HOUR,
     dayFacts: [],
     hours: [CURRENT_HOUR],
@@ -260,11 +254,10 @@ describeFeature(feature, ({ Scenario }) => {
       };
     });
     When('the agent calls get_surf_conditions for that spot', async () => {
-      const unrated: VerdictResult = { verdict: 'unrated', reason: FACTS_ONLY_REASON };
       const conditions = conditionsFixture();
       conditions.spot = spotNamed('mullaghmore-head');
       delete conditions.board;
-      conditions.headline = { kind: 'verdict', hour: CURRENT_HOUR, result: unrated };
+      conditions.headline = { kind: 'hour', hour: CURRENT_HOUR };
       response = await handleMcpRequest(body, dependencies(conditions));
     });
     Then('the summary carries the same facts and never a verdict word', () => {
