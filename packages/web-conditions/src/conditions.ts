@@ -14,14 +14,12 @@ import {
   headlineFor,
   isWaterQualityUnknown,
   summarizeDayFacts,
-  summarizeDays,
   waterQualityMessage,
 } from '@tonnta/data';
 import type { Headline, SwimWindow } from '@tonnta/data';
 import type {
   Board,
   BuoyObservation,
-  DailySummary,
   DayFacts,
   HourlyConditions,
   Spot,
@@ -78,7 +76,6 @@ export interface SpotConditions {
   /** After dark, the swim verdict for the first light hour. */
   swimFirstLight?: SwimVerdictResult;
   currentHour?: HourlyConditions;
-  days: DailySummary[];
   /** Plain per-day facts for the surf site's week strip: ranges, no verdict. */
   dayFacts: DayFacts[];
   hours: HourlyConditions[];
@@ -165,7 +162,6 @@ export async function loadSpotConditions(
     loadedAt: nowMs,
     forecastStatus: currentHour === undefined ? 'unknown' : 'current',
     headline,
-    days: summarizeDays(hours, spot),
     dayFacts: summarizeDayFacts(hours, spot),
     hours,
     tides,

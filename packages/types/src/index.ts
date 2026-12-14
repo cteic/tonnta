@@ -2,7 +2,6 @@ export type { ThemeName } from './theme';
 export type {
   Board,
   BuoyObservation,
-  DailySummary,
   DayFacts,
   HourlyConditions,
   Spot,

@@ -57,7 +57,6 @@ export function conditionsAt(conditions: SpotConditions, nowMs: number): SpotCon
         : findSwimWindows(hours, tides, spot, nowMs).slice(0, 3),
   };
   if (!fresh) {
-    updated.days = [];
     updated.dayFacts = [];
     updated.warnings = [
       ...conditions.warnings,

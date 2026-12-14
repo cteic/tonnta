@@ -4,7 +4,7 @@ import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import { headlineFor } from './headline';
 import { getSpot } from './spots';
-import { findGoodWindows, nextGoodWindow, summarizeDays } from './summary';
+import { findGoodWindows, nextGoodWindow } from './summary';
 import {
   assessHour,
   DEFAULT_THRESHOLDS,
@@ -101,7 +101,7 @@ describe('provisional Donabate short-period uncertainty guard', () => {
     expect(spotThresholds(donabate).minGoPeriodS).toBe(4);
   });
 
-  it('propagates to the headline, day verdict and surf window selectors', () => {
+  it('propagates to the headline and surf window selectors', () => {
     const hours = [hour, { ...hour, time: '2026-11-09T13:00:00Z' }];
     const now = Date.parse('2026-11-09T12:15:00Z');
     const headline = headlineFor(hours, donabate, now);
@@ -111,8 +111,6 @@ describe('provisional Donabate short-period uncertainty guard', () => {
     expect(headline.result.board).toBeUndefined();
     expect(findGoodWindows(hours, donabate)).toEqual([]);
     expect(nextGoodWindow(hours, donabate, now)).toBeUndefined();
-    expect(summarizeDays(hours, donabate)).toEqual([expect.objectContaining({ verdict: 'maybe' })]);
-    expect(summarizeDays(hours, donabate)[0]?.bestWindow).toBeUndefined();
   });
 
   it('does not let short-period hours extend an otherwise valid GO window', () => {

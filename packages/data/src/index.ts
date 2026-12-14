@@ -1,6 +1,5 @@
 export { SPOTS, DEFAULT_SPOT_ID, getSpot } from './spots';
 export {
-  DEFAULT_THRESHOLDS,
   FACTS_ONLY_REASON,
   SURF_VERDICT_ENGINE_VERSION,
   assessHour,
@@ -58,7 +57,7 @@ export {
 } from './lunar';
 export type { MoonCrater, MoonLitShape, MoonPhase, MoonPhaseName } from './lunar';
 export type { SeaState, SeaStateWord } from './sea-state';
-export { findGoodWindows, nextGoodWindow, summarizeDayFacts, summarizeDays } from './summary';
+export { nextGoodWindow, summarizeDayFacts } from './summary';
 export type { GoodWindow } from './summary';
 export {
   DEFAULT_SWIM_THRESHOLDS,

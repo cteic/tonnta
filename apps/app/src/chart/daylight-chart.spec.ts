@@ -1,23 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ChartHour } from '../lib/conditions';
-import { buildChartGeometry, longestGoRun } from './chart-geometry';
+import type { SurfChartHour } from '../lib/surf-forecast';
+import { buildChartGeometry, nightBands } from './chart-geometry';
 
-const hours: ChartHour[] = [true, true, false, false].map((daylight, i) => ({
+const hours: SurfChartHour[] = [true, true, false, false].map((daylight, i) => ({
   time: new Date(Date.UTC(2026, 11, 21, 14 + i)).toISOString(),
   waveHeightM: 0.6,
   windSpeedKmh: 12,
-  verdict: 'go',
   daylight,
 }));
 
 describe('Daylight in the conditions chart', () => {
-  it('excludes dark hours from the spoken GO window', () => {
-    expect(longestGoRun(hours)).toEqual({ start: hours[0]?.time, end: hours[1]?.time });
-    expect(longestGoRun(hours.slice(2))).toBeUndefined();
-  });
-
-  it('passes daylight to the bands so dark hours are not coloured as GO', () => {
+  it('shades the dark hours and leaves the daylight hours clear', () => {
     const geometry = buildChartGeometry(hours, {
       width: 200,
       height: 100,
@@ -26,6 +20,9 @@ describe('Daylight in the conditions chart', () => {
       right: 4,
       bottom: 4,
     });
-    expect(geometry.bands.map((band) => band.daylight)).toEqual([true, true, false, false]);
+    const shaded = nightBands(geometry.bands);
+    expect(shaded.map((band) => band.time)).toEqual([hours[2]?.time, hours[3]?.time]);
+    expect(shaded.some((band) => band.daylight)).toBe(false);
+    expect(shaded.map((band) => band.x)).toEqual([geometry.bands[2]?.x, geometry.bands[3]?.x]);
   });
 });
