@@ -2,9 +2,18 @@ import { useState } from 'react';
 
 import { Pressable } from 'react-native';
 
-import { MAX_FORECAST_AGE_MS, nextTideAfter, solarScene } from '@tonnta/data';
-import { Text, XStack, YStack } from '@tonnta/ui';
+import Svg, { Path } from 'react-native-svg';
 
+import {
+  dayFactsText,
+  MAX_FORECAST_AGE_MS,
+  nextTideAfter,
+  selectedSurfDay,
+  solarScene,
+} from '@tonnta/data';
+import { Text, useThemeName, XStack, YStack } from '@tonnta/ui';
+
+import { baseThemeName, chartPalette } from '@/lib/chart-palette';
 import type { SpotOutlook } from '@/lib/conditions';
 import { usePinnedSkyClock } from '@/lib/e2e-clock';
 import { formatDayName, formatHour } from '@/lib/format';
@@ -26,6 +35,7 @@ interface NativeSurfForecastProps {
 
 export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: NativeSurfForecastProps) {
   const { spot } = outlook;
+  const palette = chartPalette(baseThemeName(useThemeName()));
   const [selectedDate, setSelectedDate] = useState<string | undefined>();
   const clock = useDaylightClock(spot, outlook.loadedAt + MAX_FORECAST_AGE_MS);
   const skyClock = usePinnedSkyClock() ?? clock;
@@ -45,6 +55,7 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
   }
 
   const { current, dark, sunrise, firstLight, hours, days } = forecast;
+  const active = selectedSurfDay(days, selectedDate);
   const scene = solarScene(new Date(skyClock), spot.latitude, spot.longitude);
   return (
     <>
@@ -80,7 +91,7 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
               day.maxWaveHeightM === undefined
                 ? 'Unavailable'
                 : `${day.maxWaveHeightM.toFixed(1)} m`;
-            const selected = day.date === selectedDate;
+            const selected = day.date === active?.date;
             return (
               <Pressable
                 key={day.date}
@@ -113,14 +124,30 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
                   <Text fontFamily="$display" fontSize="$3" fontWeight="600" color="$color">
                     {waves}
                   </Text>
+                  <Svg
+                    width="100%"
+                    height={32}
+                    viewBox="0 50 340 125"
+                    preserveAspectRatio="none"
+                    accessible={false}
+                  >
+                    {day.bands?.map((band) => (
+                      <Path
+                        key={band.opacity}
+                        d={band.path}
+                        fill={palette.wave}
+                        opacity={band.opacity}
+                      />
+                    ))}
+                  </Svg>
                 </YStack>
               </Pressable>
             );
           })}
         </XStack>
-        {selectedDate === undefined ? null : (
+        {active === undefined ? null : (
           <SurfDayPanel
-            detail={surfDayDetail(outlook.forecastHours, spot, selectedDate, Date.now())}
+            detail={surfDayDetail(outlook.forecastHours, spot, active.date, clock)}
             timezone={spot.timezone}
           />
         )}
@@ -135,6 +162,7 @@ interface SurfDayPanelProps {
 }
 
 function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
+  const range = detail.range && dayFactsText(detail.range);
   const sun = [
     detail.sunrise === undefined ? undefined : `Sunrise ${formatHour(detail.sunrise, timezone)}`,
     detail.sunset === undefined ? undefined : `sunset ${formatHour(detail.sunset, timezone)}`,
@@ -159,6 +187,11 @@ function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
         {formatDayName(`${detail.date}T12:00:00Z`, timezone)}
       </Text>
       {sun === '' ? null : <Body muted>{sun}</Body>}
+      {range && (
+        <Body
+          muted
+        >{`Daylight range · waves ${range.waves} · period ${range.period} · wind ${range.wind} · gusts to ${range.gusts}`}</Body>
+      )}
       {detail.hours.length === 0 ? (
         <Body>No forecast for the full daylight hours left on this day.</Body>
       ) : (

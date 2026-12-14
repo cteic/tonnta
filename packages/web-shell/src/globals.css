@@ -160,3 +160,169 @@ a {
     animation: none !important;
   }
 }
+
+.tonnta-star {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tonnta-star {
+    animation-name: tonntaTwinkle;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@keyframes tonntaTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.tonnta-week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tonnta-week button {
+  flex: 1 1 calc((100% - 48px) / 7);
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+.tonnta-week button:enabled:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.tonnta-week button:focus-visible,
+[data-testid='conditions-chart']:focus-visible {
+  outline-color: currentColor;
+}
+.tonnta-peak {
+  font:
+    600 24px/1 'Clash Display',
+    sans-serif;
+  display: block;
+  margin: 10px 0 0;
+  letter-spacing: -0.02em;
+}
+.tonnta-peak small {
+  font:
+    500 13px 'General Sans',
+    sans-serif;
+}
+.tonnta-day-summary {
+  margin: 14px 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.45fr 1fr;
+  gap: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.tonnta-day-summary dd {
+  margin: 3px 0 0;
+  font:
+    500 13px 'Spline Sans Mono',
+    monospace;
+}
+.tonnta-hourly {
+  width: 100%;
+  border-collapse: collapse;
+  font:
+    400 14px 'Spline Sans Mono',
+    monospace;
+  text-align: right;
+}
+.tonnta-hourly :is(thead, tbody, tr) {
+  border-color: inherit;
+}
+.tonnta-hourly :is(td, th) {
+  border-bottom: 1px solid;
+  border-color: inherit;
+  padding: 10px 0;
+}
+.tonnta-hourly th:first-child {
+  text-align: left;
+}
+.tonnta-hourly thead {
+  font:
+    500 13px 'General Sans',
+    sans-serif;
+}
+.tonnta-hourly small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+}
+.tonnta-hourly td span {
+  font:
+    400 13px 'General Sans',
+    sans-serif;
+  display: inline-block;
+  width: 88px;
+  text-align: left;
+  padding-left: 12px;
+}
+.tonnta-hourly tbody tr:last-child > * {
+  border-bottom: 0;
+}
+@container (max-width:621px) {
+  .tonnta-week button {
+    flex-basis: calc((100% - 24px) / 4);
+  }
+  .tonnta-day-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tonnta-hourly td span {
+    display: block;
+    width: auto;
+    padding: 2px 0 0;
+    text-align: right;
+    font-size: 11px;
+  }
+  .tonnta-hourly {
+    font-size: 12px;
+  }
+  .tonnta-hourly thead {
+    font-size: 12px;
+  }
+  .tonnta-peak {
+    font-size: 21px;
+  }
+}
+.tonnta-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 16px 0 6px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tonnta-metrics strong {
+  font:
+    500 clamp(20px, 4vw, 27px) 'Spline Sans Mono',
+    monospace;
+  letter-spacing: -0.05em;
+}
+.tonnta-metrics small {
+  font-size: 12px;
+}
+.tonnta-point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+}
+.tonnta-line {
+  display: inline-block;
+  width: 20px;
+  vertical-align: middle;
+  border-top: 2px solid;
+  margin-right: 6px;
+}

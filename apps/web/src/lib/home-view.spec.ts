@@ -3,7 +3,15 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { assessHour, getSpot, headlineFor, summarizeDayFacts } from '@tonnta/data';
+import {
+  assessHour,
+  FIRST_LIGHT_THUNDERSTORM_NOTICE,
+  getSpot,
+  headlineFor,
+  MAX_FORECAST_AGE_MS,
+  summarizeDayFacts,
+  THUNDERSTORM_NOTICE,
+} from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 import { ThemeProvider } from '@tonnta/web-shell';
@@ -105,6 +113,67 @@ describe('Surf site screen', () => {
     });
   }
 
+  it('shows a storm covering the live clock above the hero and keeps source warnings', () => {
+    const conditions = goConditions();
+    conditions.evaluatedAt = NOW + 35 * 60_000;
+    conditions.hours = hours.map((hour, i) => (i === 13 ? { ...hour, weatherCode: 95 } : hour));
+    conditions.warnings = ['Tide times are unavailable right now.'];
+    const html = render(createElement(HomeView, { conditions }), 'eiri');
+    expect(html).toContain(THUNDERSTORM_NOTICE);
+    expect(html.indexOf(THUNDERSTORM_NOTICE)).toBeLessThan(html.indexOf('data-testid="eiri-hero"'));
+    expect(html).toContain('Tide times are unavailable right now.');
+    expect(html).not.toContain(FIRST_LIGHT_THUNDERSTORM_NOTICE);
+  });
+
+  it('shows a first-light storm separately from the current hour after dark', () => {
+    const night = Date.parse('2026-07-04T01:30:00Z');
+    const forecast = hours.map((hour, i) => (i > 1 ? { ...hour, weatherCode: 96 } : hour));
+    const conditions = {
+      ...goConditions(),
+      loadedAt: night,
+      hours: forecast,
+      headline: headlineFor(forecast, spot, night),
+    };
+    const text = visibleText(render(createElement(HomeView, { conditions })));
+    expect(text).toContain(FIRST_LIGHT_THUNDERSTORM_NOTICE);
+    expect(text).not.toContain(THUNDERSTORM_NOTICE);
+  });
+
+  it('suppresses current and first-light storm notices when the forecast expires', () => {
+    const night = Date.parse('2026-07-04T01:30:00Z');
+    const forecast = hours.map((hour) => ({ ...hour, weatherCode: 99 }));
+    const conditions = {
+      ...goConditions(),
+      loadedAt: night,
+      evaluatedAt: night + MAX_FORECAST_AGE_MS,
+      hours: forecast,
+      headline: headlineFor(forecast, spot, night),
+    };
+    const text = visibleText(render(createElement(HomeView, { conditions })));
+    expect(text).not.toContain(THUNDERSTORM_NOTICE);
+    expect(text).not.toContain(FIRST_LIGHT_THUNDERSTORM_NOTICE);
+  });
+
+  it.each(THEME_IDS)('offers a 24-hour chart and seven selectable day slots on %s', (themeId) => {
+    const conditions = goConditions();
+    const html = render(createElement(HomeView, { conditions }), themeId);
+    expect(html).toContain('role="slider"');
+    expect(html).toContain('aria-valuemax="23"');
+    expect(html.match(/data-testid="surf-day-\d{4}-\d{2}-\d{2}"/g)).toHaveLength(7);
+    expect(html).toMatch(
+      /<button[^>]*aria-expanded="false"[^>]*aria-controls="[^"]+"[^>]*data-testid="surf-day-2026-07-05"/
+    );
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-testid="surf-day-2026-07-07"/);
+    const expired = render(
+      createElement(HomeView, {
+        conditions: { ...conditions, evaluatedAt: NOW + MAX_FORECAST_AGE_MS },
+      }),
+      themeId
+    );
+    expect(expired).not.toContain('data-testid="surf-day-');
+    expect(expired).not.toContain('role="slider"');
+  });
+
   it('shows plain per-day facts in the week strip', () => {
     const text = visibleText(render(createElement(HomeView, { conditions: goConditions() })));
     expect(text).toContain('The week ahead');
@@ -136,6 +205,21 @@ describe('Surf site screen', () => {
     const text = visibleText(html);
     expect(text).toContain('Dark now');
     expect(text).not.toMatch(VERDICT_WORDS);
+  });
+
+  it('shows stars only with the moon and keeps wind legible over the dark water', () => {
+    vi.useFakeTimers({ now: Date.parse('2026-01-03T23:00:00Z'), toFake: ['Date'] });
+    try {
+      const home = createElement(HomeView, { conditions: goConditions() });
+      expect(render(home, 'eiri').match(/data-testid="eiri-star"/g)).toHaveLength(9);
+      expect(render(home, 'dawn-v1')).not.toContain('eiri-star');
+      vi.setSystemTime(NOW);
+      const day = render(home, 'eiri');
+      expect(day).not.toContain('eiri-star');
+      expect(day).toMatch(/color:#EDEDE2[^>]*>wind /);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the Éirí sky and moon behind the same night words after dark', () => {

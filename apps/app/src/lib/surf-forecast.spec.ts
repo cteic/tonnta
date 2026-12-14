@@ -6,6 +6,7 @@ import {
   getSpot,
   isDaylightHour,
   MAX_FORECAST_AGE_MS,
+  selectedSurfDay,
   sunTimes,
   surfHourFacts,
 } from '@tonnta/data';
@@ -186,6 +187,7 @@ describeFeature(feature, ({ Scenario }) => {
         expect(detail.hours.map((hour) => hour.time)).toEqual(expected);
         expect(detail.hours[0]).toEqual({
           time: expected[0],
+          reading: expect.objectContaining({ time: expected[0], waveHeightM: 0.6 }),
           facts: '0.6 m · 5 s · wind 12 km/h offshore · gusts 20 km/h',
         });
       });
@@ -217,4 +219,40 @@ describeFeature(feature, ({ Scenario }) => {
       expect(times).toContain('2026-12-22T13:00:00.000Z');
     });
   });
+  Scenario(
+    'Choosing a future day opens only its fresh daylight readings',
+    ({ Given, Then, And }) => {
+      let forecast: ReturnType<typeof forecastAt>;
+      let readings: HourlyConditions[];
+      Given('two days with different waves and no data on the third day', () => {
+        readings = [
+          ...dayOfHours('2026-12-21').map((hour) => ({
+            ...hour,
+            waveHeightM: Date.parse(hour.time) < DAYLIGHT - 1800000 ? 3 : 0.8,
+          })),
+          ...dayOfHours('2026-12-22'),
+        ];
+        forecast = forecastAt(readings, DAYLIGHT);
+      });
+      Then('each available day draws its own three wave bands', () => {
+        if (forecast.status !== 'fresh') throw new Error('Expected fresh forecast');
+        expect(forecast.days[0]?.bands).toHaveLength(3);
+        expect(forecast.days[1]?.bands).toHaveLength(3);
+        expect(forecast.days[0]?.bands).not.toEqual(forecast.days[1]?.bands);
+        expect(forecast.days[2]?.bands).toBeUndefined();
+      });
+      And('only a day with readings can open', () => {
+        if (forecast.status !== 'fresh') throw new Error('Expected fresh forecast');
+        expect(selectedSurfDay(forecast.days, '2026-12-22')?.maxWaveHeightM).toBe(0.6);
+        expect(selectedSurfDay(forecast.days, '2026-12-23')).toBeUndefined();
+        expect(selectedSurfDay(forecast.days, '2026-12-20')).toBeUndefined();
+      });
+      And('the range for today excludes readings before the current hour', () => {
+        expect(
+          surfDayDetail(readings, donabate(), '2026-12-21', DAYLIGHT).range?.maxWaveHeightM
+        ).toBe(0.8);
+        expect(surfDayDetail(readings, donabate(), '2026-12-21', DARK).range).toBeUndefined();
+      });
+    }
+  );
 });

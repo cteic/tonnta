@@ -34,3 +34,9 @@ Feature: Native surf forecast
   Scenario: Missing hours stay out of a day's detail
     Given a forecast for tomorrow with no data at 12:00
     Then the day detail has no 12:00 row and does not fill the gap
+
+  Scenario: Choosing a future day opens only its fresh daylight readings
+    Given two days with different waves and no data on the third day
+    Then each available day draws its own three wave bands
+    And only a day with readings can open
+    And the range for today excludes readings before the current hour

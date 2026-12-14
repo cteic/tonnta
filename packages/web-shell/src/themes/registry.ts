@@ -24,6 +24,7 @@ export interface ThemeTokens {
   bg: string;
   nav: string;
   surface: string;
+  menuSurface?: string;
   border: string;
   accentBorder: string;
   /** Text ladder */
@@ -106,6 +107,7 @@ const CAIRT_TOKENS: ThemeTokens = {
   bg: '#EEF2EC',
   nav: '#EEF2EC',
   surface: 'rgba(255,255,255,0.72)',
+  menuSurface: '#FAFBFA',
   border: '#B9C9C2',
   accentBorder: '#B8266B',
   text: '#12333E',
@@ -165,7 +167,7 @@ export const THEMES: readonly AppTheme[] = [
     id: 'cairt',
     name: 'An Cairt',
     irishName: 'An Cairt',
-    description: "The harbourmaster's chart — soundings, contours and a stamped verdict.",
+    description: "The harbourmaster's chart — soundings, contours and a stamped wave height.",
     swatch: ['#EEF2EC', '#12333E', '#B8266B'],
     hero: 'cairt',
     tokens: CAIRT_TOKENS,

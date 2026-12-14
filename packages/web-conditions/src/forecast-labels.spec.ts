@@ -7,7 +7,7 @@ import { getSpot } from '@tonnta/data';
 import type { DayFacts } from '@tonnta/types';
 import { ThemeProvider } from '@tonnta/web-shell';
 
-import { BuoyCard, DayStrip, TideCard } from './forecast-sections';
+import { BuoyCard, DayStrip, DaySummary, TideCard } from './forecast-sections';
 
 const spot = getSpot('donabate');
 if (spot === undefined) throw new Error('Missing Donabate');
@@ -35,7 +35,7 @@ function visibleText(html: string): string {
 
 describe('Week strip', () => {
   it('shows each day as wave, period and wind ranges with direction', () => {
-    const text = visibleText(render(createElement(DayStrip, { days: [day], spot })));
+    const text = visibleText(render(createElement(DaySummary, { day })));
     expect(text).toContain('0.4–1.2m');
     expect(text).toContain('6–9s');
     expect(text).toContain('10–22km/h WSW');
@@ -43,13 +43,19 @@ describe('Week strip', () => {
   });
 
   it('carries no verdict words or GO windows', () => {
-    const text = visibleText(render(createElement(DayStrip, { days: [day], spot })));
+    const text = visibleText(render(createElement(DaySummary, { day })));
     expect(text).not.toMatch(/\b(go|grand|great|maybe|flat|worth it|best forecast)\b/i);
     expect(text).not.toMatch(/window/i);
   });
 
   it('reads Unknown when there is no daily forecast', () => {
-    const text = visibleText(render(createElement(DayStrip, { days: [], spot })));
+    const text = visibleText(
+      render(
+        createElement(DayStrip, {
+          conditions: { hours: [], loadedAt: Date.now(), spot },
+        })
+      )
+    );
     expect(text).toContain('Unknown');
   });
 });

@@ -37,6 +37,7 @@ export function conditionsAt(conditions: SpotConditions, nowMs: number): SpotCon
       : undefined;
   const updated: SpotConditions = {
     ...conditions,
+    evaluatedAt: nowMs,
     headline,
     waterQualityStatus,
     forecastStatus: currentHour === undefined ? 'unknown' : 'current',

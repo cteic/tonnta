@@ -1,5 +1,6 @@
 'use client';
 
+import { isForecastFresh, surfNotices } from '@tonnta/data';
 import type { DarkHeroProps, SpotConditions } from '@tonnta/web-conditions';
 import {
   BuoyCard,
@@ -64,6 +65,14 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   }
 
   const { headline } = conditions;
+  const now = conditions.evaluatedAt ?? conditions.loadedAt;
+  const fresh = isForecastFresh(conditions.loadedAt, now);
+  const notices = surfNotices({
+    refreshWarning: undefined,
+    forecast: fresh ? conditions.hours : [],
+    now,
+    firstLight: fresh && headline.kind === 'dark' ? headline.firstLight?.hour : undefined,
+  });
   let hero = surfHero;
   if (headline.kind === 'dark') {
     const darkProps: DarkHeroProps = {
@@ -145,6 +154,11 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
       </div>
 
       <main>
+        {notices.length > 0 && (
+          <div style={{ maxWidth: 720, margin: '0 auto', padding: '0 24px 16px' }}>
+            <Warnings warnings={notices} />
+          </div>
+        )}
         {hero}
 
         <div
@@ -157,14 +171,15 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           }}
         >
           <Warnings warnings={conditions.warnings} />
+          <p style={{ margin: 0, fontSize: 13, color: tokens.textSoft }}>
+            These are regional sea estimates, not measured breaking waves at {spot.name}. This is
+            information, not advice: you decide whether to surf.{' '}
+            <a href="/about" style={{ color: tokens.accent }}>
+              About this information
+            </a>
+          </p>
+          <DayStrip key={spot.id} conditions={conditions} />
           <section style={{ padding: 16, border: `1px solid ${tokens.border}`, borderRadius: 12 }}>
-            <p style={{ margin: '0 0 8px', fontSize: 14, color: tokens.textSoft }}>
-              These are regional sea estimates, not measured breaking waves at {spot.name}. This is
-              information, not advice: you decide whether to surf.{' '}
-              <a href="/about" style={{ color: tokens.accent }}>
-                About this information
-              </a>
-            </p>
             <a href={`/log?spot=${encodeURIComponent(spot.id)}`} style={{ color: tokens.accent }}>
               Been to the beach? Add a quick check
             </a>
@@ -179,7 +194,6 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
               </p>
             ) : null}
           </section>
-          <DayStrip days={conditions.dayFacts} spot={spot} />
           {conditions.buoy !== undefined || spot.buoyStationId !== undefined ? (
             <BuoyCard buoy={conditions.buoy} spot={spot} />
           ) : null}

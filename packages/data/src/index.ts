@@ -121,3 +121,7 @@ export {
   toHourConditions,
 } from './conditions-timeline';
 export type { ConditionsTimeline, HourConditions } from './conditions-timeline';
+export * from './surf-forecast';
+export * from './chart-geometry';
+export { placeStars, twinkleLevels } from './eiri-stars';
+export type { PlacedStar, TwinkleLevels } from './eiri-stars';

@@ -11,6 +11,7 @@ import {
   moonCraterCircles,
   moonLitPath,
   nextTideAfter,
+  placeStars,
   skyAboveHorizon,
   solarScene,
   surfChips,
@@ -121,6 +122,32 @@ function MoonFace({ moon }: { moon: MoonPhase }) {
   );
 }
 
+function NightStars({ scene }: { scene: SolarScene }) {
+  if (scene.disc !== 'moon') return null;
+  return (
+    <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+      {placeStars(scene.phase, 100, 100).map((star) => (
+        <span
+          key={star.key}
+          className="tonnta-star"
+          data-testid="eiri-star"
+          style={{
+            position: 'absolute',
+            left: `${star.left}%`,
+            top: `${star.top}%`,
+            width: star.size,
+            height: star.size,
+            borderRadius: '50%',
+            background: `rgba(238, 243, 255, ${star.peak})`,
+            animationDuration: `${star.periodMs}ms`,
+            animationDelay: `-${star.delayMs}ms`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function GlassChip({ value, label, scene }: { value: string; label: string; scene: SolarScene }) {
   const dark = scene.phase === 'day';
   return (
@@ -192,6 +219,7 @@ export function EiriHero({
     >
       {/* sky: ends at the horizon, so a low sun or moon sits clear of the stat chips */}
       <div style={{ position: 'relative', background: skyGradient(scene) }}>
+        <NightStars scene={scene} />
         {/* sun / moon */}
         <div
           aria-hidden
@@ -353,7 +381,7 @@ export function EiriHero({
                 fontFamily: "'Spline Sans Mono', monospace",
                 fontSize: 11,
                 letterSpacing: '0.06em',
-                color: scene.textMuted,
+                color: '#EDEDE2',
               }}
             >
               wind {facts.windSpeed} {facts.windDirection} · {facts.windState}
