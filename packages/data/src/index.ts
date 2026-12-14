@@ -12,8 +12,9 @@ export { isDaylight, isDaylightHour, sunTimes } from './daylight';
 export { firstLightLabel, headlineFor } from './headline';
 export type { Headline } from './headline';
 export { formatDayName, formatHour, formatHourRange } from './time-format';
-export { THUNDERSTORM_REASON, isThunderstorm, seaTempBand } from './weather';
-export type { SeaTemp, SeaTempBand } from './weather';
+export { forecastWeather, THUNDERSTORM_REASON, isThunderstorm, seaTempBand } from './weather';
+export { coastArt } from './coast-art';
+export type { ForecastWeather, SeaTemp, SeaTempBand } from './weather';
 export type { SunTimes } from './daylight';
 export { seaStateFor } from './sea-state';
 export {

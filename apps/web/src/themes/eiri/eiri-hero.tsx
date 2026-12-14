@@ -8,8 +8,10 @@ import {
   DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
+  forecastWeather,
   moonCraterCircles,
   moonLitPath,
+  moonPhaseLabel,
   nextTideAfter,
   placeStars,
   skyAboveHorizon,
@@ -21,6 +23,8 @@ import type { MoonPhase, SolarScene } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
 import { boardTag, SeaBands, SeaStateLabel, surfHourFacts } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
+
+import { Coast, WeatherSky } from './coast';
 
 /**
  * Éirí — the dawn window. The hero paints the sky for this minute at the
@@ -202,6 +206,9 @@ export function EiriHero({
 }: EiriHeroProps) {
   const { theme } = useAppTheme();
   const { scene, now } = useScene(latitude, longitude);
+  const weather = forecastWeather(hour?.weatherCode);
+  const veiled = weather !== undefined && weather.sky !== 'clear' && weather.sky !== 'partial';
+  const moonlit = scene.disc === 'moon';
   const facts = surfHourFacts(hour);
   const tag = boardTag(board);
   // One sea colour whatever the forecast: the bands show the sea, not a judgement.
@@ -241,11 +248,12 @@ export function EiriHero({
                     0.3 + scene.glow * 0.4
                   })`
                 : `0 0 18px 4px rgba(220, 228, 240, ${0.1 + scene.moon.illumination * 0.3})`,
-            opacity: scene.phase === 'day' ? 0.55 : 1,
+            opacity: (scene.phase === 'day' ? 0.55 : 1) * (veiled ? 0.25 : 1),
           }}
         >
           {scene.disc === 'moon' ? <MoonFace moon={scene.moon} /> : null}
         </div>
+        <WeatherSky weather={weather} night={moonlit} />
         {/* horizon line + glow */}
         <div
           aria-hidden
@@ -274,6 +282,16 @@ export function EiriHero({
             padding: `30px 24px max(clamp(72px, 24vw, 118px), ${discTopPx(scene) + 24}px)`,
           }}
         >
+          {weather && (
+            <div className="coast-label" style={{ color: scene.text }}>
+              Forecast · {weather.label}
+            </div>
+          )}
+          {moonlit && (
+            <div className="coast-label" style={{ color: scene.text }}>
+              {moonPhaseLabel(scene.moon)}
+            </div>
+          )}
           {night !== undefined ? (
             <div className="tonnta-surface-in" style={{ marginTop: 26 }}>
               {night}
@@ -403,6 +421,7 @@ export function EiriHero({
       )}
 
       <SeaBands hour={hour} colour={seaColour} />
+      <Coast night={moonlit} weather={weather} />
     </header>
   );
 }

@@ -94,6 +94,26 @@ export interface SpotConditions {
   warnings: string[];
 }
 
+/** The swim-verdict fields, which stay on the server: no surf screen shows them. */
+type SwimVerdictField = 'swimNow' | 'swimWindows' | 'swimFirstLight';
+
+/**
+ * What the surf page receives. Everything here is serialised into the page
+ * HTML, so it carries facts only: no swim verdict, reason or window.
+ */
+export type PublicSpotConditions = Omit<SpotConditions, SwimVerdictField>;
+
+/** Drop the swim-verdict fields before conditions cross to the client. */
+export function toPublicConditions(conditions: SpotConditions): PublicSpotConditions {
+  const page: PublicSpotConditions & Partial<Pick<SpotConditions, SwimVerdictField>> = {
+    ...conditions,
+  };
+  delete page.swimNow;
+  delete page.swimWindows;
+  delete page.swimFirstLight;
+  return page;
+}
+
 export async function loadSpotConditions(
   spotId: string = DEFAULT_SPOT_ID
 ): Promise<SpotConditions> {

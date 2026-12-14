@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 
 import type { HourlyConditions } from '@tonnta/types';
 
-import { isThunderstorm, seaTempBand } from './weather';
+import { forecastWeather, isThunderstorm, seaTempBand } from './weather';
 
 const feature = await loadFeature('./weather.feature');
 
@@ -44,5 +44,27 @@ describeFeature(feature, ({ Scenario }) => {
         'warm',
       ]);
     });
+  });
+
+  Scenario('Sky follows the available forecast', ({ Then }) => {
+    Then(
+      'cloud, fog, precipitation and thunderstorms have distinct skies and unknown codes have no label',
+      () => {
+        expect(
+          [0, 2, 3, 45, 61, 85, 97, 4, undefined].map((code) => forecastWeather(code)?.sky)
+        ).toEqual([
+          'clear',
+          'partial',
+          'cloud',
+          'fog',
+          'rain',
+          'snow',
+          'storm',
+          undefined,
+          undefined,
+        ]);
+        expect(isThunderstorm(withCode(97))).toBe(true);
+      }
+    );
   });
 });

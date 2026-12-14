@@ -7,6 +7,7 @@ import {
   discTopPx,
   firstLightHeading,
   firstLightLabel,
+  forecastWeather,
   moonPhaseLabel,
   nightWords,
   surfChips,
@@ -62,6 +63,7 @@ export function SurfHero({
   nextTide,
   loadedAt,
 }: SurfHeroProps) {
+  const weather = forecastWeather(current?.weatherCode);
   return (
     <YStack
       borderRadius="$6"
@@ -74,11 +76,21 @@ export function SurfHero({
         padding="$10"
         paddingBottom={Math.max(SKY_CLEARANCE, discTopPx(scene) + DISC_GAP)}
       >
-        <EiriSky scene={scene} />
+        <EiriSky scene={scene} sky={weather?.sky} />
         {dark ? (
           <NightWords spot={spot} sunrise={sunrise} firstLight={firstLight} scene={scene} />
         ) : (
           <DayWords spot={spot} hour={current} scene={scene} />
+        )}
+        {weather === undefined ? null : (
+          <Text
+            testID="forecast-weather"
+            fontFamily="$body"
+            fontSize={14}
+            lineHeight={20}
+            color={scene.text}
+            textAlign="center"
+          >{`Forecast · ${weather.label}`}</Text>
         )}
         {scene.disc === 'moon' ? (
           <Text
@@ -95,7 +107,12 @@ export function SurfHero({
         ) : null}
       </YStack>
       <YStack gap="$4" padding="$10" paddingTop="$5" paddingBottom={SEA_BANDS_TALL}>
-        <EiriSea hour={current} colour={colors.seaMarginal} />
+        <EiriSea
+          night={scene.disc === 'moon'}
+          storm={weather?.sky === 'storm'}
+          hour={current}
+          colour={colors.seaMarginal}
+        />
         {dark || current === undefined ? null : (
           <WaterFacts
             hour={current}

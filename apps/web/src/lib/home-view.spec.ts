@@ -94,7 +94,7 @@ describe('Surf site screen', () => {
     const currentHour = conditions.currentHour;
     if (currentHour === undefined) throw new Error('Missing current hour');
     expect(assessHour(currentHour, spot)).toMatchObject({ verdict: 'go', board: 'longboard' });
-    expect(conditions.headline.kind).toBe('verdict');
+    expect(conditions.headline.kind).toBe('hour');
   });
 
   for (const themeId of THEME_IDS) {
@@ -125,6 +125,26 @@ describe('Surf site screen', () => {
     expect(html).not.toContain(FIRST_LIGHT_THUNDERSTORM_NOTICE);
   });
 
+  it('paints the current night forecast independently of first light', () => {
+    const night = Date.parse('2026-07-04T01:30:00Z');
+    const forecast = hours.map((hour, i) => ({ ...hour, weatherCode: i === 1 ? 61 : 3 }));
+    const currentHour = forecast[1];
+    if (!currentHour) throw new Error('Missing fixture');
+    const conditions = {
+      ...goConditions(),
+      currentHour,
+      loadedAt: night,
+      hours: forecast,
+      headline: headlineFor(forecast, spot, night),
+    };
+    const html = render(createElement(HomeView, { conditions }), 'eiri');
+    expect(html).toContain('Forecast · Light rain');
+    expect(html).toContain('data-sky="rain"');
+    expect(html).toContain('coast-buoy');
+    expect(html).toContain('coast-lion');
+    expect(html).toContain('coast-porpoise');
+    expect(html).not.toContain('Forecast · Overcast');
+  });
   it('shows a first-light storm separately from the current hour after dark', () => {
     const night = Date.parse('2026-07-04T01:30:00Z');
     const forecast = hours.map((hour, i) => (i > 1 ? { ...hour, weatherCode: 96 } : hour));

@@ -1,7 +1,7 @@
 'use client';
 
 import { isForecastFresh, surfNotices } from '@tonnta/data';
-import type { DarkHeroProps, SpotConditions } from '@tonnta/web-conditions';
+import type { DarkHeroProps, PublicSpotConditions } from '@tonnta/web-conditions';
 import {
   BuoyCard,
   DarkHero,
@@ -23,7 +23,7 @@ import { EiriHero } from '@/themes/eiri/eiri-hero';
 import { PostaerHero } from '@/themes/postaer/postaer-hero';
 
 interface HomeViewProps {
-  conditions: SpotConditions;
+  conditions: PublicSpotConditions;
 }
 
 /**
@@ -87,6 +87,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
       theme.hero === 'eiri' ? (
         <EiriHero
           spotName={spot.name}
+          hour={conditions.currentHour}
           latitude={spot.latitude}
           longitude={spot.longitude}
           timezone={spot.timezone}

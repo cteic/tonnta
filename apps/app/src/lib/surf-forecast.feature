@@ -40,3 +40,7 @@ Feature: Native surf forecast
     Then each available day draws its own three wave bands
     And only a day with readings can open
     And the range for today excludes readings before the current hour
+
+  Scenario: Night weather uses this hour instead of first light
+    Given rain tonight and clear weather at sunrise
+    Then the night sky shows rain while the preview retains clear weather

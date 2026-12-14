@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 
 import {
   firstLightLabel,
+  forecastWeather,
   getSpot,
   isDaylightHour,
   MAX_FORECAST_AGE_MS,
@@ -54,6 +55,25 @@ function forecastAt(hours: HourlyConditions[], now: number, loadedAt = now) {
 }
 
 describeFeature(feature, ({ Scenario }) => {
+  Scenario('Night weather uses this hour instead of first light', ({ Given, Then }) => {
+    let forecast: ReturnType<typeof forecastAt>;
+    Given('rain tonight and clear weather at sunrise', () => {
+      forecast = forecastAt(
+        [
+          { ...forecastHour('2026-12-21T20:00:00.000Z'), weatherCode: 63 },
+          { ...forecastHour(FIRST_LIGHT), weatherCode: 0 },
+        ],
+        DARK
+      );
+    });
+    Then('the night sky shows rain while the preview retains clear weather', () => {
+      if (forecast.status !== 'fresh') throw new Error('Expected a fresh forecast');
+      expect(forecast.dark).toBe(true);
+      expect(forecastWeather(forecast.current?.weatherCode)?.sky).toBe('rain');
+      expect(forecastWeather(forecast.firstLight?.weatherCode)?.sky).toBe('clear');
+    });
+  });
+
   Scenario('Missing hours stay missing in the forecast and chart', ({ Given, Then, And }) => {
     let forecast: ReturnType<typeof forecastAt>;
     Given('a fresh forecast with no current hour and a gap between later hours', () => {

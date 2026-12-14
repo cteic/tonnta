@@ -26,13 +26,76 @@ import {
   seaBands,
   skyAboveHorizon,
 } from '@tonnta/data';
-import type { MoonPhase, SolarScene } from '@tonnta/data';
+import type { forecastWeather, MoonPhase, SolarScene } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 
 import { placeStars } from '@/lib/eiri-stars';
 import type { PlacedStar } from '@/lib/eiri-stars';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { useTwinkle } from '@/lib/use-twinkle';
+
+import { CoastLife } from './coast-life';
+
+type Sky = NonNullable<ReturnType<typeof forecastWeather>>['sky'];
+
+function WeatherVeil({ sky, width, height, night }: Size & { sky: Sky; night: boolean }) {
+  const colour = night ? '#9CAECF' : '#F1F8FA';
+  const precipitation = sky === 'rain' || sky === 'storm' || sky === 'snow';
+  return (
+    <G>
+      {sky === 'partial' ? null : (
+        <Rect
+          width={width}
+          height={height}
+          fill={night ? '#24354D' : '#A1B5BE'}
+          opacity={sky === 'storm' ? 0.55 : 0.32}
+        />
+      )}
+      {sky === 'fog'
+        ? [20, 38, 53, 61].map((y) => (
+            <Rect
+              key={y}
+              x={0}
+              y={height - y}
+              width={width}
+              height={5}
+              rx={2}
+              fill={colour}
+              opacity={0.23}
+            />
+          ))
+        : [0.09, 0.83, 0.45]
+            .slice(0, sky === 'partial' ? 2 : 3)
+            .map((fraction, index) => (
+              <Path
+                key={fraction}
+                d="M-65 0 Q-62 -14 -40 -12 C-41 -27 -14 -33 -5 -21 C8 -38 37 -31 38 -14 Q62 -14 69 0 Z"
+                x={fraction * width}
+                y={height - 32 - index * 14}
+                fill={colour}
+                opacity={0.35}
+              />
+            ))}
+      {precipitation
+        ? Array.from({ length: Math.ceil(width / 7) }, (_, i) => {
+            const x = (i * 67) % width;
+            const y = height - 7 - ((i * 37) % 85);
+            return sky === 'snow' ? (
+              <Circle key={i} cx={x} cy={y} r={1.6} fill="#FFF" opacity={0.8} />
+            ) : (
+              <Path
+                key={i}
+                d={`M${x} ${y}l-3 7`}
+                stroke={colour}
+                strokeWidth={1.4}
+                opacity={0.72}
+              />
+            );
+          })
+        : null}
+    </G>
+  );
+}
 
 /**
  * Éirí on native: the same computed sky, disc, horizon glow and sea bands as
@@ -66,12 +129,14 @@ function useSize(): [Size | undefined, (event: LayoutChangeEvent) => void] {
 }
 
 interface EiriSkyProps {
+  sky: Sky | undefined;
   scene: SolarScene;
 }
 
 /** The sky above the horizon, filling its parent; the horizon is the parent's bottom edge. */
-export function EiriSky({ scene }: EiriSkyProps) {
+export function EiriSky({ scene, sky }: EiriSkyProps) {
   const [size, onLayout] = useSize();
+  const veiled = sky !== undefined && sky !== 'clear' && sky !== 'partial';
   const sun = scene.disc === 'sun';
   const radius = DISC_DIAMETER_PX[scene.disc] / 2;
   const lift = discLiftPx(scene);
@@ -113,28 +178,33 @@ export function EiriSky({ scene }: EiriSkyProps) {
             height={18 + scene.glow * 26}
             fill="url(#glow)"
           />
-          <Circle
-            testID="eiri-disc"
-            cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
-            cy={size.height - lift - radius}
-            r={radius * 2.2}
-            fill="url(#halo)"
-          />
-          {sun ? (
+          <G opacity={veiled ? 0.25 : 1}>
             <Circle
+              testID="eiri-disc"
               cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
               cy={size.height - lift - radius}
-              r={radius}
-              fill="#FFE3AD"
-              opacity={scene.phase === 'day' ? 0.55 : 1}
+              r={radius * 2.2}
+              fill="url(#halo)"
             />
-          ) : (
-            <MoonFace
-              cx={size.width * 0.5}
-              cy={size.height - lift - radius}
-              r={radius}
-              moon={scene.moon}
-            />
+            {sun ? (
+              <Circle
+                cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
+                cy={size.height - lift - radius}
+                r={radius}
+                fill="#FFE3AD"
+                opacity={scene.phase === 'day' ? 0.55 : 1}
+              />
+            ) : (
+              <MoonFace
+                cx={size.width * 0.5}
+                cy={size.height - lift - radius}
+                r={radius}
+                moon={scene.moon}
+              />
+            )}
+          </G>
+          {sky === undefined || sky === 'clear' ? null : (
+            <WeatherVeil sky={sky} width={size.width} height={size.height} night={!sun} />
           )}
           <Rect
             y={size.height - 1}
@@ -145,7 +215,9 @@ export function EiriSky({ scene }: EiriSkyProps) {
           />
         </Svg>
       )}
-      {size === undefined || sun ? null : (
+      {size === undefined ||
+      sun ||
+      (sky !== undefined && sky !== 'clear' && sky !== 'partial') ? null : (
         <Stars size={size} phase={scene.phase} still={reduceMotion} />
       )}
     </View>
@@ -262,12 +334,14 @@ function StarDot({ left, top, size, opacity }: StarDotProps) {
 }
 
 interface EiriSeaProps {
+  night: boolean;
+  storm: boolean;
   hour: HourlyConditions | undefined;
   colour: string;
 }
 
 /** The living sea bands along the bottom of the card, drifting unless motion is reduced. */
-export function EiriSea({ hour, colour }: EiriSeaProps) {
+export function EiriSea({ hour, colour, night, storm }: EiriSeaProps) {
   const reduceMotion = useReduceMotion();
   const bands = seaBands(hour);
   return (
@@ -295,6 +369,7 @@ export function EiriSea({ hour, colour }: EiriSeaProps) {
           still={reduceMotion}
         />
       ))}
+      <CoastLife night={night} storm={storm} still={reduceMotion} />
     </View>
   );
 }

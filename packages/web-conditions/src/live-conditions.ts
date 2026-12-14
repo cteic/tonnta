@@ -13,11 +13,17 @@ import {
   sunTimes,
 } from '@tonnta/data';
 
-import type { SpotConditions } from './conditions';
+import type { PublicSpotConditions, SpotConditions } from './conditions';
 
-/** Re-evaluate the downloaded forecast locally; this never fetches upstream data. */
-export function conditionsAt(conditions: SpotConditions, nowMs: number): SpotConditions {
-  const { spot, hours, tides, waterQuality } = conditions;
+/**
+ * Re-evaluate the downloaded surf facts locally; this never fetches upstream
+ * data. It touches no swim-verdict field, so it is safe to run in the browser.
+ */
+export function surfConditionsAt(
+  conditions: PublicSpotConditions,
+  nowMs: number
+): PublicSpotConditions {
+  const { spot, hours, waterQuality } = conditions;
   const waterQualityStatus = getWaterQualityStatus(
     conditions.waterQualityCheck,
     waterQuality,
@@ -35,12 +41,43 @@ export function conditionsAt(conditions: SpotConditions, nowMs: number): SpotCon
     Date.parse(current.time) + 3_600_000 > nowMs
       ? current
       : undefined;
-  const updated: SpotConditions = {
+  const updated: PublicSpotConditions = {
     ...conditions,
     evaluatedAt: nowMs,
     headline,
     waterQualityStatus,
     forecastStatus: currentHour === undefined ? 'unknown' : 'current',
+  };
+  if (!fresh) {
+    updated.dayFacts = [];
+    updated.warnings = [
+      ...conditions.warnings,
+      'Conditions need to be checked again. Reload before heading out.',
+    ];
+  }
+  delete updated.currentHour;
+  delete updated.board;
+  if (currentHour !== undefined) {
+    updated.currentHour = currentHour;
+    const board = assessHour(currentHour, spot).board;
+    if (board !== undefined) updated.board = board;
+  }
+  return updated;
+}
+
+/** Re-evaluate the full conditions, swim-verdict fields included. Server and tests only. */
+export function conditionsAt(conditions: SpotConditions, nowMs: number): SpotConditions {
+  const surf = surfConditionsAt(conditions, nowMs);
+  const { spot, hours, tides, waterQuality } = conditions;
+  const { currentHour, headline } = surf;
+  const waterQualityStatus = getWaterQualityStatus(
+    conditions.waterQualityCheck,
+    waterQuality,
+    nowMs
+  );
+  const fresh = isForecastFresh(conditions.loadedAt, nowMs);
+  const updated: SpotConditions = {
+    ...surf,
     swimNow: applySwimWaterQuality(
       currentHour === undefined
         ? {
@@ -57,21 +94,7 @@ export function conditionsAt(conditions: SpotConditions, nowMs: number): SpotCon
         ? []
         : findSwimWindows(hours, tides, spot, nowMs).slice(0, 3),
   };
-  if (!fresh) {
-    updated.dayFacts = [];
-    updated.warnings = [
-      ...conditions.warnings,
-      'Conditions need to be checked again. Reload before heading out.',
-    ];
-  }
-  delete updated.currentHour;
-  delete updated.board;
   delete updated.swimFirstLight;
-  if (currentHour !== undefined) {
-    updated.currentHour = currentHour;
-    const board = assessHour(currentHour, spot).board;
-    if (board !== undefined) updated.board = board;
-  }
   if (headline.kind === 'dark' && headline.firstLight !== undefined) {
     updated.swimFirstLight = applySwimWaterQuality(
       assessSwimHour(headline.firstLight.hour, tides),

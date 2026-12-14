@@ -1,10 +1,10 @@
 import { isDaylightHour, isForecastFresh } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
-import type { SpotConditions } from '@tonnta/web-conditions';
+import type { PublicSpotConditions } from '@tonnta/web-conditions';
 
 /** Save retained, future-facing hourly model data, never manufacture a past forecast. */
 export function forecastHoursToCapture(
-  conditions: SpotConditions,
+  conditions: PublicSpotConditions,
   capturedAt: number
 ): HourlyConditions[] {
   if (!isForecastFresh(conditions.loadedAt, capturedAt)) return [];

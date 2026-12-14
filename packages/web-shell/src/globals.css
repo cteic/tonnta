@@ -326,3 +326,188 @@ a {
   border-top: 2px solid;
   margin-right: 6px;
 }
+
+.coast-water,
+.coast-sky,
+.coast-fall {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.coast-water {
+  top: auto;
+  height: clamp(90px, 24vw, 128px);
+  bottom: 5%;
+  z-index: 1;
+}
+.coast-label {
+  text-align: center;
+  font:
+    500 12px 'Spline Sans Mono',
+    monospace;
+  letter-spacing: 0.03em;
+  margin-bottom: 8px;
+}
+.coast-sky {
+  background: linear-gradient(#647894a6, #7c96a749 85%, transparent);
+}
+.coast-sky[data-sky='partial'] {
+  background: none;
+}
+.coast-sky[data-sky='fog'] {
+  background: linear-gradient(transparent, #b6c4ca99 75%, #c7d6d966);
+}
+.coast-sky[data-sky='storm'] {
+  background: linear-gradient(#384963a6, #71849c66);
+}
+.coast-fall {
+  opacity: 0.52;
+}
+.coast-lion,
+.coast-porpoise,
+.coast-wake,
+.coast-spray {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coast-buoy {
+    animation: coast-rock 3.8s ease-in-out infinite;
+  }
+  .coast-lion {
+    animation: coast-peek 32s ease-in-out infinite;
+  }
+  .coast-wake {
+    animation: coast-ripple 32s ease-in-out infinite;
+  }
+  .coast-porpoise {
+    animation: coast-jump 45s linear infinite;
+  }
+  .coast-spray {
+    animation: coast-splash 45s ease-out infinite;
+  }
+  .coast-fall {
+    animation: coast-drift 1.65s linear infinite;
+  }
+  .coast-sky[data-sky='snow'] .coast-fall {
+    animation-duration: 5s;
+  }
+}
+@keyframes coast-drift {
+  0% {
+    opacity: 0;
+    transform: translate(6px, -32px);
+  }
+  20%,
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-6px, 32px);
+  }
+}
+@keyframes coast-rock {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-6deg);
+  }
+  48% {
+    transform: translateY(-2px) rotate(5deg);
+  }
+}
+@keyframes coast-peek {
+  0%,
+  18%,
+  33%,
+  100% {
+    opacity: 0;
+    transform: translateY(38px);
+  }
+  19%,
+  32% {
+    opacity: 1;
+    transform: translateY(36px);
+  }
+  21%,
+  30% {
+    opacity: 1;
+    transform: translateY(1px) rotate(-5deg);
+  }
+  26% {
+    opacity: 1;
+    transform: translateY(4px) rotate(12deg);
+  }
+}
+@keyframes coast-ripple {
+  0%,
+  18%,
+  34%,
+  100% {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  21%,
+  31% {
+    opacity: 0.75;
+    transform: scaleX(1.2);
+  }
+}
+@keyframes coast-jump {
+  0%,
+  37%,
+  42%,
+  100% {
+    opacity: 0;
+    transform: translate(-34px, 40px);
+  }
+  37.5% {
+    opacity: 1;
+    transform: translate(-34px, 39px) rotate(-61deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(-12px, 0) rotate(-55deg);
+  }
+  38.5% {
+    opacity: 1;
+    transform: translate(10px, -28px) rotate(-42deg);
+  }
+  39% {
+    opacity: 1;
+    transform: translate(32px, -45px) rotate(-25deg);
+  }
+  39.5% {
+    opacity: 1;
+    transform: translate(54px, -51px);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(76px, -45px) rotate(25deg);
+  }
+  40.5% {
+    opacity: 1;
+    transform: translate(98px, -28px) rotate(42deg);
+  }
+  41% {
+    opacity: 1;
+    transform: translate(120px, 0) rotate(55deg);
+  }
+  41.5% {
+    opacity: 1;
+    transform: translate(142px, 39px) rotate(61deg);
+  }
+}
+@keyframes coast-splash {
+  0%,
+  40.8%,
+  42.5%,
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  41.4% {
+    opacity: 0.9;
+    transform: translateY(-2px);
+  }
+}
