@@ -17,7 +17,7 @@ vi.mock('@tonnta/web-shell', async (importOriginal) => ({
   ThemePicker: () => null,
 }));
 vi.mock('@/components/spot-switcher', () => ({ SpotSwitcher: () => 'spot-picker' }));
-// Pro alerts are out of scope for the facts-only change and keep their own copy.
+// GO alerts are paused (GO_ALERTS on the worker), so the home view offers no alert sign-up.
 vi.mock('@/components/alert-card', () => ({ AlertCard: () => 'surf-alerts' }));
 
 const donabate = getSpot('donabate');
@@ -121,7 +121,7 @@ describe('Surf site screen', () => {
     expect(html).toContain('regional sea estimates');
     expect(html).toContain('information, not advice');
     expect(html).toContain('spot-picker');
-    expect(html).toContain('surf-alerts');
+    expect(html).not.toContain('surf-alerts');
   });
 
   it('shows the surf night screen after dark with first light as facts', () => {

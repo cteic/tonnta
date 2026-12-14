@@ -20,8 +20,9 @@ const WWW = 'https://www.tonnta.surf';
 const NOON_ON_THE_4TH = Date.parse('2026-07-04T11:00:00Z');
 const ROSSNOWLAGH_LATITUDE = '54.555';
 
-function workerEnv(db: TestDatabase): WorkerEnv {
+function workerEnv(db: TestDatabase, goAlerts: string | null = 'on'): WorkerEnv {
   return {
+    ...(goAlerts === null ? {} : { GO_ALERTS: goAlerts }),
     DB: db,
     CACHE: {
       get: () => Promise.resolve(null),
@@ -144,7 +145,7 @@ function atNoonOnThe4th(): void {
 
 const FCM = 'https://fcm.googleapis.com/fcm/send';
 
-describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
+describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
   AfterEachScenario(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -361,6 +362,34 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
       });
       And('the subscription answered 500 is kept', () => {
         expect(endpointsOf(db)).toEqual([`${FCM}/flaky`]);
+        expect(subscriptions(db)[0]?.last_alerted_at).toBeNull();
+      });
+    }
+  );
+
+  ScenarioOutline(
+    'Paused alerts send nothing and keep every subscription',
+    ({ Given, And, When, Then }, variables) => {
+      const db = createTestDatabase();
+      let sent: string[] = [];
+      Given('a Donabate subscriber never alerted', () => {
+        seed(db, `${FCM}/paused`, 'donabate');
+      });
+      And('Donabate has a GO window this afternoon', () => {
+        vi.stubGlobal('fetch', openMeteo({ rossnowlaghDown: false }));
+        sent = pushServiceAnswering({});
+      });
+      When('the alert cron runs at noon with GO alerts set to <setting>', async () => {
+        atNoonOnThe4th();
+        const setting = variables['setting'];
+        await runCron(workerEnv(db, setting === 'unset' ? null : setting));
+      });
+      Then('no alert is sent', () => {
+        expect(sent).toEqual([]);
+        expect(push.sendNotification).not.toHaveBeenCalled();
+      });
+      And('the subscription is kept and not marked as alerted', () => {
+        expect(endpointsOf(db)).toEqual([`${FCM}/paused`]);
         expect(subscriptions(db)[0]?.last_alerted_at).toBeNull();
       });
     }

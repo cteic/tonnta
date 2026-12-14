@@ -55,3 +55,15 @@ Feature: The worker entry point
     When the alert cron runs at noon
     Then the subscription answered 410 is deleted
     And the subscription answered 500 is kept
+
+  Scenario Outline: Paused alerts send nothing and keep every subscription
+    Given a Donabate subscriber never alerted
+    And Donabate has a GO window this afternoon
+    When the alert cron runs at noon with GO alerts set to <setting>
+    Then no alert is sent
+    And the subscription is kept and not marked as alerted
+
+    Examples:
+      | setting |
+      | off     |
+      | unset   |

@@ -14,7 +14,6 @@ import {
 } from '@tonnta/web-conditions';
 import { ThemePicker, useAppTheme } from '@tonnta/web-shell';
 
-import { AlertCard } from '@/components/alert-card';
 import { SpotSwitcher } from '@/components/spot-switcher';
 import { useForecastCapture } from '@/components/use-forecast-capture';
 import { APP_IDENTITY } from '@/lib/spot-links';
@@ -186,7 +185,6 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           ) : null}
           <TideCard tides={conditions.tides} spot={spot} />
           <SunCard at={conditions.loadedAt} spot={spot} />
-          <AlertCard spotId={spot.id} />
         </div>
       </main>
     </>
