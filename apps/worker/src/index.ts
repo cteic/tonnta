@@ -35,6 +35,11 @@ export interface Env {
   EMAIL_FROM?: string;
   /** Swell map data images, written by the scheduled encoder job. */
   SWELL_MAP?: R2Bucket;
+  /**
+   * "on" sends the hourly GO push alerts. Anything else, or unset, pauses them
+   * and keeps every subscription stored.
+   */
+  GO_ALERTS?: string;
 }
 
 export interface WorkerStatement extends SqlStatement {
@@ -287,6 +292,7 @@ const worker = {
   },
 
   async scheduled(_event: unknown, env: WorkerEnv, ctx: WorkerContext): Promise<void> {
+    if (env.GO_ALERTS !== 'on') return;
     ctx.waitUntil(checkAndAlert(env));
   },
 } satisfies ExportedHandler<Env>;
