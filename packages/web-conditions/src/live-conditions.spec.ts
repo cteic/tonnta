@@ -39,12 +39,12 @@ describe('Local clock forecast refresh', () => {
     const sunset = sunTimes(start + 12 * 3_600_000, spot.latitude, spot.longitude).sunset;
     if (sunset === undefined) throw new Error('Sunset missing');
     expect(conditionsAt({ ...initial, loadedAt: sunset - 60_000 }, sunset - 1).headline.kind).toBe(
-      'verdict'
+      'hour'
     );
     const dark = conditionsAt({ ...initial, loadedAt: sunset - 60_000 }, sunset + 1);
     expect(dark.headline.kind).toBe('dark');
     expect(dark.swimFirstLight).toBeDefined();
-    expect(initial.headline.kind).toBe('verdict');
+    expect(initial.headline.kind).toBe('hour');
   });
 
   it('returns to the current verdict when a sleeping tab resumes after sunrise', () => {
@@ -52,7 +52,7 @@ describe('Local clock forecast refresh', () => {
     if (sunrise === undefined) throw new Error('Sunrise missing');
     const dark = conditionsAt({ ...initial, loadedAt: sunrise - 60_000 }, sunrise - 1);
     const light = conditionsAt(dark, sunrise + 1);
-    expect(light.headline.kind).toBe('verdict');
+    expect(light.headline.kind).toBe('hour');
     expect(light.swimFirstLight).toBeUndefined();
   });
 

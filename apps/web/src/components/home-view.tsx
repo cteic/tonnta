@@ -1,6 +1,6 @@
 'use client';
 
-import type { DarkHeroProps, SpotConditions } from '@tonnta/web-conditions';
+import type { DarkHeroProps, PublicSpotConditions } from '@tonnta/web-conditions';
 import {
   BuoyCard,
   DarkHero,
@@ -22,7 +22,7 @@ import { EiriHero } from '@/themes/eiri/eiri-hero';
 import { PostaerHero } from '@/themes/postaer/postaer-hero';
 
 interface HomeViewProps {
-  conditions: SpotConditions;
+  conditions: PublicSpotConditions;
 }
 
 /**

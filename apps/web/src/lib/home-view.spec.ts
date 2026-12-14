@@ -86,7 +86,7 @@ describe('Surf site screen', () => {
     const currentHour = conditions.currentHour;
     if (currentHour === undefined) throw new Error('Missing current hour');
     expect(assessHour(currentHour, spot)).toMatchObject({ verdict: 'go', board: 'longboard' });
-    expect(conditions.headline.kind).toBe('verdict');
+    expect(conditions.headline.kind).toBe('hour');
   });
 
   for (const themeId of THEME_IDS) {

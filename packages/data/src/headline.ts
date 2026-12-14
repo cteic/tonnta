@@ -1,25 +1,24 @@
-import type { HourlyConditions, Spot, VerdictResult } from '@tonnta/types';
+import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import { currentHourOf } from './current-hour';
 import { isDaylight, isDaylightHour, sunTimes } from './daylight';
 import { formatHour } from './time-format';
-import { assessHour } from './verdict';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
 /**
- * What the home screen leads with. In daylight, the verdict for the hour in
- * progress. After dark there is no verdict, because nobody should be in the
- * water: instead the next sunrise and the verdict for the first light hour.
+ * What the home screen leads with. In daylight, the facts for the hour in
+ * progress. After dark: the next sunrise and the facts for the first light
+ * hour. Facts only: a headline never carries a verdict.
  */
 export type Headline =
-  | { kind: 'verdict'; hour: HourlyConditions; result: VerdictResult }
+  | { kind: 'hour'; hour: HourlyConditions }
   | {
       kind: 'dark';
       /** The next sunrise, ISO, when the sun rises at all. */
       sunrise?: string;
-      firstLight?: { hour: HourlyConditions; result: VerdictResult };
+      firstLight?: { hour: HourlyConditions };
     }
   | { kind: 'none' };
 
@@ -37,7 +36,7 @@ export function headlineFor(hours: HourlyConditions[], spot: Spot, now: number):
     return { kind: 'none' };
   if (!Number.isFinite(now)) return { kind: 'none' };
   if (isDaylight(now, spot.latitude, spot.longitude)) {
-    return { kind: 'verdict', hour, result: assessHour(hour, spot) };
+    return { kind: 'hour', hour };
   }
   const dark: Extract<Headline, { kind: 'dark' }> = { kind: 'dark' };
   const sunrise = nextSunrise(now, spot);
@@ -50,7 +49,7 @@ export function headlineFor(hours: HourlyConditions[], spot: Spot, now: number):
           (candidate) => Date.parse(candidate.time) > now && isDaylightHour(candidate.time, spot)
         )
       : hours.find((candidate) => Date.parse(candidate.time) === sunriseHour);
-  if (light !== undefined) dark.firstLight = { hour: light, result: assessHour(light, spot) };
+  if (light !== undefined) dark.firstLight = { hour: light };
   return dark;
 }
 
