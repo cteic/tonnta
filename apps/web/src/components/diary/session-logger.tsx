@@ -29,7 +29,7 @@ import {
 import { forecastDisplay, formatWhen } from '@/lib/forecast-display';
 import type { ForecastSnapshot } from '@/lib/forecast-snapshots';
 import { matchForecastSnapshot, readForecastSnapshots } from '@/lib/forecast-snapshots';
-import { SURF_SPOTS } from '@/lib/spot-links';
+import { diaryBeachOptions, SURF_SPOTS } from '@/lib/spot-links';
 
 const CARD: React.CSSProperties = {
   background: '#122630',
@@ -273,8 +273,7 @@ export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
               onChange={(event) => changeSpot(event.target.value)}
               style={INPUT}
             >
-              {spot && !SURF_SPOTS.includes(spot) && <option value={spot.id}>{spot.name}</option>}
-              {SURF_SPOTS.map((item) => (
+              {diaryBeachOptions(initialSpotId).map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
