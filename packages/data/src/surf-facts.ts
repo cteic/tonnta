@@ -182,3 +182,8 @@ export function dayFactsText(day: DayFacts): DayFactsText {
     gusts: `${Math.round(day.maxWindGustKmh)}km/h`,
   };
 }
+
+export function daylightRangeLine(day: DayFacts): string {
+  const text = dayFactsText(day);
+  return `Daylight range · waves ${text.waves} · period ${text.period} · wind ${text.wind} · gusts to ${text.gusts}`;
+}
