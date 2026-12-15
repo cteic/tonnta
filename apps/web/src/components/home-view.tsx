@@ -44,6 +44,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   if (theme.hero === 'eiri') {
     surfHero = (
       <EiriHero
+        spotId={spot.id}
         board={board}
         spotName={spot.name}
         hour={conditions.currentHour}
@@ -86,6 +87,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
     hero =
       theme.hero === 'eiri' ? (
         <EiriHero
+          spotId={spot.id}
           spotName={spot.name}
           hour={conditions.currentHour}
           latitude={spot.latitude}
@@ -148,6 +150,12 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <a
+              href="/map"
+              style={{ color: tokens.text, fontWeight: 600, fontSize: 14, padding: '10px 6px' }}
+            >
+              Map
+            </a>
             <SpotSwitcher activeSpotId={spot.id} />
             <ThemePicker />
           </div>

@@ -16,6 +16,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import {
+  beachLandmark,
   DISC_DIAMETER_PX,
   discLiftPx,
   moonCraterCircles,
@@ -176,13 +177,16 @@ function useSize(): [Size | undefined, (event: LayoutChangeEvent) => void] {
 }
 
 interface EiriSkyProps {
+  spotId: string;
   sky: Sky | undefined;
   scene: SolarScene;
 }
 
 /** The sky above the horizon, filling its parent; the horizon is the parent's bottom edge. */
-export function EiriSky({ scene, sky }: EiriSkyProps) {
+export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
+  const landmark = beachLandmark(spotId);
   const [size, onLayout] = useSize();
+  const landmarkWidth = Math.min((size?.width ?? 0) * 0.39, 195);
   const veiled = sky !== undefined && sky !== 'clear' && sky !== 'partial';
   const sun = scene.disc === 'sun';
   const radius = DISC_DIAMETER_PX[scene.disc] / 2;
@@ -254,6 +258,14 @@ export function EiriSky({ scene, sky }: EiriSkyProps) {
               />
             )}
           </G>
+          {landmark && (
+            <G
+              transform={`translate(${landmark.side === 'left' ? 0 : size.width - landmarkWidth} ${size.height - (landmarkWidth * 52) / 180}) scale(${landmarkWidth / 180})`}
+              opacity={veiled ? 0.58 : 0.87}
+            >
+              <Path d={landmark.path} fillRule="evenodd" fill={sun ? scene.water : '#040c16'} />
+            </G>
+          )}
           {sky === undefined || sky === 'clear' ? null : (
             <WeatherVeil sky={sky} width={size.width} height={size.height} night={!sun} />
           )}

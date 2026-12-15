@@ -3,9 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPOT_ID, SPOTS } from '@tonnta/data';
 
 import { buildSitemapEntries } from './discoverability';
-import { spotPath, swimSpotUrl } from './spot-links';
+import { spotPath, SURF_SPOTS, swimSpotUrl } from './spot-links';
 
 describe('Surf site links', () => {
+  it('offers all Irish spots in the surf picker without removing stored IDs', () => {
+    expect(SURF_SPOTS).toEqual(SPOTS.filter((spot) => spot.country === 'IE'));
+    expect(SPOTS.map((spot) => spot.id)).toEqual(
+      expect.arrayContaining(['el-cotillo', 'corralejo'])
+    );
+  });
+
   it('keeps existing surf links', () => {
     expect(spotPath(DEFAULT_SPOT_ID)).toBe('/');
     for (const spot of SPOTS.filter((entry) => entry.id !== DEFAULT_SPOT_ID)) {

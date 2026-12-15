@@ -1,4 +1,6 @@
-import { DEFAULT_SPOT_ID } from '@tonnta/data';
+import { DEFAULT_SPOT_ID, SPOTS } from '@tonnta/data';
+
+export const SURF_SPOTS = SPOTS.filter((spot) => spot.country === 'IE');
 
 export const APP_IDENTITY = { name: 'Tonnta', label: 'Surf conditions' } as const;
 

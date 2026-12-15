@@ -141,6 +141,8 @@ describe('Surf site screen', () => {
     expect(html).toContain('Forecast · Light rain');
     expect(html).toContain('data-sky="rain"');
     expect(html).toContain('coast-buoy');
+    expect(html).toContain('data-landmark="Donabate Martello tower"');
+    expect(html).toContain('href="/map"');
     expect(html).toContain('coast-lion');
     expect(html).toContain('coast-porpoise');
     expect(html).not.toContain('Forecast · Overcast');

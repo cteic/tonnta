@@ -76,7 +76,7 @@ export function SurfHero({
         padding="$10"
         paddingBottom={Math.max(SKY_CLEARANCE, discTopPx(scene) + DISC_GAP)}
       >
-        <EiriSky scene={scene} sky={weather?.sky} />
+        <EiriSky spotId={spot.id} scene={scene} sky={weather?.sky} />
         {dark ? (
           <NightWords spot={spot} sunrise={sunrise} firstLight={firstLight} scene={scene} />
         ) : (

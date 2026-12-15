@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
 
 import {
+  beachLandmark,
   buoyChip,
   DISC_DIAMETER_PX,
   discLiftPx,
@@ -38,6 +39,7 @@ interface EiriHeroProps {
   /** The board the engine picked for this hour, shown as a plain tag. */
   board?: Board | undefined;
   spotName: string;
+  spotId: string;
   hour?: HourlyConditions | undefined;
   buoy?: BuoyObservation | undefined;
   /** The tide turns; the hero shows the first one still to come on its own clock. */
@@ -196,6 +198,7 @@ function GlassChip({ value, label, scene }: { value: string; label: string; scen
 export function EiriHero({
   board,
   spotName,
+  spotId,
   hour,
   buoy,
   tides = [],
@@ -206,6 +209,7 @@ export function EiriHero({
 }: EiriHeroProps) {
   const { theme } = useAppTheme();
   const { scene, now } = useScene(latitude, longitude);
+  const landmark = beachLandmark(spotId);
   const weather = forecastWeather(hour?.weatherCode);
   const veiled = weather !== undefined && weather.sky !== 'clear' && weather.sky !== 'partial';
   const moonlit = scene.disc === 'moon';
@@ -257,6 +261,23 @@ export function EiriHero({
         >
           {scene.disc === 'moon' ? <MoonFace moon={scene.moon} /> : null}
         </div>
+        {landmark && (
+          <svg
+            aria-hidden
+            data-landmark={landmark.name}
+            viewBox="0 0 180 52"
+            style={{
+              position: 'absolute',
+              bottom: 0,
+              [landmark.side]: 0,
+              width: 'min(39%, 195px)',
+              display: 'block',
+              opacity: veiled ? 0.58 : 0.87,
+            }}
+          >
+            <path d={landmark.path} fillRule="evenodd" fill={moonlit ? '#040c16' : scene.water} />
+          </svg>
+        )}
         <WeatherSky weather={weather} night={moonlit} />
         {/* horizon line + glow */}
         {moonlit ? (

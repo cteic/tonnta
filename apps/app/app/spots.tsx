@@ -32,6 +32,11 @@ function SpotsHeader({ onBack }: SpotsHeaderProps) {
         </Text>
       </Pressable>
       <Heading>Spots</Heading>
+      <Pressable accessibilityRole="link" onPress={() => router.push('/map')} hitSlop={8}>
+        <Text fontFamily="$body" fontSize="$5" fontWeight="600" color="$accent">
+          Explore Ireland on the map →
+        </Text>
+      </Pressable>
     </YStack>
   );
 }
