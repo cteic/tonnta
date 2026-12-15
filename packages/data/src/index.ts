@@ -25,6 +25,7 @@ export {
   boardTag,
   compassPoint,
   dayFactsText,
+  daylightRangeLine,
   surfChips,
   buoyChip,
   tideChip,

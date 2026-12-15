@@ -5,7 +5,7 @@ import { Pressable } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import {
-  dayFactsText,
+  daylightRangeLine,
   MAX_FORECAST_AGE_MS,
   nextTideAfter,
   selectedSurfDay,
@@ -162,7 +162,7 @@ interface SurfDayPanelProps {
 }
 
 function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
-  const range = detail.range && dayFactsText(detail.range);
+  const range = detail.range && daylightRangeLine(detail.range);
   const sun = [
     detail.sunrise === undefined ? undefined : `Sunrise ${formatHour(detail.sunrise, timezone)}`,
     detail.sunset === undefined ? undefined : `sunset ${formatHour(detail.sunset, timezone)}`,
@@ -187,11 +187,7 @@ function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
         {formatDayName(`${detail.date}T12:00:00Z`, timezone)}
       </Text>
       {sun === '' ? null : <Body muted>{sun}</Body>}
-      {range && (
-        <Body
-          muted
-        >{`Daylight range · waves ${range.waves} · period ${range.period} · wind ${range.wind} · gusts to ${range.gusts}`}</Body>
-      )}
+      {range && <Body muted>{range}</Body>}
       {detail.hours.length === 0 ? (
         <Body>No forecast for the full daylight hours left on this day.</Body>
       ) : (
