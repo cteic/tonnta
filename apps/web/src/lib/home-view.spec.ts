@@ -74,6 +74,20 @@ function render(element: ReturnType<typeof createElement>, themeId: ThemeId = 'd
   );
 }
 
+function luminance(hex: string): number {
+  const linear = (start: number) => {
+    const share = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+}
+
+function contrast(a: string, b: string): number {
+  const light = Math.max(luminance(a), luminance(b));
+  const dark = Math.min(luminance(a), luminance(b));
+  return (light + 0.05) / (dark + 0.05);
+}
+
 /** What a reader sees: no tags, attributes, class names or inline CSS. */
 function visibleText(html: string): string {
   return html
@@ -241,7 +255,12 @@ describe('Surf site screen', () => {
       vi.setSystemTime(NOW);
       const day = render(home, 'eiri');
       expect(day).not.toContain('eiri-star');
-      expect(day).toMatch(/color:#EDEDE2[^>]*>wind /);
+      const ink = /color:(#[0-9a-f]{6})[^>]*>wind /i.exec(day)?.[1];
+      const water = /data-testid="eiri-hero" style="[^"]*?background:(#[0-9a-f]{6})/i.exec(
+        day
+      )?.[1];
+      if (ink === undefined || water === undefined) throw new Error('Wind or water colour missing');
+      expect(contrast(ink, water)).toBeGreaterThanOrEqual(4.5);
     } finally {
       vi.useRealTimers();
     }
