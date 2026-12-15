@@ -191,9 +191,12 @@ export function discTopPx(scene: SolarScene): number {
   return discLiftPx(scene) + DISC_DIAMETER_PX[scene.disc];
 }
 
-/** True when the scene draws its moon above the horizon, where it can be seen. */
+/** How tall the night horizon fade is: it covers whatever sits this low. */
+export const HORIZON_FADE_PX = 24;
+
+/** True when the scene draws its moon clear of the horizon fade, where it can be seen. */
 export function moonDrawn(scene: SolarScene): boolean {
-  return scene.disc === 'moon' && discTopPx(scene) > 0;
+  return scene.disc === 'moon' && discTopPx(scene) > HORIZON_FADE_PX;
 }
 
 export function skyTextBackdrop(scene: SolarScene, veiled: boolean) {

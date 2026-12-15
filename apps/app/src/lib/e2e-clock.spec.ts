@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { moonDrawn, solarScene } from '@tonnta/data';
+import { discTopPx, HORIZON_FADE_PX, moonDrawn, solarScene } from '@tonnta/data';
 
 import {
   discForSky,
@@ -47,6 +47,21 @@ describe('nextDiscClock', () => {
 
       expect(moonDrawnAt(at)).toBe(true);
       expect(at - from).toBeLessThan(30 * 86_400_000);
+    }
+  });
+
+  it('pins the moon clear of the horizon fade that would cover its face', () => {
+    const start = Date.parse('2026-12-01T12:00:00Z');
+    for (let day = 0; day < 30; day += 1) {
+      const at = nextDiscClock(
+        start + day * 86_400_000,
+        DONABATE.latitude,
+        DONABATE.longitude,
+        'moon'
+      );
+      const scene = solarScene(new Date(at), DONABATE.latitude, DONABATE.longitude);
+
+      expect(discTopPx(scene)).toBeGreaterThan(HORIZON_FADE_PX);
     }
   });
 });

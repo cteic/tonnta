@@ -11,6 +11,7 @@ import {
   discLiftPx,
   discTopPx,
   forecastWeather,
+  HORIZON_FADE_PX,
   moonCraterCircles,
   moonLitPath,
   moonPhaseLabel,
@@ -321,7 +322,7 @@ export function EiriHero({
             style={{
               position: 'absolute',
               inset: 'auto 0 0',
-              height: 24,
+              height: HORIZON_FADE_PX,
               background: `linear-gradient(transparent, ${scene.water} 90%)`,
             }}
           />

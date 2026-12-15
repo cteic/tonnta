@@ -25,6 +25,7 @@ import {
   discLiftPx,
   discTopPx,
   driftingBands,
+  HORIZON_FADE_PX,
   moonCraterCircles,
   moonLitPath,
   SEA_BAND_HEIGHT,
@@ -291,14 +292,18 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
       ) : null}
       {size === undefined || sun ? null : (
         // Over the rain, so falling drops fade into the water with the sky.
-        <Svg width={size.width} height={24} style={{ position: 'absolute', left: 0, bottom: 0 }}>
+        <Svg
+          width={size.width}
+          height={HORIZON_FADE_PX}
+          style={{ position: 'absolute', left: 0, bottom: 0 }}
+        >
           <Defs>
             <LinearGradient id="nightFade" x1="0" y1="0" x2="0" y2="1">
               <Stop offset={0} stopColor={scene.water} stopOpacity={0} />
               <Stop offset={0.9} stopColor={scene.water} stopOpacity={1} />
             </LinearGradient>
           </Defs>
-          <Rect height={24} width={size.width} fill="url(#nightFade)" />
+          <Rect height={HORIZON_FADE_PX} width={size.width} fill="url(#nightFade)" />
         </Svg>
       )}
       {size && backdrop.opacity > 0 ? (
