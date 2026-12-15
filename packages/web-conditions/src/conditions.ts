@@ -16,7 +16,7 @@ import {
   summarizeDayFacts,
   waterQualityMessage,
 } from '@tonnta/data';
-import type { Headline, SwimWindow } from '@tonnta/data';
+import type { Headline, HourlyConditionsOptions, SwimWindow } from '@tonnta/data';
 import type {
   Board,
   BuoyObservation,
@@ -115,7 +115,8 @@ export function toPublicConditions(conditions: SpotConditions): PublicSpotCondit
 }
 
 export async function loadSpotConditions(
-  spotId: string = DEFAULT_SPOT_ID
+  spotId: string = DEFAULT_SPOT_ID,
+  { includeSwells = false }: HourlyConditionsOptions = {}
 ): Promise<SpotConditions> {
   const spot = getSpot(spotId);
   if (spot === undefined) {
@@ -125,7 +126,7 @@ export async function loadSpotConditions(
   const warnings: string[] = [];
 
   const [hoursResult, tidesResult, buoyResult, waterQualityResult] = await Promise.allSettled([
-    fetchHourlyConditions(spot, cachedFetch(FORECAST_REVALIDATE_S)),
+    fetchHourlyConditions(spot, cachedFetch(FORECAST_REVALIDATE_S), { includeSwells }),
     spot.tideStationId !== undefined
       ? fetchTideEvents(spot.tideStationId, 3, cachedFetch(FORECAST_REVALIDATE_S))
       : Promise.resolve([]),

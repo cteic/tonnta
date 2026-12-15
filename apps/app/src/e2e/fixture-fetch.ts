@@ -96,10 +96,14 @@ export async function fixtureResponse(url: string, now: number): Promise<Respons
   if (url.startsWith(`${FORECAST_URL}?`)) {
     const spot = getSpot(new URL(url).searchParams.get('spot') ?? '');
     if (spot === undefined) return json({ error: 'unknown spot' }, 404);
-    const hours = await fetchHourlyConditions(spot, async (input) => {
-      const response = await fixtureResponse(urlOf(input), now);
-      return response ?? json({ error: 'no fixture' }, 404);
-    });
+    const hours = await fetchHourlyConditions(
+      spot,
+      async (input) => {
+        const response = await fixtureResponse(urlOf(input), now);
+        return response ?? json({ error: 'no fixture' }, 404);
+      },
+      { includeSwells: true }
+    );
     return json({ spotId: spot.id, generatedAt: new Date(now).toISOString(), hours });
   }
   return undefined;

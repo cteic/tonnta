@@ -116,6 +116,7 @@ export {
 export type { BathingSeasonState } from './bathing-waters';
 export { irishGridToWgs84 } from './irish-grid';
 export { fetchHourlyConditions } from './sources/open-meteo';
+export type { HourlyConditionsOptions } from './sources/open-meteo';
 export {
   FORECAST_PROXY_TIMEOUT_MS,
   fetchForecastFromWorker,
@@ -152,3 +153,4 @@ export type { PlacedStar, TwinkleLevels } from './eiri-stars';
 export { beachLandmark } from './beach-landmark';
 export { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from './ireland-map';
 export type { MapBreak } from './ireland-map';
+export { estimateWaveEnergyKj } from './wave-energy';

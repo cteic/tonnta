@@ -70,7 +70,7 @@ export async function forecastHours(spot: Spot): Promise<HourlyConditions[]> {
   try {
     return await fetchForecastFromWorker(spot, FORECAST_URL);
   } catch {
-    return fetchHourlyConditions(spot);
+    return fetchHourlyConditions(spot, fetch, { includeSwells: true });
   }
 }
 
