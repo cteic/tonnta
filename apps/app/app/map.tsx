@@ -56,7 +56,7 @@ export default function MapScreen() {
         borderWidth={0}
         color="$color"
         backgroundColor="$surfaceRaised"
-        focusVisibleStyle={{ outlineWidth: 2, outlineStyle: 'solid', outlineColor: '#ffc26a' }}
+        focusVisibleStyle={{ outlineWidth: 2, outlineStyle: 'solid', outlineColor: '$accent' }}
       />
       <Pressable
         accessibilityRole="checkbox"
