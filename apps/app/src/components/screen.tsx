@@ -13,7 +13,14 @@ export function Screen({ children }: ScreenProps) {
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView flex={1} backgroundColor="$background" contentContainerStyle={{ flexGrow: 1 }}>
-        <YStack width="100%" maxWidth={720} alignSelf="center" padding="$10" gap="$10">
+        <YStack
+          width="100%"
+          maxWidth={720}
+          alignSelf="center"
+          padding="$10"
+          paddingTop="$5"
+          gap="$8"
+        >
           {children}
         </YStack>
       </ScrollView>

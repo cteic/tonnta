@@ -159,6 +159,7 @@ export default function HomeScreen() {
             color="$color"
           >
             Tonnta
+            <Text color="$accent">.</Text>
           </Text>
           {IS_NATIVE ? (
             <Link href="/spots" asChild>

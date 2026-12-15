@@ -136,7 +136,7 @@ function ForecastSource({ spot, loadedAt }: ForecastSourceProps) {
   return (
     <XStack alignItems="center" justifyContent="center" flexWrap="wrap" columnGap="$3">
       <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color={WATER_TEXT_MUTED}>
-        {`Regional estimates · checked ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)} ·`}
+        {`Estimates read ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)} ·`}
       </Text>
       {OPEN_METEO_CREDIT_LINKS.map((link) => (
         <Pressable

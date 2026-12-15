@@ -81,7 +81,9 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
       />
       <YStack gap="$4">
         <Eyebrow>An tseachtain · The week ahead</Eyebrow>
-        <Body muted>Peak wave estimates · Select a day for daylight hours.</Body>
+        <Text fontFamily="$body" fontSize="$3" lineHeight="$3" color="$colorMuted">
+          Peak wave estimates · Select a day for daylight hours.
+        </Text>
         <XStack gap="$2" flexWrap="wrap">
           {days.map((day) => {
             const dayName = formatDayName(`${day.date}T12:00:00Z`, spot.timezone);
