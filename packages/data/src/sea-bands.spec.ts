@@ -16,6 +16,14 @@ import {
 
 const feature = await loadFeature('./sea-bands.feature');
 
+const SAMPLE_BAND: SeaBand = {
+  amplitude: 5,
+  wavelength: 40,
+  durationS: 10,
+  opacity: 1,
+  offsetY: 48,
+};
+
 function hourOf(waveHeightM: number, windState: WindState): HourlyConditions {
   return {
     time: '2026-11-30T10:00:00Z',
@@ -99,6 +107,9 @@ describeFeature(feature, ({ Scenario }) => {
     Then("the path starts at the band's line and ends closed at the bottom", () => {
       expect(path.startsWith('M0 128')).toBe(true);
       expect(path.endsWith(`V ${SEA_BAND_HEIGHT} H 0 Z`)).toBe(true);
+      expect(seaBandPath(SAMPLE_BAND, 80)).toBe(
+        `M0 128 q 10 -10 20 0 q 10 10 20 0 q 10 -10 20 0 q 10 10 20 0 V ${SEA_BAND_HEIGHT} H 0 Z`
+      );
     });
   });
   Scenario('Every drifting layer loops seamlessly', ({ Given, When, Then }) => {
@@ -167,6 +178,13 @@ describeFeature(feature, ({ Scenario }) => {
         expect(Math.max(...heights)).toBeLessThanOrEqual(80 + band.offsetY);
         expect(Math.min(...heights)).toBeCloseTo(80 + band.offsetY - band.amplitude, 0);
       });
+      const foam = [...seaCrestPath(SAMPLE_BAND, 80).matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(
+        (point) => ({ x: Number(point[1]), y: Number(point[2]) })
+      );
+      const top = foam.reduce((best, point) => (point.y < best.y ? point : best));
+      expect(Math.abs(top.x - 10)).toBeLessThanOrEqual(1);
+      expect(Math.abs(top.y - 123)).toBeLessThanOrEqual(0.5);
+      expect(foam.every((point) => point.x % 40 > 0 && point.x % 40 < 20)).toBe(true);
     });
   });
 });
