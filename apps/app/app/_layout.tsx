@@ -8,7 +8,7 @@ import { colors, tamaguiConfig, TamaguiProvider, Theme } from '@tonnta/ui';
 import '@/e2e/fixture-switch';
 
 import { AnalyticsProvider } from '@/lib/analytics';
-import { resolveTheme, statusBarStyleFor } from '@/lib/settings';
+import { resolveTheme, stackScreenOptions, statusBarStyleFor } from '@/lib/settings';
 import { useSettings } from '@/lib/settings-store';
 
 /**
@@ -29,8 +29,7 @@ export default function RootLayout() {
           <StatusBar style={statusBarStyleFor(theme)} />
           <Stack
             screenOptions={{
-              headerShown: false,
-              statusBarStyle: statusBarStyleFor(theme),
+              ...stackScreenOptions(theme),
               contentStyle: {
                 backgroundColor: theme === 'day' ? colors.fog : colors.harbour,
               },

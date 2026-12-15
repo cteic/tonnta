@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
@@ -13,6 +12,7 @@ import {
   resolveTheme,
   spotPlace,
   spotTitle,
+  stackScreenOptions,
   statusBarStyleFor,
   versionLabel,
 } from './settings';
@@ -76,9 +76,9 @@ describeFeature(feature, ({ Scenario }) => {
         expect(statusBarStyleFor(resolveTheme('dawn', 'light'))).toBe('light');
         expect(statusBarStyleFor('day')).toBe('dark');
       });
-      And('the navigation stack is given the same status bar style', () => {
-        const layout = readFileSync(new URL('../../app/_layout.tsx', import.meta.url), 'utf8');
-        expect(layout).toContain('statusBarStyle: statusBarStyleFor(theme)');
+      And('the status bar icons stay light on every other screen', () => {
+        expect(stackScreenOptions(resolveTheme('dawn', 'light')).statusBarStyle).toBe('light');
+        expect(stackScreenOptions('day').statusBarStyle).toBe('dark');
       });
     }
   );

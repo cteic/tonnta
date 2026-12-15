@@ -77,6 +77,15 @@ export function statusBarStyleFor(theme: ThemeName): 'light' | 'dark' {
   return theme === 'day' ? 'dark' : 'light';
 }
 
+interface StackScreenOptions {
+  headerShown: false;
+  statusBarStyle: 'light' | 'dark';
+}
+
+export function stackScreenOptions(theme: ThemeName): StackScreenOptions {
+  return { headerShown: false, statusBarStyle: statusBarStyleFor(theme) };
+}
+
 export interface DataSource {
   name: string;
   use: string;
