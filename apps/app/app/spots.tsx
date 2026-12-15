@@ -1,6 +1,6 @@
 import { Pressable } from 'react-native';
 
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 
 import { Text, XStack, YStack } from '@tonnta/ui';
 
@@ -32,11 +32,13 @@ function SpotsHeader({ onBack }: SpotsHeaderProps) {
         </Text>
       </Pressable>
       <Heading>Spots</Heading>
-      <Pressable accessibilityRole="link" onPress={() => router.push('/map')} hitSlop={8}>
-        <Text fontFamily="$body" fontSize="$5" fontWeight="600" color="$accent">
-          Explore Ireland on the map →
-        </Text>
-      </Pressable>
+      <Link href="/map" asChild>
+        <Pressable accessibilityRole="link" hitSlop={8}>
+          <Text fontFamily="$body" fontSize="$5" fontWeight="600" color="$accent">
+            Explore Ireland on the map →
+          </Text>
+        </Pressable>
+      </Link>
     </YStack>
   );
 }

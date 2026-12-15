@@ -29,7 +29,7 @@ export default function MapScreen() {
   const matches = searchBreaks(query, only);
   const results = cluster ?? matches;
   return (
-    <Screen>
+    <Screen keyboardShouldPersistTaps="handled">
       <Pressable accessibilityRole="button" onPress={() => router.back()}>
         <Body>← Spots</Body>
       </Pressable>

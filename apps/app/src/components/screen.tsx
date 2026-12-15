@@ -6,13 +6,19 @@ import { ScrollView, Text, YStack } from '@tonnta/ui';
 
 interface ScreenProps {
   children: ReactNode;
+  keyboardShouldPersistTaps?: 'always' | 'handled' | 'never';
 }
 
 /** Single-column page shell: safe area, themed background, 720px max width on wide screens. */
-export function Screen({ children }: ScreenProps) {
+export function Screen({ children, keyboardShouldPersistTaps }: ScreenProps) {
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ScrollView flex={1} backgroundColor="$background" contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView
+        flex={1}
+        backgroundColor="$background"
+        contentContainerStyle={{ flexGrow: 1 }}
+        {...(keyboardShouldPersistTaps === undefined ? {} : { keyboardShouldPersistTaps })}
+      >
         <YStack width="100%" maxWidth={720} alignSelf="center" padding="$10" gap="$10">
           {children}
         </YStack>
