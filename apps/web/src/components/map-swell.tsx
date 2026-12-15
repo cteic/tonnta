@@ -49,6 +49,7 @@ export interface MapSwell {
   tile: TileName;
   setTile: (tile: TileName) => void;
   setFrameIndex: (index: number) => void;
+  retryFrame: () => void;
 }
 
 /** Loads the latest swell run and decodes the chosen frame for the Ireland map. */
@@ -59,6 +60,7 @@ export function useMapSwell(): MapSwell {
   const [frameIndex, setFrameIndex] = useState(0);
   const [pixels, setPixels] = useState<{ key: string; bytes: Uint8ClampedArray }>();
   const [failedKey, setFailedKey] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
   const frames = useRef(new Map<string, Promise<Uint8ClampedArray>>());
 
   useEffect(() => {
@@ -95,6 +97,7 @@ export function useMapSwell(): MapSwell {
         ? Promise.resolve(sampleFrameBytes(manifest, frameIndex))
         : loadFramePixels(frameUrl(manifest, frame));
       frames.current.set(key, pending);
+      setFailedKey((current) => (current === key ? undefined : current));
     }
     let cancelled = false;
     pending
@@ -108,7 +111,7 @@ export function useMapSwell(): MapSwell {
     return () => {
       cancelled = true;
     };
-  }, [manifest, frameIndex]);
+  }, [manifest, frameIndex, attempt]);
 
   const selected = manifest === undefined ? undefined : frameKey(manifest, frameIndex);
   const field = useMemo(() => {
@@ -133,7 +136,12 @@ export function useMapSwell(): MapSwell {
   } else if (failed) {
     state = { status: 'unavailable' };
   }
-  return { state, tile, setTile, setFrameIndex };
+  function retryFrame() {
+    if (selected !== undefined) frames.current.delete(selected);
+    setPixels((current) => (current?.key === selected ? undefined : current));
+    setAttempt((current) => current + 1);
+  }
+  return { state, tile, setTile, setFrameIndex, retryFrame };
 }
 
 interface MapSwellLayerProps {
