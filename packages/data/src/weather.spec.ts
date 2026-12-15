@@ -8,6 +8,14 @@ import { forecastWeather, isThunderstorm, seaTempBand } from './weather';
 
 const feature = await loadFeature('./weather.feature');
 
+function luminance(hex: string): number {
+  const linear = (start: number) => {
+    const share = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+}
+
 function withCode(weatherCode: number): HourlyConditions {
   return {
     time: '2026-07-04T12:00:00Z',
@@ -91,8 +99,11 @@ describeFeature(feature, ({ Scenario }) => {
           day.map(({ offset, opacity }) => [offset, opacity])
         );
         expect(new Set(night.map((stop) => stop.colour)).size).toBe(1);
-        expect(night[0]?.colour).not.toBe(day[0]?.colour);
-        expect(cloudColour(true)).not.toBe(cloudColour(false));
+        const nightVeil = night[0]?.colour;
+        if (nightVeil === undefined) throw new Error('Night veil missing');
+        for (const stop of [...day, ...skyVeil('cloud', false)])
+          expect(luminance(nightVeil)).toBeLessThan(luminance(stop.colour));
+        expect(luminance(cloudColour(true))).toBeLessThan(luminance(cloudColour(false)));
       }
     );
   });

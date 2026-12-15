@@ -73,6 +73,20 @@ describe('skyClockFor', () => {
     );
   });
 
+  it.each(['2026-12-15T08:50:00Z', '2026-12-15T08:50:00.000Z', '2028-02-29T08:50Z'])(
+    'reads %s as the instant it names',
+    (sky) => {
+      expect(skyClockFor(sky, now, DONABATE.latitude, DONABATE.longitude)).toBe(Date.parse(sky));
+    }
+  );
+
+  it.each(['2026-02-30T08:50Z', '2026-02-29T08:50Z', '2026-04-31T08:50:00.000Z'])(
+    'ignores %s, a date the calendar does not have',
+    (sky) => {
+      expect(skyClockFor(sky, now, DONABATE.latitude, DONABATE.longitude)).toBeUndefined();
+    }
+  );
+
   it.each(['noon', '2026-12-15', '2026-13-45T99:99Z', undefined])('ignores %s', (sky) => {
     expect(skyClockFor(sky, now, DONABATE.latitude, DONABATE.longitude)).toBeUndefined();
   });
