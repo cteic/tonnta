@@ -61,6 +61,7 @@ export {
   DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
+  moonDrawn,
   skyAboveHorizon,
   skyTextBackdrop,
   solarScene,

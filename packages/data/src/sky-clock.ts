@@ -1,4 +1,4 @@
-import { solarScene } from './solar';
+import { moonDrawn, solarScene } from './solar';
 
 /**
  * End-to-end builds pin the sky's clock from a link, so tests and matched
@@ -8,16 +8,23 @@ import { solarScene } from './solar';
 
 const STEP_MS = 15 * 60_000;
 const DAY_MS = 86_400_000;
+/** The moon can stay under the horizon for the whole of a night, so look further for it. */
+const MOON_SEARCH_DAYS = 30;
 
-/** The first moment from `now`, in 15-minute steps over a day, when the sky draws `disc`. */
+/**
+ * The first moment from `now`, in 15-minute steps, when the sky draws `disc`.
+ * The sun is found within a day. The moon must be drawn above the horizon.
+ */
 export function nextDiscClock(
   now: number,
   latitude: number,
   longitude: number,
   disc: 'sun' | 'moon'
 ): number {
-  for (let at = now; at < now + DAY_MS; at += STEP_MS) {
-    if (solarScene(new Date(at), latitude, longitude).disc === disc) return at;
+  const days = disc === 'moon' ? MOON_SEARCH_DAYS : 1;
+  for (let at = now; at < now + days * DAY_MS; at += STEP_MS) {
+    const scene = solarScene(new Date(at), latitude, longitude);
+    if (disc === 'moon' ? moonDrawn(scene) : scene.disc === 'sun') return at;
   }
   return now;
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { solarScene } from '@tonnta/data';
+import { moonDrawn, solarScene } from '@tonnta/data';
 
 import {
   discForSky,
@@ -17,21 +17,37 @@ function discAt(at: number): 'sun' | 'moon' {
   return solarScene(new Date(at), DONABATE.latitude, DONABATE.longitude).disc;
 }
 
+function moonDrawnAt(at: number): boolean {
+  return moonDrawn(solarScene(new Date(at), DONABATE.latitude, DONABATE.longitude));
+}
+
 describe('nextDiscClock', () => {
   it('moves a midsummer noon forward to the first moment the sky draws the moon', () => {
     const noon = Date.parse('2026-06-21T12:00:00Z');
     const at = nextDiscClock(noon, DONABATE.latitude, DONABATE.longitude, 'moon');
 
     expect(at).toBeGreaterThan(noon);
-    expect(at - noon).toBeLessThan(86_400_000);
     expect(discAt(at)).toBe('moon');
-    expect(discAt(at - 15 * 60_000)).toBe('sun');
+    expect(moonDrawnAt(at)).toBe(true);
+    expect(moonDrawnAt(at - 15 * 60_000)).toBe(false);
   });
 
-  it('keeps a winter midnight as it is, because the moon is already up', () => {
-    const midnight = Date.parse('2026-12-08T23:30:00Z');
+  it('keeps a night as it is when the moon is already drawn', () => {
+    const start = Date.parse('2026-12-01T00:00:00Z');
+    const drawn = nextDiscClock(start, DONABATE.latitude, DONABATE.longitude, 'moon');
 
-    expect(nextDiscClock(midnight, DONABATE.latitude, DONABATE.longitude, 'moon')).toBe(midnight);
+    expect(nextDiscClock(drawn, DONABATE.latitude, DONABATE.longitude, 'moon')).toBe(drawn);
+  });
+
+  it('draws the moon at the pinned moment on every day of a lunar month', () => {
+    const start = Date.parse('2026-12-01T12:00:00Z');
+    for (let day = 0; day < 30; day += 1) {
+      const from = start + day * 86_400_000;
+      const at = nextDiscClock(from, DONABATE.latitude, DONABATE.longitude, 'moon');
+
+      expect(moonDrawnAt(at)).toBe(true);
+      expect(at - from).toBeLessThan(30 * 86_400_000);
+    }
   });
 });
 
@@ -61,7 +77,9 @@ describe('skyClockFor', () => {
   const now = Date.parse('2026-12-08T23:30:00Z');
 
   it('pins a named sky to the next moment that sky is drawn', () => {
-    expect(skyClockFor('night', now, DONABATE.latitude, DONABATE.longitude)).toBe(now);
+    expect(
+      moonDrawnAt(skyClockFor('night', now, DONABATE.latitude, DONABATE.longitude) ?? Number.NaN)
+    ).toBe(true);
     expect(discAt(skyClockFor('day', now, DONABATE.latitude, DONABATE.longitude) ?? now)).toBe(
       'sun'
     );
