@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Linking, Pressable, TextInput } from 'react-native';
+import { Linking, Pressable } from 'react-native';
 
 import { router } from 'expo-router';
 
@@ -8,9 +8,10 @@ import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
 import { groupBreaks, irelandCoast, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
-import { Text, YStack } from '@tonnta/ui';
+import { Input, Text, YStack } from '@tonnta/ui';
 
 import { Body, Heading, Screen } from '@/components/screen';
+import { MAP_HEIGHT, MAP_WIDTH, markerTouchArea } from '@/lib/map-marker';
 import { updateSettings } from '@/lib/settings-store';
 
 function openBeach(beach: MapBreak) {
@@ -26,15 +27,21 @@ export default function MapScreen() {
   const [query, setQuery] = useState('');
   const [only, setOnly] = useState(false);
   const [cluster, setCluster] = useState<MapBreak[]>();
+  const [focused, setFocused] = useState<string>();
   const matches = searchBreaks(query, only);
   const results = cluster ?? matches;
+  const groups = groupBreaks(matches).map((group) => ({
+    ...group,
+    names: group.beaches.map((beach) => beach.name).join(', '),
+  }));
   return (
     <Screen keyboardShouldPersistTaps="handled">
       <Pressable accessibilityRole="button" onPress={() => router.back()}>
         <Body>← Spots</Body>
       </Pressable>
       <Heading>Surf map</Heading>
-      <TextInput
+      <Input
+        unstyled
         value={query}
         onChangeText={(value) => {
           setQuery(value);
@@ -42,14 +49,13 @@ export default function MapScreen() {
         }}
         accessibilityLabel="Search Irish surf spots"
         placeholder="Search beaches or regions"
-        placeholderTextColor="#A9BDBF"
-        style={{
-          padding: 14,
-          fontSize: 16,
-          borderRadius: 12,
-          color: '#E8ECEB',
-          backgroundColor: '#122630',
-        }}
+        placeholderTextColor="$colorMuted"
+        padding={14}
+        fontSize={16}
+        borderRadius={12}
+        borderWidth={0}
+        color="$color"
+        backgroundColor="$surfaceRaised"
       />
       <Pressable
         accessibilityRole="checkbox"
@@ -68,9 +74,9 @@ export default function MapScreen() {
         width="100%"
         maxWidth={420}
         alignSelf="center"
-        aspectRatio={390 / 486}
+        aspectRatio={MAP_WIDTH / MAP_HEIGHT}
       >
-        <Svg width="100%" height="100%" viewBox="0 0 390 486">
+        <Svg width="100%" height="100%" viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}>
           <Path d={irelandCoast} fill="#315653" stroke="#86b9ae" strokeWidth={1.3} />
           <SvgText
             x={202}
@@ -82,15 +88,13 @@ export default function MapScreen() {
           >
             ÉIRE
           </SvgText>
-          {groupBreaks(matches).map(({ x, y, beaches }) => {
+          {groups.map(({ x, y, beaches, names }) => {
             const active = cluster?.[0] && beaches.includes(cluster[0]);
             return (
-              <G
-                key={beaches.map((b) => b.name).join(', ')}
-                onPress={() => setCluster(beaches)}
-                accessibilityLabel={beaches.map((b) => b.name).join(', ')}
-              >
-                <Circle cx={x} cy={y} r={14} fill="transparent" />
+              <G key={names}>
+                {focused === names && (
+                  <Circle cx={x} cy={y} r={15} fill="none" stroke="#ffc26a" strokeWidth={2} />
+                )}
                 <Circle
                   cx={x}
                   cy={y}
@@ -115,6 +119,17 @@ export default function MapScreen() {
             );
           })}
         </Svg>
+        {groups.map(({ x, y, beaches, names }) => (
+          <Pressable
+            key={names}
+            accessibilityRole="button"
+            accessibilityLabel={names}
+            onPress={() => setCluster(beaches)}
+            onFocus={() => setFocused(names)}
+            onBlur={() => setFocused(undefined)}
+            style={{ position: 'absolute', ...markerTouchArea(x, y) }}
+          />
+        ))}
       </YStack>
       <Body muted>
         Tap a marker to see nearby breaks. Approximate locations only. These are not beach
