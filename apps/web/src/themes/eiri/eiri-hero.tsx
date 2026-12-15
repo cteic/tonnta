@@ -16,6 +16,7 @@ import {
   nextTideAfter,
   placeStars,
   skyAboveHorizon,
+  skyTextBackdrop,
   solarScene,
   surfChips,
   tideChip,
@@ -212,6 +213,7 @@ export function EiriHero({
   const landmark = beachLandmark(spotId);
   const weather = forecastWeather(hour?.weatherCode);
   const veiled = weather !== undefined && weather.sky !== 'clear' && weather.sky !== 'partial';
+  const backdrop = skyTextBackdrop(scene, veiled);
   const moonlit = scene.disc === 'moon';
   const facts = surfHourFacts(hour);
   const tag = boardTag(board);
@@ -279,6 +281,16 @@ export function EiriHero({
           </svg>
         )}
         <WeatherSky weather={weather} night={moonlit} />
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            opacity: backdrop.opacity,
+            background: `linear-gradient(${backdrop.colour} calc(100% - 70px), transparent calc(100% - 12px))`,
+          }}
+        />
         {/* horizon line + glow */}
         {moonlit ? (
           <div

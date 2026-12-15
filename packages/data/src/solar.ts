@@ -185,3 +185,10 @@ export const DISC_DIAMETER_PX = { sun: 46, moon: 30 } as const;
 export function discTopPx(scene: SolarScene): number {
   return discLiftPx(scene) + DISC_DIAMETER_PX[scene.disc];
 }
+
+export function skyTextBackdrop(scene: SolarScene, veiled: boolean) {
+  if (scene.phase === 'day') return { colour: '#D5E6E6', opacity: veiled ? 0.36 : 0 };
+  if (scene.phase === 'sunrise' || scene.phase === 'sunset')
+    return { colour: '#21192C', opacity: veiled ? 0.65 : 0.43 };
+  return { colour: '#091528', opacity: veiled ? 0.48 : 0.1 };
+}

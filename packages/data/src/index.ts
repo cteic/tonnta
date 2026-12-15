@@ -43,6 +43,7 @@ export {
   discLiftPx,
   discTopPx,
   skyAboveHorizon,
+  skyTextBackdrop,
   solarScene,
   sunPosition,
 } from './solar';

@@ -26,12 +26,14 @@ import {
   seaBandPath,
   seaBands,
   skyAboveHorizon,
+  skyTextBackdrop,
 } from '@tonnta/data';
 import type { forecastWeather, MoonPhase, SolarScene } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 
 import { placeStars } from '@/lib/eiri-stars';
 import type { PlacedStar } from '@/lib/eiri-stars';
+import { skyVeilTint } from '@/lib/sky-veil';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { useTwinkle } from '@/lib/use-twinkle';
 
@@ -106,15 +108,11 @@ function Precipitation({ width, height, snow, still }: PrecipitationProps) {
 
 function WeatherVeil({ sky, width, height, night }: Size & { sky: Sky; night: boolean }) {
   const colour = night ? '#9CAECF' : '#F1F8FA';
+  const tint = skyVeilTint(sky, night);
   return (
     <G>
-      {sky === 'partial' ? null : (
-        <Rect
-          width={width}
-          height={height}
-          fill={night ? '#24354D' : '#A1B5BE'}
-          opacity={sky === 'storm' ? 0.55 : 0.32}
-        />
+      {tint === undefined ? null : (
+        <Rect width={width} height={height} fill={tint.colour} opacity={tint.opacity} />
       )}
       {sky === 'fog'
         ? [20, 38, 53, 61].map((y) => (
@@ -188,6 +186,7 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
   const [size, onLayout] = useSize();
   const landmarkWidth = Math.min((size?.width ?? 0) * 0.39, 195);
   const veiled = sky !== undefined && sky !== 'clear' && sky !== 'partial';
+  const backdrop = skyTextBackdrop(scene, veiled);
   const sun = scene.disc === 'sun';
   const radius = DISC_DIAMETER_PX[scene.disc] / 2;
   const lift = discLiftPx(scene);
@@ -284,6 +283,25 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
       )}
       {size && (sky === 'rain' || sky === 'storm' || sky === 'snow') ? (
         <Precipitation {...size} snow={sky === 'snow'} still={reduceMotion} />
+      ) : null}
+      {size && backdrop.opacity > 0 ? (
+        <Svg width={size.width} height={size.height} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="textFade" x1="0" x2="0" y1="0" y2="1">
+              <Stop
+                offset={Math.max(0, 1 - 70 / size.height)}
+                stopColor={backdrop.colour}
+                stopOpacity={backdrop.opacity}
+              />
+              <Stop
+                offset={Math.max(0, 1 - 12 / size.height)}
+                stopColor={backdrop.colour}
+                stopOpacity={0}
+              />
+            </LinearGradient>
+          </Defs>
+          <Rect width={size.width} height={size.height} fill="url(#textFade)" />
+        </Svg>
       ) : null}
       {size === undefined ||
       sun ||
