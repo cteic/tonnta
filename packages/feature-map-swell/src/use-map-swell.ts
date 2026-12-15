@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { decodeTile, sampleFrameBytes, sampleManifest, seaField } from '@tonnta/swell-map';
+import type { SeaField, SwellMapFrame, SwellMapManifest, TileName } from '@tonnta/swell-map';
+
+/**
+ * Where a screen gets its swell run. The website reads frame images through
+ * the browser; the app supplies its own reader. The rest of the feature does
+ * not care which.
+ */
+export interface SwellSource {
+  /** True when the run is invented. A screen must say so. */
+  sample: boolean;
+  loadManifest: () => Promise<SwellMapManifest>;
+  /** RGBA bytes of one frame, as the encoder wrote them. */
+  loadFrame: (
+    manifest: SwellMapManifest,
+    frame: SwellMapFrame,
+    index: number
+  ) => Promise<Uint8ClampedArray>;
+  /** The frame to open on. Defaults to the first. */
+  startIndex?: (manifest: SwellMapManifest) => number;
+}
+
+/** An invented run for end-to-end builds and design work. Never a forecast. */
+export function sampleSwellSource(): SwellSource {
+  return {
+    sample: true,
+    loadManifest: () => Promise.resolve(sampleManifest()),
+    loadFrame: (manifest, _frame, index) => Promise.resolve(sampleFrameBytes(manifest, index)),
+  };
+}
+
+export type MapSwellState =
+  | { status: 'loading' }
+  | { status: 'unavailable' }
+  | {
+      status: 'ready';
+      manifest: SwellMapManifest;
+      frame: SwellMapFrame;
+      frameIndex: number;
+      /** Undefined while a frame is on its way, or when the run lacks the tile. */
+      field: SeaField | undefined;
+      sample: boolean;
+    };
+
+export interface MapSwell {
+  state: MapSwellState;
+  tile: TileName;
+  setTile: (tile: TileName) => void;
+  setFrameIndex: (index: number) => void;
+}
+
+/** Loads a swell run and decodes the chosen frame and tile. */
+export function useMapSwell(source: SwellSource): MapSwell {
+  const [manifest, setManifest] = useState<SwellMapManifest>();
+  const [failed, setFailed] = useState(false);
+  const [tile, setTile] = useState<TileName>('swell1');
+  const [frameIndex, setFrameIndex] = useState(0);
+  const [pixels, setPixels] = useState<Uint8ClampedArray>();
+  const frames = useRef(new Map<string, Promise<Uint8ClampedArray>>());
+
+  useEffect(() => {
+    let cancelled = false;
+    source
+      .loadManifest()
+      .then((loaded) => {
+        if (cancelled) return;
+        setFrameIndex(source.startIndex?.(loaded) ?? 0);
+        setManifest(loaded);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [source]);
+
+  useEffect(() => {
+    if (manifest === undefined) return;
+    const frame = manifest.frames[frameIndex];
+    if (frame === undefined) return;
+    const key = `${manifest.run}/${frame.file}`;
+    let pending = frames.current.get(key);
+    if (pending === undefined) {
+      pending = source.loadFrame(manifest, frame, frameIndex);
+      frames.current.set(key, pending);
+    }
+    let cancelled = false;
+    pending
+      .then((bytes) => {
+        if (!cancelled) setPixels(bytes);
+      })
+      .catch(() => {
+        frames.current.delete(key);
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [source, manifest, frameIndex]);
+
+  const field = useMemo(() => {
+    if (manifest === undefined || pixels === undefined) return undefined;
+    if (!manifest.tiles.includes(tile)) return undefined;
+    try {
+      return seaField(decodeTile(pixels, manifest, tile));
+    } catch {
+      return undefined;
+    }
+  }, [manifest, pixels, tile]);
+
+  const frame = manifest?.frames[frameIndex];
+  let state: MapSwellState = { status: 'loading' };
+  if (manifest !== undefined && frame !== undefined) {
+    state = { status: 'ready', manifest, frame, frameIndex, field, sample: source.sample };
+  } else if (failed) {
+    state = { status: 'unavailable' };
+  }
+  return { state, tile, setTile, setFrameIndex };
+}

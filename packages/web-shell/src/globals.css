@@ -533,29 +533,3 @@ a {
     display: none;
   }
 }
-
-.map-crest {
-  opacity: var(--crest-opacity, 0.5);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .map-crest {
-    animation: mapCrest var(--crest-time, 6s) linear infinite;
-    animation-delay: var(--crest-delay, 0s);
-  }
-}
-
-@keyframes mapCrest {
-  0% {
-    transform: translateY(6px);
-    opacity: 0;
-  }
-  25%,
-  70% {
-    opacity: var(--crest-opacity, 0.5);
-  }
-  100% {
-    transform: translateY(-8px);
-    opacity: 0;
-  }
-}

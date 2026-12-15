@@ -3,28 +3,14 @@
 import type { MouseEvent } from 'react';
 import { useState } from 'react';
 
-import {
-  compassPoint,
-  groupBreaks,
-  IRELAND_MAP_BOX,
-  irelandCoast,
-  mapPoint,
-  searchBreaks,
-} from '@tonnta/data';
+import { groupBreaks, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
-import { readSeaAt } from '@tonnta/swell-map';
-import type { SeaReading } from '@tonnta/swell-map';
+import { swellAtMapPoint, swellReadingLine, useMapSwell } from '@tonnta/feature-map-swell';
 import { useAppTheme } from '@tonnta/web-shell';
 
-import { MapSwellLayer, useMapSwell } from '@/components/map-swell';
+import { MapSwellLayer, WEB_SWELL_SOURCE } from '@/components/map-swell';
 import { spotPath } from '@/lib/spot-links';
 import { frameLabel, TILE_LABELS } from '@/lib/swell-map';
-
-function readingLine(reading: SeaReading | undefined): string {
-  if (reading === undefined) return 'No swell reading here.';
-  if (reading.heightM < 0.05) return 'No swell of this kind here.';
-  return `${reading.heightM.toFixed(1)} m at ${Math.round(reading.periodS)} s from ${compassPoint(reading.fromDeg)}`;
-}
 
 export function SurfMap() {
   const {
@@ -39,19 +25,15 @@ export function SurfMap() {
   const groups = groupBreaks(matches);
   const current = highlight ?? results[0];
   const point = current && mapPoint(current);
-  const swell = useMapSwell();
+  const swell = useMapSwell(WEB_SWELL_SOURCE);
   const [probe, setProbe] = useState<{ x: number; y: number }>();
   const ready = swell.state.status === 'ready' ? swell.state : undefined;
   const field = ready?.field;
-  const frame = ready?.manifest.frames[ready.frameIndex];
+  const frame = ready?.frame;
   const spotReading =
-    ready && field && point
-      ? readSeaAt(field, ready.manifest, IRELAND_MAP_BOX, point.x, point.y)
-      : undefined;
+    ready && field && point ? swellAtMapPoint(field, ready.manifest, point) : undefined;
   const probeReading =
-    ready && field && probe
-      ? readSeaAt(field, ready.manifest, IRELAND_MAP_BOX, probe.x, probe.y)
-      : undefined;
+    ready && field && probe ? swellAtMapPoint(field, ready.manifest, probe) : undefined;
   function probeSea(event: MouseEvent<SVGRectElement>) {
     const svg = event.currentTarget.ownerSVGElement;
     const matrix = svg?.getScreenCTM();
@@ -274,10 +256,10 @@ export function SurfMap() {
               <div aria-live="polite">
                 {current && (
                   <div>
-                    Off {current.name}: {readingLine(spotReading)}
+                    Off {current.name}: {swellReadingLine(spotReading)}
                   </div>
                 )}
-                {probe && <div>At the marked point: {readingLine(probeReading)}</div>}
+                {probe && <div>At the marked point: {swellReadingLine(probeReading)}</div>}
               </div>
               <div style={{ opacity: 0.8 }}>
                 {ready.sample
