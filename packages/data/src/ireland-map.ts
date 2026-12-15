@@ -6,6 +6,16 @@ export const irelandCoast =
 
 export type MapBreak = IrishBreak;
 
+/** The map's drawing box: x and y are straight multiples of longitude and latitude. */
+export const IRELAND_MAP_BOX = {
+  lonWest: -11.25,
+  latNorth: 55.92,
+  unitsPerDegLon: 60,
+  unitsPerDegLat: 100,
+  width: 390,
+  height: 486,
+} as const;
+
 export function mapPoint({ longitude, latitude }: MapBreak) {
   return { x: (longitude + 11.25) * 60, y: (55.92 - latitude) * 100 };
 }
