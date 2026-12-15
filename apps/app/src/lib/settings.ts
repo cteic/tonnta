@@ -72,6 +72,11 @@ export function resolveTheme(
   return scheme === 'light' ? 'day' : 'dawn';
 }
 
+/** Light clock and battery icons on the dark themes, dark ones on Day. */
+export function statusBarStyleFor(theme: ThemeName): 'light' | 'dark' {
+  return theme === 'day' ? 'dark' : 'light';
+}
+
 export interface DataSource {
   name: string;
   use: string;

@@ -20,6 +20,11 @@ Feature: App settings
     Given the theme preference is Day
     Then a phone in dark mode draws the Day theme
 
+  Scenario: The Dawn theme keeps the status bar readable on a phone in light mode
+    Given the theme preference is Dawn
+    Then a phone in light mode draws light status bar icons
+    And the navigation stack is given the same status bar style
+
   Scenario: The version line names the code that is running
     Given app version 1.0.0, build 4
     Then the store build reads "1.0.0 (4) · built in"

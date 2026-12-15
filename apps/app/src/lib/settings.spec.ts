@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
@@ -12,6 +13,7 @@ import {
   resolveTheme,
   spotPlace,
   spotTitle,
+  statusBarStyleFor,
   versionLabel,
 } from './settings';
 
@@ -65,6 +67,21 @@ describeFeature(feature, ({ Scenario }) => {
       expect(resolveTheme('day', 'dark')).toBe('day');
     });
   });
+
+  Scenario(
+    'The Dawn theme keeps the status bar readable on a phone in light mode',
+    ({ Given, Then, And }) => {
+      Given('the theme preference is Dawn', () => undefined);
+      Then('a phone in light mode draws light status bar icons', () => {
+        expect(statusBarStyleFor(resolveTheme('dawn', 'light'))).toBe('light');
+        expect(statusBarStyleFor('day')).toBe('dark');
+      });
+      And('the navigation stack is given the same status bar style', () => {
+        const layout = readFileSync(new URL('../../app/_layout.tsx', import.meta.url), 'utf8');
+        expect(layout).toContain('statusBarStyle: statusBarStyleFor(theme)');
+      });
+    }
+  );
 
   Scenario('The version line names the code that is running', ({ Given, Then, And }) => {
     const base = { appVersion: '1.0.0', buildNumber: '4' };
