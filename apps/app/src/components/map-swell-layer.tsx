@@ -6,12 +6,7 @@ import Animated from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { IRELAND_MAP_BOX } from '@tonnta/data';
-import {
-  mapSwellScene,
-  restingOpacity,
-  styleKeyframes,
-  SWELL_CREST_COLOUR,
-} from '@tonnta/feature-map-swell';
+import { crestLayerStyle, mapSwellScene, SWELL_CREST_COLOUR } from '@tonnta/feature-map-swell';
 import type { CrestLayer } from '@tonnta/feature-map-swell';
 import type { SeaField, SwellMapManifest } from '@tonnta/swell-map';
 
@@ -29,22 +24,10 @@ interface CrestLayerViewProps {
 }
 
 function CrestLayerView({ layer, scale, still }: CrestLayerViewProps) {
-  const moving = !still && scale > 0;
   return (
     <Animated.View
       pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        moving
-          ? {
-              animationName: styleKeyframes(layer.motion, scale),
-              animationDuration: `${layer.motion.durationMs}ms`,
-              animationDelay: `${layer.motion.delayMs}ms`,
-              animationIterationCount: 'infinite',
-              animationTimingFunction: 'linear',
-            }
-          : { opacity: restingOpacity(layer) },
-      ]}
+      style={[StyleSheet.absoluteFill, crestLayerStyle(layer, scale, still)]}
     >
       <Svg width="100%" height="100%" viewBox={VIEW_BOX}>
         <Path d={layer.path} fill={SWELL_CREST_COLOUR} />

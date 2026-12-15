@@ -1,6 +1,6 @@
-import { compassPoint, IRELAND_MAP_BOX } from '@tonnta/data';
+import { compassPoint, formatDayName, formatHour, IRELAND_MAP_BOX } from '@tonnta/data';
 import { coastCrests, readSeaAt, seaBandShapes } from '@tonnta/swell-map';
-import type { SeaField, SeaReading, SwellMapManifest } from '@tonnta/swell-map';
+import type { SeaField, SeaReading, SwellMapFrame, SwellMapManifest } from '@tonnta/swell-map';
 
 import { crestLayers } from './crest-layers';
 import type { CrestLayer, CrestLayerOptions } from './crest-layers';
@@ -53,4 +53,24 @@ export function swellReadingLine(reading: SeaReading | undefined): string {
   if (reading === undefined) return 'No swell reading here.';
   if (reading.heightM < 0.05) return 'No swell of this kind here.';
   return `${reading.heightM.toFixed(1)} m at ${Math.round(reading.periodS)} s from ${compassPoint(reading.fromDeg)}`;
+}
+
+export const SWELL_TIMEZONE = 'Europe/Dublin';
+
+/** "Fri 13:00", in Irish time, for the forecast time control. */
+export function swellFrameLabel(frame: SwellMapFrame, timezone: string = SWELL_TIMEZONE): string {
+  return `${formatDayName(frame.validTime, timezone)} ${formatHour(frame.validTime, timezone)}`;
+}
+
+/** The reading off a named beach, as one line. */
+export function swellSpotLine(name: string, reading: SeaReading | undefined): string {
+  return `Off ${name}: ${swellReadingLine(reading)}`;
+}
+
+/** Where the layer's numbers come from, and how to read the colours. */
+export function swellProvenance(sample: boolean): string {
+  const source = sample
+    ? 'Sample data, not a forecast.'
+    : 'Open-water model estimates from NOAA GFS-Wave, not breaking waves at the beach.';
+  return `${source} Paler water is taller swell.`;
 }

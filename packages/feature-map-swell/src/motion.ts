@@ -77,3 +77,22 @@ export function styleKeyframes(spec: MotionSpec, scale = 1): Record<string, Styl
   }
   return keyframes;
 }
+
+export interface StyleAnimation {
+  animationName: Record<string, StyleKeyframe>;
+  animationDuration: `${number}ms`;
+  animationDelay: `${number}ms`;
+  animationIterationCount: 'infinite';
+  animationTimingFunction: 'linear';
+}
+
+/** The style that plays a spec for ever at a steady rate in the app. */
+export function styleAnimation(spec: MotionSpec, scale = 1): StyleAnimation {
+  return {
+    animationName: styleKeyframes(spec, scale),
+    animationDuration: `${spec.durationMs}ms`,
+    animationDelay: `${spec.delayMs}ms`,
+    animationIterationCount: 'infinite',
+    animationTimingFunction: 'linear',
+  };
+}

@@ -1,6 +1,7 @@
 import type { CoastCrest } from '@tonnta/swell-map';
 
-import type { MotionSpec } from './motion';
+import { styleAnimation } from './motion';
+import type { MotionSpec, StyleAnimation } from './motion';
 
 /**
  * Crests that travel the same way and pulse together, drawn as one shape.
@@ -89,4 +90,17 @@ export function crestLayers(
 /** The opacity a layer rests at when nothing moves. */
 export function restingOpacity(layer: CrestLayer): number {
   return layer.motion.frames[1]?.opacity ?? 0.5;
+}
+
+/**
+ * How the app styles one crest layer: the looping movement once the map has a
+ * size, or a steady opacity when motion is turned down or the size is unknown.
+ */
+export function crestLayerStyle(
+  layer: CrestLayer,
+  scale: number,
+  still: boolean
+): StyleAnimation | { opacity: number } {
+  if (still || scale <= 0) return { opacity: restingOpacity(layer) };
+  return styleAnimation(layer.motion, scale);
 }

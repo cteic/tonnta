@@ -6,19 +6,14 @@ import { router } from 'expo-router';
 
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
-import {
-  formatDayName,
-  formatHour,
-  groupBreaks,
-  irelandCoast,
-  mapPoint,
-  searchBreaks,
-} from '@tonnta/data';
+import { groupBreaks, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
 import {
   sampleSwellSource,
   swellAtMapPoint,
-  swellReadingLine,
+  swellFrameLabel,
+  swellProvenance,
+  swellSpotLine,
   useMapSwell,
 } from '@tonnta/feature-map-swell';
 import type { SwellSource } from '@tonnta/feature-map-swell';
@@ -176,22 +171,23 @@ export default function MapScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: swell.tile === name }}
                 onPress={() => swell.setTile(name)}
-                style={{
-                  paddingVertical: 8,
-                  paddingHorizontal: 14,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: 'rgba(214,224,219,0.35)',
-                  backgroundColor: swell.tile === name ? '#d0eee6' : 'transparent',
-                }}
               >
-                <Text
-                  fontFamily="$body"
-                  fontSize="$4"
-                  color={swell.tile === name ? '#0c2530' : '$color'}
+                <XStack
+                  paddingVertical={8}
+                  paddingHorizontal={14}
+                  borderRadius={999}
+                  borderWidth={1}
+                  borderColor="rgba(214,224,219,0.35)"
+                  backgroundColor={swell.tile === name ? '#d0eee6' : 'transparent'}
                 >
-                  {SWELL_LABELS[name]}
-                </Text>
+                  <Text
+                    fontFamily="$body"
+                    fontSize="$4"
+                    color={swell.tile === name ? '#0c2530' : '$color'}
+                  >
+                    {SWELL_LABELS[name]}
+                  </Text>
+                </XStack>
               </Pressable>
             ))}
           </XStack>
@@ -205,7 +201,7 @@ export default function MapScreen() {
               <Body muted={ready.frameIndex === 0}>← Earlier</Body>
             </Pressable>
             <Text fontFamily="$body" color="$color" fontSize="$5" fontWeight="600">
-              {`${formatDayName(ready.frame.validTime, 'Europe/Dublin')} ${formatHour(ready.frame.validTime, 'Europe/Dublin')}`}
+              {swellFrameLabel(ready.frame)}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -229,15 +225,10 @@ export default function MapScreen() {
           )}
           {chosen && field && (
             <Body>
-              {`Off ${chosen.name}: ${swellReadingLine(swellAtMapPoint(field, ready.manifest, mapPoint(chosen)))}`}
+              {swellSpotLine(chosen.name, swellAtMapPoint(field, ready.manifest, mapPoint(chosen)))}
             </Body>
           )}
-          <Body muted>
-            {(ready.sample
-              ? 'Sample data, not a forecast.'
-              : 'Open-water model estimates from NOAA GFS-Wave, not breaking waves at the beach.') +
-              ' Paler water is taller swell.'}
-          </Body>
+          <Body muted>{swellProvenance(ready.sample)}</Body>
         </YStack>
       )}
       <Body muted>

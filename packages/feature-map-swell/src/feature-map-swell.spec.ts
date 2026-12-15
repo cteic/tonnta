@@ -3,11 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { decodeTile, sampleFrameBytes, sampleManifest, seaField } from '@tonnta/swell-map';
 import type { CoastCrest } from '@tonnta/swell-map';
 
-import { crestLayers, crestPath, restingOpacity } from './crest-layers';
+import { crestLayers, crestLayerStyle, crestPath, restingOpacity } from './crest-layers';
 import { frameKey, frameLoad } from './frame-load';
 import { cssAnimation, cssKeyframes, cssMotionSheet, styleKeyframes } from './motion';
 import type { MotionSpec } from './motion';
-import { mapSwellScene, swellAtMapPoint, swellReadingLine } from './scene';
+import {
+  mapSwellScene,
+  swellAtMapPoint,
+  swellFrameLabel,
+  swellProvenance,
+  swellReadingLine,
+  swellSpotLine,
+} from './scene';
 
 const spec: MotionSpec = {
   name: 'drift',
@@ -34,8 +41,11 @@ describe('A movement described once', () => {
 
   it('plays on the website only when motion has not been turned down', () => {
     const sheet = cssMotionSheet([spec]);
-    const rule = sheet.indexOf('.drift{animation:');
-    expect(rule).toBeGreaterThan(sheet.indexOf('@media (prefers-reduced-motion: no-preference){'));
+    const media = '@media (prefers-reduced-motion: no-preference){';
+    const start = sheet.indexOf(media);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(sheet.slice(0, start)).not.toContain('.drift{animation:');
+    expect(sheet.slice(start)).toBe(`${media}.drift{animation:${cssAnimation(spec)}}}`);
   });
 
   it('becomes style keyframes for the app, scaled from map units to screen points', () => {
@@ -146,6 +156,53 @@ describe('Swell frames on the Ireland map', () => {
     );
     expect(swellReadingLine({ heightM: 1.84, periodS: 11.6, fromDeg: 0 })).toBe(
       '1.8 m at 12 s from N'
+    );
+  });
+});
+
+describe('A crest layer in the app', () => {
+  const [layer] = crestLayers([crest(10, 10, 20)]);
+
+  it('loops its movement once the map has a size', () => {
+    if (layer === undefined) throw new Error('Layer missing');
+    expect(crestLayerStyle(layer, 2, false)).toEqual({
+      animationName: styleKeyframes(layer.motion, 2),
+      animationDuration: `${layer.motion.durationMs}ms`,
+      animationDelay: `${layer.motion.delayMs}ms`,
+      animationIterationCount: 'infinite',
+      animationTimingFunction: 'linear',
+    });
+  });
+
+  it('holds still when motion is turned down or the map has no size yet', () => {
+    if (layer === undefined) throw new Error('Layer missing');
+    const still = { opacity: restingOpacity(layer) };
+    expect(crestLayerStyle(layer, 2, true)).toEqual(still);
+    expect(crestLayerStyle(layer, 0, false)).toEqual(still);
+  });
+});
+
+describe('Swell words on the map', () => {
+  it('labels a forecast time in Irish time', () => {
+    expect(swellFrameLabel({ validTime: '2026-11-27T13:00:00Z', file: 'f007.png' })).toBe(
+      'Fri 13:00'
+    );
+    expect(swellFrameLabel({ validTime: '2026-07-03T12:00:00Z', file: 'f000.png' })).toBe(
+      'Fri 13:00'
+    );
+  });
+
+  it('names the beach with its reading, or says there is none', () => {
+    expect(swellSpotLine('Lahinch', { heightM: 1.84, periodS: 11.6, fromDeg: 270 })).toBe(
+      'Off Lahinch: 1.8 m at 12 s from W'
+    );
+    expect(swellSpotLine('Lahinch', undefined)).toBe('Off Lahinch: No swell reading here.');
+  });
+
+  it('says when the data is a sample and credits the model when it is not', () => {
+    expect(swellProvenance(true)).toBe('Sample data, not a forecast. Paler water is taller swell.');
+    expect(swellProvenance(false)).toBe(
+      'Open-water model estimates from NOAA GFS-Wave, not breaking waves at the beach. Paler water is taller swell.'
     );
   });
 });
