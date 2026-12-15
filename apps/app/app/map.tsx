@@ -64,7 +64,7 @@ export default function MapScreen() {
   const chosen = results[0];
   const lastFrame = ready ? ready.manifest.frames.length - 1 : 0;
   return (
-    <Screen>
+    <Screen keyboardShouldPersistTaps="handled">
       <Pressable accessibilityRole="button" onPress={() => router.back()}>
         <Body>← Spots</Body>
       </Pressable>
@@ -201,6 +201,7 @@ export default function MapScreen() {
               <Body muted={ready.frameIndex === lastFrame}>Later →</Body>
             </Pressable>
           </XStack>
+          {ready.load === 'failed' && <Body>This forecast time could not be loaded.</Body>}
           {chosen && field && (
             <Body>
               {`Off ${chosen.name}: ${swellReadingLine(swellAtMapPoint(field, ready.manifest, mapPoint(chosen)))}`}

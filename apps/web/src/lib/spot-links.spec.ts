@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPOT_ID, SPOTS } from '@tonnta/data';
 
 import { buildSitemapEntries } from './discoverability';
-import { spotPath, SURF_SPOTS, swimSpotUrl } from './spot-links';
+import { diaryBeachOptions, spotPath, SURF_SPOTS, swimSpotUrl } from './spot-links';
 
 describe('Surf site links', () => {
   it('offers all Irish spots in the surf picker without removing stored IDs', () => {
@@ -11,6 +11,15 @@ describe('Surf site links', () => {
     expect(SPOTS.map((spot) => spot.id)).toEqual(
       expect.arrayContaining(['el-cotillo', 'corralejo'])
     );
+  });
+
+  it('keeps a linked beach outside Ireland in the diary list beside the Irish beaches', () => {
+    expect(diaryBeachOptions('donabate')).toEqual(SURF_SPOTS);
+    expect(diaryBeachOptions('not-a-spot')).toEqual(SURF_SPOTS);
+    expect(diaryBeachOptions('el-cotillo').map((spot) => spot.id)).toEqual([
+      'el-cotillo',
+      ...SURF_SPOTS.map((spot) => spot.id),
+    ]);
   });
 
   it('keeps existing surf links', () => {

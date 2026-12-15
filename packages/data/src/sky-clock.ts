@@ -41,7 +41,7 @@ export function skyFromUrl(url: string | null): string | undefined {
   }
 }
 
-const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z$/;
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/;
 
 /**
  * The moment a `sky` value pins the sky to: the next night or day from `now`,
@@ -57,5 +57,6 @@ export function skyClockFor(
   if (disc !== undefined) return nextDiscClock(now, latitude, longitude, disc);
   if (sky === undefined || !ISO_INSTANT.test(sky)) return undefined;
   const at = Date.parse(sky);
-  return Number.isFinite(at) ? at : undefined;
+  if (!Number.isFinite(at)) return undefined;
+  return new Date(at).toISOString().slice(0, 10) === sky.slice(0, 10) ? at : undefined;
 }

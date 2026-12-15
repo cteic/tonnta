@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { decodeTile, sampleFrameBytes, sampleManifest, seaField } from '@tonnta/swell-map';
 import type { SeaField, SwellMapFrame, SwellMapManifest, TileName } from '@tonnta/swell-map';
 
+import { frameKey, frameLoad } from './frame-load';
+import type { FrameLoad } from './frame-load';
+
 /**
  * Where a screen gets its swell run. The website reads frame images through
  * the browser; the app supplies its own reader. The rest of the feature does
@@ -39,7 +42,9 @@ export type MapSwellState =
       manifest: SwellMapManifest;
       frame: SwellMapFrame;
       frameIndex: number;
-      /** Undefined while a frame is on its way, or when the run lacks the tile. */
+      /** Whether the selected frame has arrived. */
+      load: FrameLoad;
+      /** The selected frame's sea. Undefined until it has loaded, never an earlier frame's. */
       field: SeaField | undefined;
       sample: boolean;
     };
@@ -57,7 +62,8 @@ export function useMapSwell(source: SwellSource): MapSwell {
   const [failed, setFailed] = useState(false);
   const [tile, setTile] = useState<TileName>('swell1');
   const [frameIndex, setFrameIndex] = useState(0);
-  const [pixels, setPixels] = useState<Uint8ClampedArray>();
+  const [pixels, setPixels] = useState<{ key: string; bytes: Uint8ClampedArray }>();
+  const [failedKey, setFailedKey] = useState<string>();
   const frames = useRef(new Map<string, Promise<Uint8ClampedArray>>());
 
   useEffect(() => {
@@ -90,31 +96,38 @@ export function useMapSwell(source: SwellSource): MapSwell {
     let cancelled = false;
     pending
       .then((bytes) => {
-        if (!cancelled) setPixels(bytes);
+        if (!cancelled) setPixels({ key, bytes });
       })
       .catch(() => {
         frames.current.delete(key);
-        if (!cancelled) setFailed(true);
+        if (!cancelled) setFailedKey(key);
       });
     return () => {
       cancelled = true;
     };
   }, [source, manifest, frameIndex]);
 
+  const selected = manifest === undefined ? undefined : frameKey(manifest, frameIndex);
   const field = useMemo(() => {
-    if (manifest === undefined || pixels === undefined) return undefined;
+    if (manifest === undefined || pixels === undefined || pixels.key !== selected) return undefined;
     if (!manifest.tiles.includes(tile)) return undefined;
     try {
-      return seaField(decodeTile(pixels, manifest, tile));
+      return seaField(decodeTile(pixels.bytes, manifest, tile));
     } catch {
       return undefined;
     }
-  }, [manifest, pixels, tile]);
+  }, [manifest, pixels, tile, selected]);
 
   const frame = manifest?.frames[frameIndex];
   let state: MapSwellState = { status: 'loading' };
   if (manifest !== undefined && frame !== undefined) {
-    state = { status: 'ready', manifest, frame, frameIndex, field, sample: source.sample };
+    const load = frameLoad({
+      selected,
+      loaded: pixels?.key,
+      failed: failedKey,
+      decoded: field !== undefined,
+    });
+    state = { status: 'ready', manifest, frame, frameIndex, load, field, sample: source.sample };
   } else if (failed) {
     state = { status: 'unavailable' };
   }

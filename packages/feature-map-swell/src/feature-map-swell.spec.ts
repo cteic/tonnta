@@ -4,6 +4,7 @@ import { decodeTile, sampleFrameBytes, sampleManifest, seaField } from '@tonnta/
 import type { CoastCrest } from '@tonnta/swell-map';
 
 import { crestLayers, crestPath, restingOpacity } from './crest-layers';
+import { frameKey, frameLoad } from './frame-load';
 import { cssAnimation, cssKeyframes, cssMotionSheet, styleKeyframes } from './motion';
 import type { MotionSpec } from './motion';
 import { mapSwellScene, swellAtMapPoint, swellReadingLine } from './scene';
@@ -103,6 +104,48 @@ describe('The sea scene for the Ireland map', () => {
     expect(swellReadingLine(undefined)).toBe('No swell reading here.');
     expect(swellReadingLine({ heightM: 0, periodS: 0, fromDeg: 0 })).toBe(
       'No swell of this kind here.'
+    );
+  });
+});
+
+describe('Swell frames on the Ireland map', () => {
+  const manifest = sampleManifest();
+  const first = frameKey(manifest, 0);
+  const second = frameKey(manifest, 1);
+
+  it('names a frame by its run and file, and has no name for a missing frame', () => {
+    expect(first).toBe('2026121506/f000.png');
+    expect(second).toBe('2026121506/f003.png');
+    expect(frameKey(manifest, 99)).toBeUndefined();
+  });
+
+  it('never presents an earlier frame as the selected one', () => {
+    const waiting = { selected: second, loaded: first, failed: undefined, decoded: true };
+    expect(frameLoad(waiting)).toBe('loading');
+    expect(frameLoad({ ...waiting, loaded: second })).toBe('ready');
+  });
+
+  it('reports a failed or unreadable frame instead of an empty reading', () => {
+    expect(frameLoad({ selected: second, loaded: first, failed: second, decoded: true })).toBe(
+      'failed'
+    );
+    expect(frameLoad({ selected: second, loaded: second, failed: undefined, decoded: false })).toBe(
+      'failed'
+    );
+    expect(frameLoad({ selected: first, loaded: first, failed: second, decoded: true })).toBe(
+      'ready'
+    );
+  });
+
+  it('gives height, period and direction from 0.05 m up', () => {
+    expect(swellReadingLine({ heightM: 0.04, periodS: 9, fromDeg: 270 })).toBe(
+      'No swell of this kind here.'
+    );
+    expect(swellReadingLine({ heightM: 0.05, periodS: 9.4, fromDeg: 270 })).toBe(
+      '0.1 m at 9 s from W'
+    );
+    expect(swellReadingLine({ heightM: 1.84, periodS: 11.6, fromDeg: 0 })).toBe(
+      '1.8 m at 12 s from N'
     );
   });
 });

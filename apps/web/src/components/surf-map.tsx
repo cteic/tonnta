@@ -254,12 +254,15 @@ export function SurfMap() {
                 style={{ width: '100%', accentColor: '#ffc26a' }}
               />
               <div aria-live="polite">
-                {current && (
+                {ready.load === 'failed' && <div>This forecast time could not be loaded.</div>}
+                {ready.load === 'ready' && current && (
                   <div>
                     Off {current.name}: {swellReadingLine(spotReading)}
                   </div>
                 )}
-                {probe && <div>At the marked point: {swellReadingLine(probeReading)}</div>}
+                {ready.load === 'ready' && probe && (
+                  <div>At the marked point: {swellReadingLine(probeReading)}</div>
+                )}
               </div>
               <div style={{ opacity: 0.8 }}>
                 {ready.sample
