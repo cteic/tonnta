@@ -5,7 +5,6 @@ import { Platform, Pressable } from 'react-native';
 import { useURL } from 'expo-linking';
 import { Link } from 'expo-router';
 
-import { DEFAULT_SPOT_ID } from '@tonnta/data';
 import { Text, XStack, YStack } from '@tonnta/ui';
 
 import { BuoyCard } from '@/components/buoy-card';
@@ -133,8 +132,7 @@ function useE2eSky(latitude: number, longitude: number) {
 
 export default function HomeScreen() {
   const { spotId } = useSettings();
-  // Native follows the spot chosen in Spots; the web build keeps the launch spot.
-  const spot = appSpot(IS_NATIVE ? spotId : DEFAULT_SPOT_ID);
+  const spot = appSpot(spotId);
   useE2eSky(spot.latitude, spot.longitude);
   const state = useSpotOutlook(spot.id);
   const buoyState = useBuoy(IS_NATIVE ? spot.buoyStationId : undefined);
