@@ -68,14 +68,48 @@ export function seaBandPath(band: SeaBand, width: number): string {
   return d;
 }
 
+/** How thick a crest highlight is at its middle, in band-box units. */
+const CREST_THICKNESS = 3.2;
+
+/**
+ * Foam along each crest of a band: one tapered sliver per wavelength, drawn
+ * on the band's own curve so it rides the wave as the band drifts.
+ */
+export function seaCrestPath(band: SeaBand, width: number): string {
+  const baseY = 80 + band.offsetY;
+  const half = band.wavelength / 2;
+  const steps = 6;
+  let d = '';
+  for (let x = 0; x < width; x += band.wavelength) {
+    const upper: string[] = [];
+    const lower: string[] = [];
+    for (let step = 0; step <= steps; step += 1) {
+      const along = step / steps;
+      const t = 0.2 + along * 0.5;
+      const px = Math.round((x + half * t) * 10) / 10;
+      const py = baseY - 4 * band.amplitude * t * (1 - t);
+      const thick = CREST_THICKNESS * Math.sin(Math.PI * along);
+      upper.push(`${px} ${Math.round(py * 10) / 10}`);
+      lower.unshift(`${px} ${Math.round((py + thick) * 10) / 10}`);
+    }
+    d += `M${upper.join(' L')} L${lower.join(' L')} Z `;
+  }
+  return d.trimEnd();
+}
+
+/** The foam colour, and how strongly each band from back to front shows it. */
+export const SEA_CREST = { colour: '#D7EFE8', opacity: [0, 0.22, 0.5] } as const;
+
 export const COAST_HEIGHT = 140;
 
 export function driftingBands(hour: HourlyConditions | undefined) {
-  return seaBands(hour).map((band) => {
+  return seaBands(hour).map((band, index) => {
     const travel = Math.ceil(SEA_BAND_DRIFT / band.wavelength) * band.wavelength;
     return {
       travel,
       path: seaBandPath(band, travel * 2),
+      crest: seaCrestPath(band, travel * 2),
+      crestOpacity: SEA_CREST.opacity[index] ?? 0,
       durationS: (band.durationS * travel) / SEA_BAND_DRIFT,
       opacity: band.opacity,
       offsetY: band.offsetY,

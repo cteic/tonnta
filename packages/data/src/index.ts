@@ -13,7 +13,16 @@ export { firstLightLabel, headlineFor } from './headline';
 export type { Headline } from './headline';
 export { formatDayName, formatHour, formatHourRange } from './time-format';
 export { forecastWeather, THUNDERSTORM_REASON, isThunderstorm, seaTempBand } from './weather';
-export { cloudBanks, coastArt } from './coast-art';
+export {
+  BUOY_WATER,
+  CLOUD_FADE_FROM,
+  cloudBanks,
+  cloudColour,
+  coastArt,
+  skyVeil,
+} from './coast-art';
+export type { VeilStop, WaterMark } from './coast-art';
+export { discForSky, nextDiscClock, skyClockFor, skyFromUrl } from './sky-clock';
 export type { ForecastWeather, SeaTemp, SeaTempBand } from './weather';
 export type { SunTimes } from './daylight';
 export { seaStateFor } from './sea-state';
@@ -39,6 +48,8 @@ export {
   buoyMotion,
   driftingBands,
   COAST_HEIGHT,
+  SEA_CREST,
+  seaCrestPath,
   SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
   seaBandPath,

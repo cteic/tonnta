@@ -17,7 +17,9 @@ import Svg, {
 
 import {
   beachLandmark,
+  CLOUD_FADE_FROM,
   cloudBanks,
+  cloudColour,
   COAST_HEIGHT,
   DISC_DIAMETER_PX,
   discLiftPx,
@@ -26,8 +28,10 @@ import {
   moonCraterCircles,
   moonLitPath,
   SEA_BAND_HEIGHT,
+  SEA_CREST,
   skyAboveHorizon,
   skyTextBackdrop,
+  skyVeil,
 } from '@tonnta/data';
 import type { forecastWeather, MoonPhase, SolarScene } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
@@ -107,36 +111,39 @@ function Precipitation({ width, height, snow, still }: PrecipitationProps) {
 }
 
 function WeatherVeil({ sky, width, height, night }: Size & { sky: Sky; night: boolean }) {
-  const colour = night ? '#9CAECF' : '#F1F8FA';
+  const veil = skyVeil(sky, night);
+  const banksTall = Math.min(90, width * 0.26);
   return (
     <G>
-      {sky === 'partial' ? null : (
-        <Rect
-          width={width}
-          height={height}
-          fill={night ? '#24354D' : '#A1B5BE'}
-          opacity={sky === 'storm' ? 0.55 : 0.32}
-        />
+      {veil.length === 0 ? null : (
+        <>
+          <Defs>
+            <LinearGradient id="veil" x1="0" y1="0" x2="0" y2="1">
+              {veil.map((stop) => (
+                <Stop
+                  key={stop.offset}
+                  offset={stop.offset}
+                  stopColor={stop.colour}
+                  stopOpacity={stop.opacity}
+                />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect width={width} height={height} fill="url(#veil)" />
+        </>
       )}
-      {sky === 'fog' ? (
-        [20, 38, 53, 61].map((y) => (
-          <Rect
-            key={y}
-            x={0}
-            y={height - y}
-            width={width}
-            height={5}
-            rx={2}
-            fill={colour}
-            opacity={0.23}
-          />
-        ))
-      ) : (
+      {sky === 'fog' ? null : (
         <G
-          transform={`translate(0 ${height - 10 - Math.min(90, width * 0.26)}) scale(${width / 640} ${Math.min(90, width * 0.26) / 200})`}
+          transform={`translate(0 ${height - 10 - banksTall}) scale(${width / 640} ${banksTall / 200})`}
         >
+          <Defs>
+            <LinearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset={CLOUD_FADE_FROM} stopColor={cloudColour(night)} stopOpacity={1} />
+              <Stop offset={1} stopColor={cloudColour(night)} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
           {cloudBanks(sky === 'partial').map(({ d, opacity }) => (
-            <Path key={d} d={d} fill={colour} opacity={opacity} />
+            <Path key={d} d={d} fill="url(#cloud)" opacity={opacity} />
           ))}
         </G>
       )}
@@ -211,10 +218,6 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
                 <Stop key={stop.offset} offset={stop.offset} stopColor={stop.colour} />
               ))}
             </LinearGradient>
-            <LinearGradient id="nightFade" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset={0} stopColor={scene.water} stopOpacity={0} />
-              <Stop offset={1} stopColor={scene.water} stopOpacity={1} />
-            </LinearGradient>
             <LinearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
               <Stop offset={0} stopColor="#E8A33D" stopOpacity={0} />
               <Stop offset={1} stopColor="#E8A33D" stopOpacity={0.15 + scene.glow * 0.45} />
@@ -280,14 +283,24 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
               fill="rgba(255, 236, 200, 0.9)"
               opacity={0.35 + scene.glow * 0.65}
             />
-          ) : (
-            <Rect y={size.height - 24} height={24} width={size.width} fill="url(#nightFade)" />
-          )}
+          ) : null}
         </Svg>
       )}
       {size && (sky === 'rain' || sky === 'storm' || sky === 'snow') ? (
         <Precipitation {...size} snow={sky === 'snow'} still={reduceMotion} />
       ) : null}
+      {size === undefined || sun ? null : (
+        // Over the rain, so falling drops fade into the water with the sky.
+        <Svg width={size.width} height={24} style={{ position: 'absolute', left: 0, bottom: 0 }}>
+          <Defs>
+            <LinearGradient id="nightFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset={0} stopColor={scene.water} stopOpacity={0} />
+              <Stop offset={0.9} stopColor={scene.water} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect height={24} width={size.width} fill="url(#nightFade)" />
+        </Svg>
+      )}
       {size && backdrop.opacity > 0 ? (
         <Svg width={size.width} height={size.height} style={StyleSheet.absoluteFill}>
           <Defs>
@@ -455,6 +468,8 @@ export function EiriSea({ hour, colour, night, storm }: EiriSeaProps) {
         <DriftingBand
           key={band.offsetY}
           d={band.path}
+          crest={band.crest}
+          crestOpacity={band.crestOpacity}
           travel={band.travel}
           durationS={band.durationS}
           opacity={band.opacity}
@@ -469,6 +484,8 @@ export function EiriSea({ hour, colour, night, storm }: EiriSeaProps) {
 
 interface DriftingBandProps {
   d: string;
+  crest: string;
+  crestOpacity: number;
   travel: number;
   durationS: number;
   opacity: number;
@@ -476,7 +493,16 @@ interface DriftingBandProps {
   still: boolean;
 }
 
-function DriftingBand({ d, travel, durationS, opacity, colour, still }: DriftingBandProps) {
+function DriftingBand({
+  d,
+  crest,
+  crestOpacity,
+  travel,
+  durationS,
+  opacity,
+  colour,
+  still,
+}: DriftingBandProps) {
   const shift = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (still) {
@@ -513,6 +539,9 @@ function DriftingBand({ d, travel, durationS, opacity, colour, still }: Drifting
         preserveAspectRatio="none"
       >
         <Path d={d} fill={colour} opacity={opacity} />
+        {crestOpacity > 0 ? (
+          <Path d={crest} fill={SEA_CREST.colour} opacity={crestOpacity} />
+        ) : null}
       </Svg>
     </Animated.View>
   );

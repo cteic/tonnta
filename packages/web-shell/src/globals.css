@@ -347,18 +347,6 @@ a {
   letter-spacing: 0.03em;
   margin-bottom: 8px;
 }
-.coast-sky {
-  background: linear-gradient(#647894a6, #7c96a749 85%, transparent);
-}
-.coast-sky[data-sky='partial'] {
-  background: none;
-}
-.coast-sky[data-sky='fog'] {
-  background: linear-gradient(transparent, #b6c4ca99 75%, #c7d6d966);
-}
-.coast-sky[data-sky='storm'] {
-  background: linear-gradient(#384963a6, #71849c66);
-}
 .coast-fall {
   opacity: 0.52;
 }
@@ -513,6 +501,21 @@ a {
   41.4% {
     opacity: 0.9;
     transform: translateY(-2px);
+  }
+}
+
+.coast-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.coast-chips > * {
+  flex: 1 1 40%;
+  min-width: 0;
+}
+@media (min-width: 560px) {
+  .coast-chips > * {
+    flex-basis: 0;
   }
 }
 

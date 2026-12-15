@@ -4,7 +4,8 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { buoyMotion, coastArt } from '@tonnta/data';
+import { BUOY_WATER, buoyMotion, coastArt } from '@tonnta/data';
+import type { WaterMark } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 
 const rhythms = {
@@ -147,6 +148,7 @@ function Figure({ kind, night, still, hour }: FigureProps) {
 export function CoastLife({ hour, night, still, storm }: CoastLifeProps) {
   return (
     <>
+      <WaterMarks marks={BUOY_WATER.slice(0, 1)} />
       <View style={styles.waterline}>
         <Figure hour={hour} kind="buoy" night={night} still={still} />
         {still || storm ? null : (
@@ -156,16 +158,21 @@ export function CoastLife({ hour, night, still, storm }: CoastLifeProps) {
           </>
         )}
       </View>
-      <View style={styles.ripple}>
-        <Svg width={66} height={10}>
-          <Path
-            d="M1 3 Q24 0 42 2 T65 2 Q44 6 25 4 Z M18 7 Q35 5 49 8 Q27 9 18 7"
-            fill="#C8F6ED"
-            opacity={0.65}
-          />
-        </Svg>
-      </View>
+      <WaterMarks marks={BUOY_WATER.slice(1)} />
     </>
+  );
+}
+
+/** Drawn outside the waterline's clip, which hides whatever dips under the surface. */
+function WaterMarks({ marks }: { marks: WaterMark[] }) {
+  return (
+    <View style={styles.buoyWater}>
+      <Svg width={64} height={96} viewBox="-32 -48 64 96">
+        {marks.map(({ d, fill, opacity }) => (
+          <Path key={d} d={d} fill={fill} opacity={opacity} />
+        ))}
+      </Svg>
+    </View>
   );
 }
 
@@ -178,5 +185,5 @@ const styles = StyleSheet.create({
     height: 94,
     overflow: 'hidden',
   },
-  ripple: { position: 'absolute', left: '75%', marginLeft: -33, bottom: 28 },
+  buoyWater: { position: 'absolute', left: '75%', marginLeft: -32, bottom: 35 - 48 },
 });

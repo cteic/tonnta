@@ -11,6 +11,7 @@ import {
   SEA_BAND_HEIGHT,
   seaBandPath,
   seaBands,
+  seaCrestPath,
 } from './sea-bands';
 
 const feature = await loadFeature('./sea-bands.feature');
@@ -140,6 +141,32 @@ describeFeature(feature, ({ Scenario }) => {
       expect(motion[2]?.lift).toBe(0);
       expect(motion[3]?.lift).toBe(4);
       expect(buoyMotion({ waveHeightM: 1, wavePeriodS: 12 }).duration).toBe(12000);
+    });
+  });
+  Scenario('Foam rides the crests of the nearer waves', ({ Given, When, Then }) => {
+    let hour: HourlyConditions | undefined;
+    let layers: ReturnType<typeof driftingBands> = [];
+    Given('a 1.0 m sea with offshore wind', () => {
+      hour = hourOf(1, 'offshore');
+    });
+    When('I draw the drifting layers', () => {
+      layers = driftingBands(hour);
+    });
+    Then('the two nearer layers carry one foam sliver per wave on their crests', () => {
+      expect(layers.map((layer) => layer.crestOpacity > 0)).toEqual([false, true, true]);
+      const bands = seaBands(hour);
+      layers.forEach((layer, index) => {
+        const band = bands[index];
+        if (!band) throw new Error('Missing layer');
+        expect(layer.crest).toBe(seaCrestPath(band, layer.travel * 2));
+        expect(layer.crest.split('M').length - 1).toBe((layer.travel * 2) / band.wavelength);
+        // Every sliver sits on the rising half of its wave, at or above the band's line.
+        const heights = [...layer.crest.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((point) =>
+          Number(point[2])
+        );
+        expect(Math.max(...heights)).toBeLessThanOrEqual(80 + band.offsetY);
+        expect(Math.min(...heights)).toBeCloseTo(80 + band.offsetY - band.amplitude, 0);
+      });
     });
   });
 });

@@ -32,3 +32,8 @@ Feature: Sea bands drawn from the conditions
     Given a calm sea, a swell and a missing hour
     When I compare buoy motion
     Then swell drives a bounded bob and missing readings stay still
+
+  Scenario: Foam rides the crests of the nearer waves
+    Given a 1.0 m sea with offshore wind
+    When I draw the drifting layers
+    Then the two nearer layers carry one foam sliver per wave on their crests

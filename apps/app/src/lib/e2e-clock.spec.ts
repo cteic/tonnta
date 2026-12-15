@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { solarScene } from '@tonnta/data';
 
-import { discForSky, nextDiscClock, pinnedSkyClock, pinSkyClock, skyFromUrl } from './e2e-clock';
+import {
+  discForSky,
+  nextDiscClock,
+  pinnedSkyClock,
+  pinSkyClock,
+  skyClockFor,
+  skyFromUrl,
+} from './e2e-clock';
 
 const DONABATE = { latitude: 53.487, longitude: -6.107 };
 
@@ -47,6 +54,27 @@ describe('discForSky', () => {
     [undefined, undefined],
   ] as const)('maps %s to %s', (sky, disc) => {
     expect(discForSky(sky)).toBe(disc);
+  });
+});
+
+describe('skyClockFor', () => {
+  const now = Date.parse('2026-12-08T23:30:00Z');
+
+  it('pins a named sky to the next moment that sky is drawn', () => {
+    expect(skyClockFor('night', now, DONABATE.latitude, DONABATE.longitude)).toBe(now);
+    expect(discAt(skyClockFor('day', now, DONABATE.latitude, DONABATE.longitude) ?? now)).toBe(
+      'sun'
+    );
+  });
+
+  it('pins a UTC instant to that instant', () => {
+    expect(skyClockFor('2026-12-15T08:50Z', now, DONABATE.latitude, DONABATE.longitude)).toBe(
+      Date.parse('2026-12-15T08:50:00Z')
+    );
+  });
+
+  it.each(['noon', '2026-12-15', '2026-13-45T99:99Z', undefined])('ignores %s', (sky) => {
+    expect(skyClockFor(sky, now, DONABATE.latitude, DONABATE.longitude)).toBeUndefined();
   });
 });
 

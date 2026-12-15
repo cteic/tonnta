@@ -4,6 +4,7 @@ import {
   boardTag,
   driftingBands,
   SEA_BAND_HEIGHT,
+  SEA_CREST,
   surfFactsLine,
   surfHourFacts,
 } from '@tonnta/data';
@@ -73,6 +74,9 @@ export function SeaBands({
             style={{ display: 'block', height: '100%', width: '100%' }}
           >
             <path d={band.path} fill={resolved} opacity={band.opacity} />
+            {band.crestOpacity > 0 ? (
+              <path d={band.crest} fill={SEA_CREST.colour} opacity={band.crestOpacity} />
+            ) : null}
           </svg>
         </div>
       ))}

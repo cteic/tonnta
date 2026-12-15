@@ -17,6 +17,8 @@ import {
   nextTideAfter,
   placeStars,
   skyAboveHorizon,
+  skyClockFor,
+  skyFromUrl,
   skyTextBackdrop,
   solarScene,
   surfChips,
@@ -61,19 +63,28 @@ function skyGradient(scene: SolarScene): string {
   return `linear-gradient(180deg, ${css.join(', ')})`;
 }
 
+/** End-to-end builds read `?sky=night`, `?sky=day` or `?sky=<UTC instant>`, as the app does. */
+const E2E_BUILD = process.env.NEXT_PUBLIC_E2E === '1';
+
 function useScene(latitude: number, longitude: number) {
   const [now, setNow] = useState<Date>(() => new Date());
+  const [pinnedSky, setPinnedSky] = useState<Date | undefined>();
 
   useEffect(() => {
+    const pinned = E2E_BUILD
+      ? skyClockFor(skyFromUrl(window.location.href), Date.now(), latitude, longitude)
+      : undefined;
+    setPinnedSky(pinned === undefined ? undefined : new Date(pinned));
     const timer = window.setInterval(() => {
       setNow(new Date());
     }, 60_000);
     return () => {
       window.clearInterval(timer);
     };
-  }, []);
+  }, [latitude, longitude]);
 
-  return { scene: solarScene(now, latitude, longitude), now: now.getTime() };
+  // A pinned sky moves the sky alone; the chips keep the real time, as in the app.
+  return { scene: solarScene(pinnedSky ?? now, latitude, longitude), now: now.getTime() };
 }
 
 /** The moon is drawn a little smaller than the sun, as before. */
@@ -156,18 +167,19 @@ function NightStars({ scene }: { scene: SolarScene }) {
   );
 }
 
-function GlassChip({ value, label, scene }: { value: string; label: string; scene: SolarScene }) {
-  const dark = scene.phase === 'day';
+/** Text on the water below the horizon, which is dark in every phase. */
+const WATER_TEXT = '#EDEDE2';
+const WATER_TEXT_MUTED = 'rgba(214, 224, 219, 0.8)';
+
+function GlassChip({ value, label }: { value: string; label: string }) {
   return (
     <div
       style={{
-        flex: 1,
-        minWidth: 60,
         textAlign: 'center',
         padding: '10px 6px 9px',
         borderRadius: 14,
-        background: dark ? 'rgba(240, 246, 244, 0.5)' : 'rgba(10, 28, 33, 0.42)',
-        border: `1px solid ${dark ? 'rgba(15, 34, 41, 0.2)' : 'rgba(214, 228, 224, 0.16)'}`,
+        background: 'rgba(10, 28, 33, 0.42)',
+        border: '1px solid rgba(214, 228, 224, 0.16)',
         backdropFilter: 'blur(6px)',
         WebkitBackdropFilter: 'blur(6px)',
       }}
@@ -178,7 +190,7 @@ function GlassChip({ value, label, scene }: { value: string; label: string; scen
           fontFamily: "'Clash Display', sans-serif",
           fontWeight: 600,
           fontSize: 19,
-          color: scene.text,
+          color: WATER_TEXT,
         }}
       >
         {value}
@@ -188,7 +200,8 @@ function GlassChip({ value, label, scene }: { value: string; label: string; scen
           fontSize: 10,
           letterSpacing: '0.1em',
           textTransform: 'uppercase',
-          color: scene.textMuted,
+          whiteSpace: 'nowrap',
+          color: WATER_TEXT_MUTED,
         }}
       >
         {label}
@@ -442,21 +455,21 @@ export function EiriHero({
                 fontFamily: "'Spline Sans Mono', monospace",
                 fontSize: 11,
                 letterSpacing: '0.06em',
-                color: '#EDEDE2',
+                color: WATER_TEXT,
               }}
             >
               wind {facts.windSpeed} {facts.windDirection} · {facts.windState}
             </p>
           ) : null}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className="coast-chips">
             {hour === undefined
               ? null
               : surfChips(hour).map((chip) => (
-                  <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+                  <GlassChip key={chip.label} value={chip.value} label={chip.label} />
                 ))}
             {[buoyChip(buoy, now), tideChip(nextTideAfter(tides, now), timezone)].map((chip) =>
               chip === undefined ? null : (
-                <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+                <GlassChip key={chip.label} value={chip.value} label={chip.label} />
               )
             )}
           </div>

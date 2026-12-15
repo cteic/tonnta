@@ -1,3 +1,5 @@
+import type { ForecastWeather } from './weather';
+
 interface CoastPath {
   d: string;
   fill: string;
@@ -10,14 +12,16 @@ function shape(fill: string, d: string): CoastPath {
   return { fill, d };
 }
 
+/** A sea lion's head in profile, nose to the right. Black all over, whiskers included. */
 const lion = [
   shape(
     '#000000',
-    'M-12 3 Q-9 -5 -13 -14 L-15 -20 Q-14 -23 -11 -21 C-9 -33 9 -33 11 -21 Q15 -24 14 -18 L12 -13 Q9 -4 13 3Z'
+    'M-11 4 C-12 -6 -12 -16 -8 -23 C-5 -30 5 -32 10 -27 C13 -24 17 -22 18 -19 C19 -17 17 -15 14 -15 C13 -9 13 -2 14 4 Z'
   ),
+  shape('#000000', 'M-7 -25 L-12 -26 L-9 -21 Z'),
   shape(
     '#000000',
-    'M-8 -14L-19 -16L-8 -13M-8 -12L-18 -9L-8 -11M8 -14L19 -16L8 -13M8 -12L18 -9L8 -11'
+    'M14 -17 L24 -15 L14 -16 Z M14 -18 L24 -21 L14 -17.2 Z M13 -16 L21 -11 L13 -15 Z'
   ),
 ];
 
@@ -46,6 +50,20 @@ export function coastArt(kind: 'buoy' | 'lion' | 'porpoise', night: boolean): Co
   ];
 }
 
+export interface WaterMark extends CoastPath {
+  opacity: number;
+}
+
+/** What the buoy leaves on the water: its shadow, a ripple and its orange reflection. */
+export const BUOY_WATER: WaterMark[] = [
+  { fill: '#062732', opacity: 0.52, d: 'M-26 2a26 3 0 1 0 52 0a26 3 0 1 0 -52 0' },
+  { fill: '#cbfbf4', opacity: 0.75, d: 'M-31 0Q-5 5 26 0Q17 5 -31 0M-9 7L13 6L4 8Z' },
+  { fill: '#ff9460', opacity: 0.7, d: 'M-7 5H8L-3 7ZM-4 9H6L0 11Z' },
+];
+
+/** Where down a cloud bank its base starts to dissolve, so no bank ends on a ruled line. */
+export const CLOUD_FADE_FROM = 0.5;
+
 export function cloudBanks(partial: boolean) {
   return [
     {
@@ -61,4 +79,49 @@ export function cloudBanks(partial: boolean) {
       d: 'M-30 114Q83 70 127 96Q179 36 254 70Q339 0 432 85Q546 50 687 92V135Q236 108 -30 114Z',
     },
   ].slice(0, partial ? 2 : 3);
+}
+
+export interface VeilStop {
+  /** 0 at the top of the sky, 1 on the horizon. */
+  offset: number;
+  colour: string;
+  opacity: number;
+}
+
+const VEILS: Record<ForecastWeather['sky'], VeilStop[]> = {
+  clear: [],
+  partial: [],
+  cloud: [
+    { offset: 0, colour: '#647894', opacity: 0.65 },
+    { offset: 0.85, colour: '#7c96a7', opacity: 0.29 },
+    { offset: 1, colour: '#7c96a7', opacity: 0 },
+  ],
+  fog: [
+    { offset: 0, colour: '#b6c4ca', opacity: 0 },
+    { offset: 0.75, colour: '#b6c4ca', opacity: 0.6 },
+    { offset: 1, colour: '#c7d6d9', opacity: 0.4 },
+  ],
+  storm: [
+    { offset: 0, colour: '#384963', opacity: 0.65 },
+    { offset: 1, colour: '#71849c', opacity: 0.4 },
+  ],
+  rain: [],
+  snow: [],
+};
+
+/** After dark the veil keeps its shape and loses its light, so the night stays dark. */
+const NIGHT_VEIL = '#1c2a40';
+
+/**
+ * The weather veil over the sky, top to horizon. Clear and partly cloudy
+ * skies have none; rain and snow share the overcast veil.
+ */
+export function skyVeil(sky: ForecastWeather['sky'], night: boolean): VeilStop[] {
+  const stops = sky === 'rain' || sky === 'snow' ? VEILS.cloud : VEILS[sky];
+  return night ? stops.map((stop) => ({ ...stop, colour: NIGHT_VEIL })) : stops;
+}
+
+/** The cloud banks are pale by day and slate under the moon. */
+export function cloudColour(night: boolean): string {
+  return night ? '#899ab9' : '#f1f3ed';
 }

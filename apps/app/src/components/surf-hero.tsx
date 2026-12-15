@@ -73,7 +73,8 @@ export function SurfHero({
     >
       <YStack
         gap="$2"
-        padding="$10"
+        paddingHorizontal="$6"
+        paddingTop="$5"
         paddingBottom={Math.max(SKY_CLEARANCE, discTopPx(scene) + DISC_GAP)}
       >
         <EiriSky spotId={spot.id} scene={scene} sky={weather?.sky} />
@@ -106,7 +107,7 @@ export function SurfHero({
           </Text>
         ) : null}
       </YStack>
-      <YStack gap="$4" padding="$10" paddingTop="$5" paddingBottom={SEA_BANDS_TALL}>
+      <YStack gap="$4" padding="$6" paddingBottom={SEA_BANDS_TALL}>
         <EiriSea
           night={scene.disc === 'moon'}
           storm={weather?.sky === 'storm'}
@@ -119,26 +120,23 @@ export function SurfHero({
             extraChips={[buoyChip(buoy, now), tideChip(nextTide, spot.timezone)]}
           />
         )}
-        <Text
-          fontFamily="$body"
-          fontSize="$2"
-          lineHeight="$2"
-          color={WATER_TEXT_MUTED}
-          textAlign="center"
-        >
-          {`Regional wave and wind estimates. Checked at ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)}.`}
-        </Text>
-        <ForecastCredit />
+        <ForecastSource spot={spot} loadedAt={loadedAt} />
       </YStack>
     </YStack>
   );
 }
 
-function ForecastCredit() {
+interface ForecastSourceProps {
+  spot: Spot;
+  loadedAt: number;
+}
+
+/** One line on the water: what the numbers are, when they were read and whose they are. */
+function ForecastSource({ spot, loadedAt }: ForecastSourceProps) {
   return (
-    <XStack alignItems="center" justifyContent="center" flexWrap="wrap" gap="$4">
+    <XStack alignItems="center" justifyContent="center" flexWrap="wrap" columnGap="$3">
       <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color={WATER_TEXT_MUTED}>
-        Forecast data:
+        {`Regional estimates · checked ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)} ·`}
       </Text>
       {OPEN_METEO_CREDIT_LINKS.map((link) => (
         <Pressable
@@ -176,7 +174,7 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
   const facts = surfHourFacts(hour);
   const tag = boardTag(hour === undefined ? undefined : assessHour(hour, spot).board);
   return (
-    <YStack alignItems="center" gap="$2" marginTop="$6">
+    <YStack alignItems="center" gap="$2" marginTop="$4">
       <Text
         fontFamily="$body"
         fontSize="$2"
@@ -304,7 +302,7 @@ function WaterFacts({ hour, extraChips }: WaterFactsProps) {
         fontFamily="$mono"
         fontSize={11}
         letterSpacing={0.7}
-        color={WATER_TEXT_MUTED}
+        color={WATER_TEXT}
         textAlign="center"
       >
         {`wind ${facts.windSpeed} ${facts.windDirection} · ${facts.windState}`}

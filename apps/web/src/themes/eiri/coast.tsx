@@ -1,4 +1,12 @@
-import { buoyMotion, cloudBanks, coastArt } from '@tonnta/data';
+import {
+  BUOY_WATER,
+  buoyMotion,
+  CLOUD_FADE_FROM,
+  cloudBanks,
+  cloudColour,
+  coastArt,
+  skyVeil,
+} from '@tonnta/data';
 import type { ForecastWeather } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 
@@ -12,12 +20,19 @@ export function WeatherSky({ weather, night }: CoastProps) {
   const { sky } = weather;
   const snow = sky === 'snow';
   const wet = sky === 'rain' || sky === 'storm' || snow;
+  const veil = skyVeil(sky, night).map(
+    ({ colour, offset, opacity }) =>
+      `color-mix(in srgb, ${colour} ${Math.round(opacity * 100)}%, transparent) ${Math.round(offset * 100)}%`
+  );
   return (
     <div
       aria-hidden
       className="coast-sky"
       data-sky={sky}
-      style={{ color: night ? '#899ab9' : '#f1f3ed' }}
+      style={{
+        color: cloudColour(night),
+        background: veil.length === 0 ? undefined : `linear-gradient(${veil.join(', ')})`,
+      }}
     >
       {sky !== 'fog' && (
         <svg
@@ -26,8 +41,14 @@ export function WeatherSky({ weather, night }: CoastProps) {
           preserveAspectRatio="none"
           width="100%"
           height="100%"
-          fill="currentColor"
+          fill="url(#coast-cloud)"
         >
+          <defs>
+            <linearGradient id="coast-cloud" x1="0" y1="0" x2="0" y2="1">
+              <stop offset={CLOUD_FADE_FROM} stopColor="currentColor" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+            </linearGradient>
+          </defs>
           {cloudBanks(sky === 'partial').map(({ d, opacity }) => (
             <path key={d} d={d} opacity={opacity} />
           ))}
@@ -96,10 +117,13 @@ export function Coast({
       <svg width="100%" height="100%">
         <svg x="75%" y="0" width="64" height="96" overflow="visible">
           <g transform="translate(0 76)">
-            <ellipse cy="2" rx="26" ry="3" fill="#062732" opacity=".52" />
+            {BUOY_WATER.slice(0, 1).map(({ d, fill, opacity }) => (
+              <path key={d} d={d} fill={fill} opacity={opacity} />
+            ))}
             <Figure motion={motion} kind="buoy" night={night} />
-            <path fill="#cbfbf4" opacity=".75" d="M-31 0Q-5 5 26 0Q17 5 -31 0M-9 7L13 6L4 8Z" />
-            <path fill="#ff9460" opacity=".7" d="M-7 5H8L-3 7ZM-4 9H6L0 11Z" />
+            {BUOY_WATER.slice(1).map(({ d, fill, opacity }) => (
+              <path key={d} d={d} fill={fill} opacity={opacity} />
+            ))}
           </g>
         </svg>
         {weather?.sky !== 'storm' && (
