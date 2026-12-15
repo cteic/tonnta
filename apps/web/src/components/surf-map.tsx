@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
@@ -44,6 +44,8 @@ export function SurfMap() {
   const point = current && mapPoint(current);
   const swell = useMapSwell(WEB_SWELL_SOURCE);
   const [probe, setProbe] = useState<SeaProbe>();
+  const [probeOnLand, setProbeOnLand] = useState(false);
+  const coast = useRef<SVGPathElement>(null);
   const [seaFocused, setSeaFocused] = useState(false);
   const ready = swell.state.status === 'ready' ? swell.state : undefined;
   const field = ready?.field;
@@ -57,13 +59,17 @@ export function SurfMap() {
     const matrix = svg?.getScreenCTM();
     if (!svg || !matrix) return;
     const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    setProbe({ x: at.x, y: at.y });
+    markSeaPoint({ x: at.x, y: at.y });
+  }
+  function markSeaPoint(next: SeaProbe) {
+    setProbe(next);
+    setProbeOnLand(coast.current?.isPointInFill(new DOMPoint(next.x, next.y)) ?? false);
   }
   function moveSeaPoint(event: KeyboardEvent<SVGRectElement>) {
     const next = moveProbe(probe, event.key, event.shiftKey, IRELAND_MAP_BOX);
     if (next === undefined) return;
     event.preventDefault();
-    setProbe(next);
+    markSeaPoint(next);
   }
   return (
     <main style={{ maxWidth: 1000, margin: 'auto', padding: '24px 18px' }}>
@@ -182,7 +188,7 @@ export function SurfMap() {
                 />
               )}
             </g>
-            <path d={irelandCoast} fill="#315653" stroke="#86b9ae" strokeWidth="1.3" />
+            <path ref={coast} d={irelandCoast} fill="#315653" stroke="#86b9ae" strokeWidth="1.3" />
             <g fill="#c6e2dc" textAnchor="middle" fontFamily="General Sans, sans-serif">
               <text x="202" y="243" fontSize="18" letterSpacing="4">
                 ÉIRE
@@ -311,7 +317,10 @@ export function SurfMap() {
                     Off {current.name}: {swellReadingLine(spotReading)}
                   </div>
                 )}
-                {ready.load === 'ready' && probe && (
+                {ready.load === 'ready' && probe && probeOnLand && (
+                  <div>The marked point is on land.</div>
+                )}
+                {ready.load === 'ready' && probe && !probeOnLand && (
                   <div>At the marked point: {swellReadingLine(probeReading)}</div>
                 )}
               </div>
