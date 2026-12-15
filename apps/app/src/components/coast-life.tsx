@@ -4,22 +4,25 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { coastArt } from '@tonnta/data';
+import { buoyMotion, coastArt } from '@tonnta/data';
+import type { HourlyConditions } from '@tonnta/types';
 
 const rhythms = {
-  buoy: { duration: 4200, delay: 0, period: 4200 },
+  buoy: { duration: 0, delay: 0, period: 0 },
   lion: { duration: 4100, delay: 6000, period: 32000 },
   porpoise: { duration: 1600, delay: 17000, period: 45000 },
 };
 
 type Kind = keyof typeof rhythms;
 
-function useCycle(kind: Kind, still: boolean) {
+function useCycle(kind: Kind, still: boolean, cycle: number) {
   const progress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     progress.setValue(0);
     if (still) return undefined;
-    const { duration, delay, period } = rhythms[kind];
+    const { delay, period } = rhythms[kind];
+    const duration = kind === 'buoy' ? cycle : rhythms[kind].duration;
+    if (!duration) return undefined;
     const motion = Animated.timing(progress, {
       duration,
       toValue: 1,
@@ -43,19 +46,23 @@ function useCycle(kind: Kind, still: boolean) {
       clearTimeout(timer);
       motion.stop();
     };
-  }, [kind, still, progress]);
+  }, [kind, still, progress, cycle]);
   return progress;
 }
 
-function movement(kind: Kind, progress: Animated.Value) {
+function movement(
+  kind: Kind,
+  progress: Animated.Value,
+  { lift, tilt }: ReturnType<typeof buoyMotion>
+) {
   if (kind === 'buoy') {
     const inputRange = [0, 0.25, 0.5, 0.75, 1];
     return [
-      { translateY: progress.interpolate({ inputRange, outputRange: [0, -3, 0, 3, 0] }) },
+      { translateY: progress.interpolate({ inputRange, outputRange: [0, -lift, 0, lift, 0] }) },
       {
         rotate: progress.interpolate({
           inputRange,
-          outputRange: ['-4deg', '0deg', '4deg', '0deg', '-4deg'],
+          outputRange: [-tilt + 'deg', '0deg', tilt + 'deg', '0deg', -tilt + 'deg'],
         }),
       },
     ];
@@ -90,12 +97,14 @@ function movement(kind: Kind, progress: Animated.Value) {
 }
 
 interface CoastLifeProps {
+  hour: HourlyConditions | undefined;
   night: boolean;
   still: boolean;
   storm: boolean;
 }
 
 interface FigureProps {
+  hour?: HourlyConditions | undefined;
   kind: Kind;
   night: boolean;
   still: boolean;
@@ -106,8 +115,9 @@ const positions = { buoy: '75%', lion: '24%', porpoise: '45%' } satisfies Record
   `${number}%`
 >;
 
-function Figure({ kind, night, still }: FigureProps) {
-  const progress = useCycle(kind, still);
+function Figure({ kind, night, still, hour }: FigureProps) {
+  const motion = buoyMotion(hour);
+  const progress = useCycle(kind, still, motion.duration);
   return (
     <Animated.View
       testID={`coast-${kind}`}
@@ -116,7 +126,7 @@ function Figure({ kind, night, still }: FigureProps) {
         left: positions[kind],
         marginLeft: -32,
         bottom: -48,
-        transform: movement(kind, progress),
+        transform: movement(kind, progress, motion),
       }}
     >
       <Svg width={64} height={96} viewBox="-32 -48 64 96">
@@ -134,11 +144,11 @@ function Figure({ kind, night, still }: FigureProps) {
   );
 }
 
-export function CoastLife({ night, still, storm }: CoastLifeProps) {
+export function CoastLife({ hour, night, still, storm }: CoastLifeProps) {
   return (
     <>
       <View style={styles.waterline}>
-        <Figure kind="buoy" night={night} still={still} />
+        <Figure hour={hour} kind="buoy" night={night} still={still} />
         {still || storm ? null : (
           <>
             <Figure kind="lion" night={night} still={still} />

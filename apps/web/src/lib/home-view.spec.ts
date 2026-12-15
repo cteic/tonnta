@@ -352,3 +352,14 @@ describe('Surf site screen', () => {
     expect(html).toContain('In an emergency call 112 or 999 and ask for the Coast Guard.');
   });
 });
+
+it('drives the Éirí buoy from the current period and holds it still without a reading', () => {
+  const conditions = goConditions();
+  const live = render(createElement(HomeView, { conditions }), 'eiri');
+  expect(live).toContain('--cycle:9000ms');
+  expect(live.match(/class="tonnta-sea-band"/g)).toHaveLength(3);
+  delete conditions.currentHour;
+  const missing = render(createElement(HomeView, { conditions }), 'eiri');
+  expect(missing).toContain('--cycle:0ms');
+  expect(missing).not.toContain('class="coast-fall"');
+});

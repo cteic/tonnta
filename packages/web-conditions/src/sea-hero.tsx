@@ -2,10 +2,8 @@
 
 import {
   boardTag,
-  SEA_BAND_DRIFT,
+  driftingBands,
   SEA_BAND_HEIGHT,
-  seaBandPath,
-  seaBands,
   surfFactsLine,
   surfHourFacts,
 } from '@tonnta/data';
@@ -48,8 +46,7 @@ export function SeaBands({
 }) {
   const resolved =
     colour ?? (verdict === undefined ? undefined : VERDICT_SEA[verdict]) ?? '#557D86';
-  const bands = seaBands(hour);
-  const width = SEA_BAND_DRIFT;
+  const bands = driftingBands(hour);
 
   return (
     <div aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
@@ -65,17 +62,17 @@ export function SeaBands({
             bottom: 0,
             height: SEA_BAND_HEIGHT,
             animation: `tonntaDrift ${band.durationS}s linear infinite`,
-            width: width * 2,
+            width: band.travel * 2,
           }}
         >
           <svg
-            width={width * 2}
+            width={band.travel * 2}
             height={SEA_BAND_HEIGHT}
-            viewBox={`0 0 ${width * 2} ${SEA_BAND_HEIGHT}`}
+            viewBox={`0 0 ${band.travel * 2} ${SEA_BAND_HEIGHT}`}
             preserveAspectRatio="none"
             style={{ display: 'block', height: '100%', width: '100%' }}
           >
-            <path d={seaBandPath(band, width * 2)} fill={resolved} opacity={band.opacity} />
+            <path d={band.path} fill={resolved} opacity={band.opacity} />
           </svg>
         </div>
       ))}

@@ -13,7 +13,7 @@ export { firstLightLabel, headlineFor } from './headline';
 export type { Headline } from './headline';
 export { formatDayName, formatHour, formatHourRange } from './time-format';
 export { forecastWeather, THUNDERSTORM_REASON, isThunderstorm, seaTempBand } from './weather';
-export { coastArt } from './coast-art';
+export { cloudBanks, coastArt } from './coast-art';
 export type { ForecastWeather, SeaTemp, SeaTempBand } from './weather';
 export type { SunTimes } from './daylight';
 export { seaStateFor } from './sea-state';
@@ -35,13 +35,22 @@ export {
 export type { DayFactsText, SurfChip, SurfHourFacts } from './surf-facts';
 export { firstLightHeading, nightWords } from './night-words';
 export type { NightWords } from './night-words';
-export { SEA_BAND_DRIFT, SEA_BAND_HEIGHT, seaBandPath, seaBands } from './sea-bands';
+export {
+  buoyMotion,
+  driftingBands,
+  COAST_HEIGHT,
+  SEA_BAND_DRIFT,
+  SEA_BAND_HEIGHT,
+  seaBandPath,
+  seaBands,
+} from './sea-bands';
 export type { SeaBand } from './sea-bands';
 export {
   DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
   skyAboveHorizon,
+  skyTextBackdrop,
   solarScene,
   sunPosition,
 } from './solar';

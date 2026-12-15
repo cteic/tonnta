@@ -17,15 +17,17 @@ import Svg, {
 
 import {
   beachLandmark,
+  cloudBanks,
+  COAST_HEIGHT,
   DISC_DIAMETER_PX,
   discLiftPx,
+  discTopPx,
+  driftingBands,
   moonCraterCircles,
   moonLitPath,
-  SEA_BAND_DRIFT,
   SEA_BAND_HEIGHT,
-  seaBandPath,
-  seaBands,
   skyAboveHorizon,
+  skyTextBackdrop,
 } from '@tonnta/data';
 import type { forecastWeather, MoonPhase, SolarScene } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
@@ -116,31 +118,28 @@ function WeatherVeil({ sky, width, height, night }: Size & { sky: Sky; night: bo
           opacity={sky === 'storm' ? 0.55 : 0.32}
         />
       )}
-      {sky === 'fog'
-        ? [20, 38, 53, 61].map((y) => (
-            <Rect
-              key={y}
-              x={0}
-              y={height - y}
-              width={width}
-              height={5}
-              rx={2}
-              fill={colour}
-              opacity={0.23}
-            />
-          ))
-        : [0.09, 0.83, 0.45]
-            .slice(0, sky === 'partial' ? 2 : 3)
-            .map((fraction, index) => (
-              <Path
-                key={fraction}
-                d="M-65 0 Q-62 -14 -40 -12 C-41 -27 -14 -33 -5 -21 C8 -38 37 -31 38 -14 Q62 -14 69 0 Z"
-                x={fraction * width}
-                y={height - 32 - index * 14}
-                fill={colour}
-                opacity={0.35}
-              />
-            ))}
+      {sky === 'fog' ? (
+        [20, 38, 53, 61].map((y) => (
+          <Rect
+            key={y}
+            x={0}
+            y={height - y}
+            width={width}
+            height={5}
+            rx={2}
+            fill={colour}
+            opacity={0.23}
+          />
+        ))
+      ) : (
+        <G
+          transform={`translate(0 ${height - 10 - Math.min(90, width * 0.26)}) scale(${width / 640} ${Math.min(90, width * 0.26) / 200})`}
+        >
+          {cloudBanks(sky === 'partial').map(({ d, opacity }) => (
+            <Path key={d} d={d} fill={colour} opacity={opacity} />
+          ))}
+        </G>
+      )}
     </G>
   );
 }
@@ -156,7 +155,7 @@ export const WATER_TEXT = '#EDEDE2';
 export const WATER_TEXT_MUTED = 'rgba(214, 224, 219, 0.8)';
 
 /** How tall the sea bands sit at the bottom of the card. */
-export const SEA_BANDS_TALL = 140;
+export const SEA_BANDS_TALL = COAST_HEIGHT;
 
 interface Size {
   width: number;
@@ -187,7 +186,10 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
   const landmark = beachLandmark(spotId);
   const [size, onLayout] = useSize();
   const landmarkWidth = Math.min((size?.width ?? 0) * 0.39, 195);
+  const hidden = scene.disc === 'moon' && discTopPx(scene) <= 0;
   const veiled = sky !== undefined && sky !== 'clear' && sky !== 'partial';
+  const backdrop = skyTextBackdrop(scene, veiled);
+  const discOpacity = veiled ? 0.25 : 1;
   const sun = scene.disc === 'sun';
   const radius = DISC_DIAMETER_PX[scene.disc] / 2;
   const lift = discLiftPx(scene);
@@ -195,7 +197,7 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
   return (
     <View
       pointerEvents="none"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
       onLayout={onLayout}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -232,8 +234,9 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
             width={size.width}
             height={18 + scene.glow * 26}
             fill="url(#glow)"
+            opacity={sun ? 1 : 0}
           />
-          <G opacity={veiled ? 0.25 : 1}>
+          <G opacity={hidden ? 0 : discOpacity}>
             <Circle
               testID="eiri-disc"
               cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
@@ -278,12 +281,31 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
               opacity={0.35 + scene.glow * 0.65}
             />
           ) : (
-            <Rect y={size.height - 12} height={12} width={size.width} fill="url(#nightFade)" />
+            <Rect y={size.height - 24} height={24} width={size.width} fill="url(#nightFade)" />
           )}
         </Svg>
       )}
       {size && (sky === 'rain' || sky === 'storm' || sky === 'snow') ? (
         <Precipitation {...size} snow={sky === 'snow'} still={reduceMotion} />
+      ) : null}
+      {size && backdrop.opacity > 0 ? (
+        <Svg width={size.width} height={size.height} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="textFade" x1="0" x2="0" y1="0" y2="1">
+              <Stop
+                offset={Math.max(0, 1 - 70 / size.height)}
+                stopColor={backdrop.colour}
+                stopOpacity={backdrop.opacity}
+              />
+              <Stop
+                offset={Math.max(0, 1 - 12 / size.height)}
+                stopColor={backdrop.colour}
+                stopOpacity={0}
+              />
+            </LinearGradient>
+          </Defs>
+          <Rect width={size.width} height={size.height} fill="url(#textFade)" />
+        </Svg>
       ) : null}
       {size === undefined ||
       sun ||
@@ -413,7 +435,7 @@ interface EiriSeaProps {
 /** The living sea bands along the bottom of the card, drifting unless motion is reduced. */
 export function EiriSea({ hour, colour, night, storm }: EiriSeaProps) {
   const reduceMotion = useReduceMotion();
-  const bands = seaBands(hour);
+  const bands = driftingBands(hour);
   return (
     <View
       pointerEvents="none"
@@ -432,27 +454,29 @@ export function EiriSea({ hour, colour, night, storm }: EiriSeaProps) {
       {bands.map((band) => (
         <DriftingBand
           key={band.offsetY}
-          d={seaBandPath(band, SEA_BAND_DRIFT * 2)}
+          d={band.path}
+          travel={band.travel}
           durationS={band.durationS}
           opacity={band.opacity}
           colour={colour}
           still={reduceMotion}
         />
       ))}
-      <CoastLife night={night} storm={storm} still={reduceMotion} />
+      <CoastLife hour={hour} night={night} storm={storm} still={reduceMotion} />
     </View>
   );
 }
 
 interface DriftingBandProps {
   d: string;
+  travel: number;
   durationS: number;
   opacity: number;
   colour: string;
   still: boolean;
 }
 
-function DriftingBand({ d, durationS, opacity, colour, still }: DriftingBandProps) {
+function DriftingBand({ d, travel, durationS, opacity, colour, still }: DriftingBandProps) {
   const shift = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (still) {
@@ -461,7 +485,8 @@ function DriftingBand({ d, durationS, opacity, colour, still }: DriftingBandProp
     }
     const drift = Animated.loop(
       Animated.timing(shift, {
-        toValue: -SEA_BAND_DRIFT,
+        toValue: -travel,
+        isInteraction: false,
         duration: durationS * 1000,
         easing: Easing.linear,
         useNativeDriver: true,
@@ -469,22 +494,22 @@ function DriftingBand({ d, durationS, opacity, colour, still }: DriftingBandProp
     );
     drift.start();
     return () => drift.stop();
-  }, [durationS, still, shift]);
+  }, [durationS, still, shift, travel]);
   return (
     <Animated.View
       style={{
         position: 'absolute',
         left: 0,
         bottom: 0,
-        width: SEA_BAND_DRIFT * 2,
+        width: travel * 2,
         height: SEA_BANDS_TALL,
         transform: [{ translateX: shift }],
       }}
     >
       <Svg
-        width={SEA_BAND_DRIFT * 2}
+        width={travel * 2}
         height={SEA_BANDS_TALL}
-        viewBox={`0 0 ${SEA_BAND_DRIFT * 2} ${SEA_BAND_HEIGHT}`}
+        viewBox={`0 0 ${travel * 2} ${SEA_BAND_HEIGHT}`}
         preserveAspectRatio="none"
       >
         <Path d={d} fill={colour} opacity={opacity} />

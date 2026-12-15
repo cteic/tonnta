@@ -1,4 +1,4 @@
-import { moonPhase } from './lunar';
+import { moonAltitude, moonPhase } from './lunar';
 import type { MoonPhase } from './lunar';
 
 /**
@@ -29,6 +29,7 @@ export interface SolarScene {
   disc: 'sun' | 'moon';
   /** Disc height above the horizon, 0 (on it) – 1 (high). */
   discAltitude01: number;
+  moonElevation: number;
   /** The moon's phase at this instant, seen from this latitude, for drawing the night disc. */
   moon: MoonPhase;
 }
@@ -85,7 +86,7 @@ function classify(altitudeDeg: number, rising: boolean): SkyPhase {
 
 const SCENES: Record<
   SkyPhase,
-  Omit<SolarScene, 'phase' | 'altitudeDeg' | 'rising' | 'discAltitude01' | 'moon'>
+  Omit<SolarScene, 'phase' | 'altitudeDeg' | 'rising' | 'discAltitude01' | 'moonElevation' | 'moon'>
 > = {
   night: {
     skyStops: ['#080D1A', '#0E1428', '#131F2A'],
@@ -107,15 +108,15 @@ const SCENES: Record<
     skyStops: ['#1D2440', '#4C3A52', '#C47A3A', '#E8A33D'],
     water: '#12333A',
     text: '#FFF6E6',
-    textMuted: 'rgba(255, 240, 216, 0.85)',
+    textMuted: '#FFF6E6',
     glow: 1,
     disc: 'sun',
   },
   day: {
-    skyStops: ['#5E7A88', '#84A0AC', '#AEC4CA'],
+    skyStops: ['#88A3AE', '#9CB7BD', '#BDCFCE'],
     water: '#2E5561',
     text: '#0F2229',
-    textMuted: 'rgba(18, 42, 51, 0.78)',
+    textMuted: '#0F2229',
     glow: 0.15,
     disc: 'sun',
   },
@@ -123,7 +124,7 @@ const SCENES: Record<
     skyStops: ['#28304E', '#6D4250', '#C4553B', '#E08A4A'],
     water: '#1C3F42',
     text: '#FFF2E2',
-    textMuted: 'rgba(255, 234, 212, 0.85)',
+    textMuted: '#FFF2E2',
     glow: 0.9,
     disc: 'sun',
   },
@@ -141,9 +142,11 @@ export function solarScene(date: Date, latitude: number, longitude: number): Sol
   const { altitudeDeg, rising } = sunPosition(date, latitude, longitude);
   const phase = classify(altitudeDeg, rising);
   const base = SCENES[phase];
-  const discAltitude01 = Math.min(1, Math.max(0, altitudeDeg / 45));
+  const moonElevation = base.disc === 'moon' ? moonAltitude(date, latitude, longitude) : 0;
+  const elevation = base.disc === 'moon' ? moonElevation : altitudeDeg;
+  const discAltitude01 = Math.min(1, Math.max(0, elevation / 45));
   const moon = moonPhase(date, latitude);
-  return { phase, altitudeDeg, rising, discAltitude01, moon, ...base };
+  return { phase, altitudeDeg, rising, discAltitude01, moonElevation, moon, ...base };
 }
 
 export interface SkyStop {
@@ -171,7 +174,9 @@ export function skyAboveHorizon(scene: SolarScene): SkyStop[] {
  * the horizon sits 6px up; the highest sun sits 156px up.
  */
 export function discLiftPx(scene: SolarScene): number {
-  return Math.round(6 + Math.min(150, scene.discAltitude01 * 260));
+  if (scene.disc === 'moon')
+    return Math.round(Math.max(-54, Math.min(64, scene.moonElevation * 2 - 15)));
+  return Math.round(6 + scene.discAltitude01 * 54);
 }
 
 /** How wide the disc is drawn: the sun is larger than the moon. */
@@ -184,4 +189,11 @@ export const DISC_DIAMETER_PX = { sun: 46, moon: 30 } as const;
  */
 export function discTopPx(scene: SolarScene): number {
   return discLiftPx(scene) + DISC_DIAMETER_PX[scene.disc];
+}
+
+export function skyTextBackdrop(scene: SolarScene, veiled: boolean) {
+  if (scene.phase === 'day') return { colour: '#D5E6E6', opacity: veiled ? 0.36 : 0 };
+  if (scene.phase === 'sunrise' || scene.phase === 'sunset')
+    return { colour: '#21192C', opacity: veiled ? 0.65 : 0.43 };
+  return { colour: '#091528', opacity: veiled ? 0.48 : 0.1 };
 }

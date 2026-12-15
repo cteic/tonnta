@@ -4,7 +4,14 @@ import { expect } from 'vitest';
 import type { HourlyConditions, WindState } from '@tonnta/types';
 
 import type { SeaBand } from './sea-bands';
-import { SEA_BAND_HEIGHT, seaBandPath, seaBands } from './sea-bands';
+import {
+  buoyMotion,
+  driftingBands,
+  SEA_BAND_DRIFT,
+  SEA_BAND_HEIGHT,
+  seaBandPath,
+  seaBands,
+} from './sea-bands';
 
 const feature = await loadFeature('./sea-bands.feature');
 
@@ -91,6 +98,48 @@ describeFeature(feature, ({ Scenario }) => {
     Then("the path starts at the band's line and ends closed at the bottom", () => {
       expect(path.startsWith('M0 128')).toBe(true);
       expect(path.endsWith(`V ${SEA_BAND_HEIGHT} H 0 Z`)).toBe(true);
+    });
+  });
+  Scenario('Every drifting layer loops seamlessly', ({ Given, When, Then }) => {
+    let hours: HourlyConditions[] = [];
+    let loops: ReturnType<typeof driftingBands>[] = [];
+    Given('offshore swell and onshore chop', () => {
+      hours = [hourOf(1, 'offshore'), hourOf(1, 'onshore')];
+    });
+    When('I compare the loop boundaries', () => {
+      loops = hours.map(driftingBands);
+    });
+    Then('each layer travels whole waves at the native speed', () => {
+      expect(loops).toHaveLength(2);
+      loops.forEach((layers, i) => {
+        const originals = seaBands(hours[i]);
+        expect(layers).toHaveLength(3);
+        layers.forEach((layer, j) => {
+          const band = originals[j];
+          if (!band) throw new Error('Missing layer');
+          expect(Number.isInteger(layer.travel / band.wavelength)).toBe(true);
+          expect(layer.travel / layer.durationS).toBeCloseTo(SEA_BAND_DRIFT / band.durationS);
+          expect(layer.path).toBe(seaBandPath(band, layer.travel * 2));
+        });
+      });
+    });
+  });
+  Scenario('The buoy responds to swell', ({ Given, When, Then }) => {
+    let hours: (HourlyConditions | undefined)[] = [];
+    let motion: ReturnType<typeof buoyMotion>[] = [];
+    Given('a calm sea, a swell and a missing hour', () => {
+      hours = [hourOf(0, 'glassy'), hourOf(0.8, 'offshore'), undefined, hourOf(10, 'onshore')];
+    });
+    When('I compare buoy motion', () => {
+      motion = hours.map(buoyMotion);
+    });
+    Then('swell drives a bounded bob and missing readings stay still', () => {
+      expect(motion[0]?.duration).toBe(0);
+      expect(motion[1]?.duration).toBe(8000);
+      expect(motion[1]?.lift).toBeCloseTo(2.4);
+      expect(motion[2]?.lift).toBe(0);
+      expect(motion[3]?.lift).toBe(4);
+      expect(buoyMotion({ waveHeightM: 1, wavePeriodS: 12 }).duration).toBe(12000);
     });
   });
 });

@@ -30,10 +30,10 @@ import { EiriSea, EiriSky, SEA_BANDS_TALL, WATER_TEXT, WATER_TEXT_MUTED } from '
  */
 
 /** Least room under the words, for a sun or moon sitting on the horizon. */
-const SKY_CLEARANCE = 118;
+const SKY_CLEARANCE = 70;
 
 /** Gap kept between the top of the disc and the words above it. */
-const DISC_GAP = 24;
+const DISC_GAP = 12;
 
 /** The website's warm eyebrow over the wave height. */
 const EYEBROW_WARM = '#FFE0AA';
@@ -183,7 +183,7 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
         fontWeight="600"
         letterSpacing={3.6}
         textTransform="uppercase"
-        color={EYEBROW_WARM}
+        color={scene.phase === 'day' ? scene.text : EYEBROW_WARM}
       >
         Tonnta · Waves now
       </Text>

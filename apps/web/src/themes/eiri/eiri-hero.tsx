@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from 'react';
 import {
   beachLandmark,
   buoyChip,
+  COAST_HEIGHT,
   DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
@@ -16,6 +17,7 @@ import {
   nextTideAfter,
   placeStars,
   skyAboveHorizon,
+  skyTextBackdrop,
   solarScene,
   surfChips,
   tideChip,
@@ -183,7 +185,7 @@ function GlassChip({ value, label, scene }: { value: string; label: string; scen
       </b>
       <span
         style={{
-          fontSize: 9.5,
+          fontSize: 10,
           letterSpacing: '0.1em',
           textTransform: 'uppercase',
           color: scene.textMuted,
@@ -212,6 +214,7 @@ export function EiriHero({
   const landmark = beachLandmark(spotId);
   const weather = forecastWeather(hour?.weatherCode);
   const veiled = weather !== undefined && weather.sky !== 'clear' && weather.sky !== 'partial';
+  const backdrop = skyTextBackdrop(scene, veiled);
   const moonlit = scene.disc === 'moon';
   const facts = surfHourFacts(hour);
   const tag = boardTag(board);
@@ -225,7 +228,7 @@ export function EiriHero({
         position: 'relative',
         overflow: 'hidden',
         background: scene.water,
-        paddingBottom: 140,
+        paddingBottom: COAST_HEIGHT,
         maxWidth: 720,
         margin: '0 auto',
         borderRadius: 12,
@@ -233,7 +236,14 @@ export function EiriHero({
       }}
     >
       {/* sky: ends at the horizon, so a low sun or moon sits clear of the stat chips */}
-      <div style={{ position: 'relative', background: skyGradient(scene) }}>
+      <div
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          background: skyGradient(scene),
+          isolation: 'isolate',
+        }}
+      >
         {!veiled && <NightStars scene={scene} />}
         {/* sun / moon */}
         <div
@@ -244,6 +254,7 @@ export function EiriHero({
             position: 'absolute',
             left: scene.phase === 'day' ? '76%' : '50%',
             bottom: discLiftPx(scene),
+            visibility: moonlit && discTopPx(scene) <= 0 ? 'hidden' : undefined,
             width: DISC_DIAMETER_PX[scene.disc],
             height: DISC_DIAMETER_PX[scene.disc],
             transform: 'translateX(-50%)',
@@ -279,6 +290,16 @@ export function EiriHero({
           </svg>
         )}
         <WeatherSky weather={weather} night={moonlit} />
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            opacity: backdrop.opacity,
+            background: `linear-gradient(${backdrop.colour} calc(100% - 70px), transparent calc(100% - 12px))`,
+          }}
+        />
         {/* horizon line + glow */}
         {moonlit ? (
           <div
@@ -287,8 +308,8 @@ export function EiriHero({
             style={{
               position: 'absolute',
               inset: 'auto 0 0',
-              height: 12,
-              background: `linear-gradient(transparent, ${scene.water})`,
+              height: 24,
+              background: `linear-gradient(transparent, ${scene.water} 90%)`,
             }}
           />
         ) : (
@@ -317,7 +338,7 @@ export function EiriHero({
             maxWidth: 720,
             margin: '0 auto',
             // keep the words clear of the disc, however high the sun climbs
-            padding: `18px 16px max(68px, ${discTopPx(scene) + 24}px)`,
+            padding: `10px 12px max(70px, ${discTopPx(scene) + 12}px)`,
           }}
         >
           {night !== undefined ? (
@@ -333,7 +354,7 @@ export function EiriHero({
                   fontWeight: 600,
                   letterSpacing: '0.3em',
                   textTransform: 'uppercase',
-                  color: '#FFE0AA',
+                  color: scene.phase === 'day' ? scene.text : '#FFE0AA',
                 }}
               >
                 Tonnta · Waves now
@@ -387,7 +408,7 @@ export function EiriHero({
               ) : null}
             </div>
           )}
-          <div style={{ marginTop: 16 }}>
+          <div style={{ marginTop: 12 }}>
             {' '}
             {weather && (
               <div className="coast-label" style={{ color: scene.text }}>
@@ -442,10 +463,10 @@ export function EiriHero({
         </div>
       )}
 
-      <div aria-hidden className="coast-bands">
+      <div aria-hidden className="coast-bands" style={{ height: COAST_HEIGHT }}>
         <SeaBands hour={hour} colour={seaColour} />
       </div>
-      <Coast night={moonlit} weather={weather} />
+      <Coast hour={hour} night={moonlit} weather={weather} />
     </header>
   );
 }

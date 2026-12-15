@@ -13,7 +13,7 @@ function shape(fill: string, d: string): CoastPath {
 const lion = [
   shape(
     '#000000',
-    'M-12 3 Q-9 -5 -13 -14 L-15 -20 Q-14 -23 -11 -21 C-9 -33 9 -33 11 -21 Q15 -24 14 -18 L12 -13 Q9 -4 13 3Z M-7 -20v1.5h1.5V-20Z M4 -20v1.5h1.5V-20Z'
+    'M-12 3 Q-9 -5 -13 -14 L-15 -20 Q-14 -23 -11 -21 C-9 -33 9 -33 11 -21 Q15 -24 14 -18 L12 -13 Q9 -4 13 3Z'
   ),
   shape(
     '#000000',
@@ -44,4 +44,21 @@ export function coastArt(kind: 'buoy' | 'lion' | 'porpoise', night: boolean): Co
     shape(night ? '#ffdf84' : '#ff922f', 'M-2.7 -34V-37A2.7 2.7 0 0 1 2.7 -37V-34Z'),
     shape(cream, 'M-1.6 -35V-38H0V-35Z M-14 0Q0 2 14 0Q3 5 -14 0'),
   ];
+}
+
+export function cloudBanks(partial: boolean) {
+  return [
+    {
+      opacity: 0.36,
+      d: 'M-50 72Q-20 42 17 51Q47 5 97 41Q121 32 141 56Q183 57 202 72Q65 78 -50 72Z',
+    },
+    {
+      opacity: 0.45,
+      d: 'M374 121Q401 102 428 106Q451 64 498 85Q525 37 588 81Q630 51 683 84V121Q522 128 374 121Z',
+    },
+    {
+      opacity: 0.23,
+      d: 'M-30 114Q83 70 127 96Q179 36 254 70Q339 0 432 85Q546 50 687 92V135Q236 108 -30 114Z',
+    },
+  ].slice(0, partial ? 2 : 3);
 }

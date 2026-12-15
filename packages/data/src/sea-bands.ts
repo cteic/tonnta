@@ -67,3 +67,34 @@ export function seaBandPath(band: SeaBand, width: number): string {
   d += ` V ${SEA_BAND_HEIGHT} H 0 Z`;
   return d;
 }
+
+export const COAST_HEIGHT = 140;
+
+export function driftingBands(hour: HourlyConditions | undefined) {
+  return seaBands(hour).map((band) => {
+    const travel = Math.ceil(SEA_BAND_DRIFT / band.wavelength) * band.wavelength;
+    return {
+      travel,
+      path: seaBandPath(band, travel * 2),
+      durationS: (band.durationS * travel) / SEA_BAND_DRIFT,
+      opacity: band.opacity,
+      offsetY: band.offsetY,
+    };
+  });
+}
+
+export function buoyMotion(
+  hour: Pick<HourlyConditions, 'waveHeightM' | 'wavePeriodS'> | undefined
+) {
+  const height = hour?.waveHeightM;
+  const period = hour?.wavePeriodS;
+  if (height === undefined || !Number.isFinite(height) || height <= 0) {
+    return { lift: 0, tilt: 0, duration: 0 };
+  }
+  const lift = Math.min(4, height * 3);
+  const duration =
+    period !== undefined && Number.isFinite(period) && period > 0
+      ? Math.round(Math.max(3, Math.min(18, period)) * 1000)
+      : 6000;
+  return { lift, tilt: lift * 1.5, duration };
+}
