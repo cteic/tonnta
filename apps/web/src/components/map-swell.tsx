@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { IRELAND_MAP_BOX } from '@tonnta/data';
@@ -16,7 +15,15 @@ import {
 import type { SeaField, SwellMapManifest, TileName } from '@tonnta/swell-map';
 
 import { loadFramePixels } from '@/components/swell-map-view';
-import { frameIndexNearest, frameUrl, latestManifestUrl } from '@/lib/swell-map';
+import {
+  crestShape,
+  frameIndexNearest,
+  frameKey,
+  frameLoad,
+  frameUrl,
+  latestManifestUrl,
+} from '@/lib/swell-map';
+import type { FrameLoad } from '@/lib/swell-map';
 
 /** End-to-end builds draw an invented run, so captures do not depend on the network. */
 const SAMPLE_RUN = process.env.NEXT_PUBLIC_E2E === '1';
@@ -32,6 +39,7 @@ export type MapSwellState =
       status: 'ready';
       manifest: SwellMapManifest;
       field: SeaField | undefined;
+      frame: FrameLoad;
       frameIndex: number;
       sample: boolean;
     };
@@ -50,6 +58,7 @@ export function useMapSwell(): MapSwell {
   const [tile, setTile] = useState<TileName>('swell1');
   const [frameIndex, setFrameIndex] = useState(0);
   const [pixels, setPixels] = useState<{ key: string; bytes: Uint8ClampedArray }>();
+  const [failedKey, setFailedKey] = useState<string>();
   const frames = useRef(new Map<string, Promise<Uint8ClampedArray>>());
 
   useEffect(() => {
@@ -94,26 +103,33 @@ export function useMapSwell(): MapSwell {
       })
       .catch(() => {
         frames.current.delete(key);
-        if (!cancelled) setFailed(true);
+        if (!cancelled) setFailedKey(key);
       });
     return () => {
       cancelled = true;
     };
   }, [manifest, frameIndex]);
 
+  const selected = manifest === undefined ? undefined : frameKey(manifest, frameIndex);
   const field = useMemo(() => {
-    if (manifest === undefined || pixels === undefined) return undefined;
+    if (manifest === undefined || pixels === undefined || pixels.key !== selected) return undefined;
     if (!manifest.tiles.includes(tile)) return undefined;
     try {
       return seaField(decodeTile(pixels.bytes, manifest, tile));
     } catch {
       return undefined;
     }
-  }, [manifest, pixels, tile]);
+  }, [manifest, pixels, tile, selected]);
 
   let state: MapSwellState = { status: 'loading' };
   if (manifest !== undefined) {
-    state = { status: 'ready', manifest, field, frameIndex, sample: SAMPLE_RUN };
+    const frame = frameLoad({
+      selected,
+      loaded: pixels?.key,
+      failed: failedKey,
+      decoded: field !== undefined,
+    });
+    state = { status: 'ready', manifest, field, frame, frameIndex, sample: SAMPLE_RUN };
   } else if (failed) {
     state = { status: 'unavailable' };
   }
@@ -123,15 +139,6 @@ export function useMapSwell(): MapSwell {
 interface MapSwellLayerProps {
   field: SeaField;
   manifest: SwellMapManifest;
-}
-
-function crestStyle(index: number, periodS: number, heightM: number): CSSProperties {
-  const style: Record<string, string> = {
-    '--crest-time': `${(3.5 + periodS * 0.28).toFixed(1)}s`,
-    '--crest-delay': `${(-((index * 1.618) % 1) * 9).toFixed(2)}s`,
-    '--crest-opacity': Math.min(0.85, 0.3 + heightM * 0.14).toFixed(2),
-  };
-  return style;
 }
 
 /** The sea under the Ireland map: flat bands by swell height, crests across the travel. */
@@ -150,18 +157,10 @@ export function MapSwellLayer({ field, manifest }: MapSwellLayerProps) {
         />
       ))}
       {crests.map((crest, index) => {
-        const half = crest.length / 2;
+        const shape = crestShape(crest, index);
         return (
-          <g
-            key={`${crest.x}-${crest.y}`}
-            transform={`translate(${crest.x} ${crest.y}) rotate(${crest.towardsDeg.toFixed(0)})`}
-          >
-            <path
-              className="map-crest"
-              style={crestStyle(index, crest.periodS, crest.heightM)}
-              d={`M${-half} 0Q0 ${(-crest.length * 0.3).toFixed(1)} ${half} 0Q0 ${(-crest.length * 0.14).toFixed(1)} ${-half} 0z`}
-              fill={CREST_COLOUR}
-            />
+          <g key={`${crest.x}-${crest.y}`} transform={shape.transform}>
+            <path className="map-crest" style={shape.style} d={shape.path} fill={CREST_COLOUR} />
           </g>
         );
       })}

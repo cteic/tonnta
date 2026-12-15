@@ -3,28 +3,16 @@
 import type { MouseEvent } from 'react';
 import { useState } from 'react';
 
-import {
-  compassPoint,
-  groupBreaks,
-  IRELAND_MAP_BOX,
-  irelandCoast,
-  mapPoint,
-  searchBreaks,
-} from '@tonnta/data';
+import { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
 import { readSeaAt } from '@tonnta/swell-map';
-import type { SeaReading } from '@tonnta/swell-map';
 import { useAppTheme } from '@tonnta/web-shell';
 
 import { MapSwellLayer, useMapSwell } from '@/components/map-swell';
 import { spotPath } from '@/lib/spot-links';
-import { frameLabel, TILE_LABELS } from '@/lib/swell-map';
+import { frameLabel, readingLine, TILE_LABELS } from '@/lib/swell-map';
 
-function readingLine(reading: SeaReading | undefined): string {
-  if (reading === undefined) return 'No swell reading here.';
-  if (reading.heightM < 0.05) return 'No swell of this kind here.';
-  return `${reading.heightM.toFixed(1)} m at ${Math.round(reading.periodS)} s from ${compassPoint(reading.fromDeg)}`;
-}
+const SWELL_LOAD_FAILED = 'The swell layer could not be loaded.';
 
 export function SurfMap() {
   const {
@@ -272,12 +260,15 @@ export function SurfMap() {
                 style={{ width: '100%', accentColor: '#ffc26a' }}
               />
               <div aria-live="polite">
-                {current && (
+                {ready.frame === 'failed' && <div>{SWELL_LOAD_FAILED}</div>}
+                {ready.frame === 'ready' && current && (
                   <div>
                     Off {current.name}: {readingLine(spotReading)}
                   </div>
                 )}
-                {probe && <div>At the marked point: {readingLine(probeReading)}</div>}
+                {ready.frame === 'ready' && probe && (
+                  <div>At the marked point: {readingLine(probeReading)}</div>
+                )}
               </div>
               <div style={{ opacity: 0.8 }}>
                 {ready.sample
@@ -288,8 +279,8 @@ export function SurfMap() {
             </div>
           )}
           {swell.state.status === 'unavailable' && (
-            <div style={{ padding: '4px 18px 10px', fontSize: 13 }}>
-              The swell layer could not be loaded.
+            <div role="status" style={{ padding: '4px 18px 10px', fontSize: 13 }}>
+              {SWELL_LOAD_FAILED}
             </div>
           )}
           <div style={{ padding: '0 18px 16px', fontSize: 13 }}>
