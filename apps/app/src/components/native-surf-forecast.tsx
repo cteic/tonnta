@@ -24,6 +24,7 @@ import type { BuoyState } from '@/lib/use-buoy';
 import { useDaylightClock } from '@/lib/use-daylight-clock';
 
 import { ConditionsChart } from './conditions-chart';
+import { HourlyWaves } from './hourly-waves';
 import { Body, Eyebrow } from './screen';
 import { SurfHero } from './surf-hero';
 
@@ -152,6 +153,7 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
           />
         )}
       </YStack>
+      <HourlyWaves hours={outlook.forecastHours} timezone={spot.timezone} now={clock} />
       <ConditionsChart spotId={spot.id} hours={hours} timezone={spot.timezone} />
     </>
   );

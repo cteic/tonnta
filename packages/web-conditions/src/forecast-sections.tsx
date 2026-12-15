@@ -18,6 +18,7 @@ import { useAppTheme } from '@tonnta/web-shell';
 import type { SpotConditions } from './conditions';
 import { ConditionsChart } from './conditions-chart';
 import { compassPoint, formatDayDate, formatDayName, formatHour } from './format';
+import { HourlyWaves } from './hourly-waves';
 
 function cardStyle(tokens: ThemeTokens): React.CSSProperties {
   return {
@@ -211,6 +212,7 @@ export function DayStrip({ conditions }: DayStripProps) {
           Open-Meteo model estimates for open water, not breaking waves at the beach.
         </p>
       </section>
+      <HourlyWaves hours={hours} timezone={timezone} now={evaluatedAt} />
       <ConditionsChart key={forecast.hours[0]?.time} hours={forecast.hours} timezone={timezone} />
     </>
   );
