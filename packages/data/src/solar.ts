@@ -191,6 +191,11 @@ export function discTopPx(scene: SolarScene): number {
   return discLiftPx(scene) + DISC_DIAMETER_PX[scene.disc];
 }
 
+/** True when the scene draws its moon above the horizon, where it can be seen. */
+export function moonDrawn(scene: SolarScene): boolean {
+  return scene.disc === 'moon' && discTopPx(scene) > 0;
+}
+
 export function skyTextBackdrop(scene: SolarScene, veiled: boolean) {
   if (scene.phase === 'day') return { colour: '#D5E6E6', opacity: veiled ? 0.36 : 0 };
   if (scene.phase === 'sunrise' || scene.phase === 'sunset')

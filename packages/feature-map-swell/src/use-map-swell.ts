@@ -54,6 +54,8 @@ export interface MapSwell {
   tile: TileName;
   setTile: (tile: TileName) => void;
   setFrameIndex: (index: number) => void;
+  /** Request the selected frame again after it failed. */
+  retryFrame: () => void;
 }
 
 /** Loads a swell run and decodes the chosen frame and tile. */
@@ -64,6 +66,7 @@ export function useMapSwell(source: SwellSource): MapSwell {
   const [frameIndex, setFrameIndex] = useState(0);
   const [pixels, setPixels] = useState<{ key: string; bytes: Uint8ClampedArray }>();
   const [failedKey, setFailedKey] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
   const frames = useRef(new Map<string, Promise<Uint8ClampedArray>>());
 
   useEffect(() => {
@@ -92,6 +95,7 @@ export function useMapSwell(source: SwellSource): MapSwell {
     if (pending === undefined) {
       pending = source.loadFrame(manifest, frame, frameIndex);
       frames.current.set(key, pending);
+      setFailedKey((current) => (current === key ? undefined : current));
     }
     let cancelled = false;
     pending
@@ -105,7 +109,7 @@ export function useMapSwell(source: SwellSource): MapSwell {
     return () => {
       cancelled = true;
     };
-  }, [source, manifest, frameIndex]);
+  }, [source, manifest, frameIndex, attempt]);
 
   const selected = manifest === undefined ? undefined : frameKey(manifest, frameIndex);
   const field = useMemo(() => {
@@ -131,5 +135,10 @@ export function useMapSwell(source: SwellSource): MapSwell {
   } else if (failed) {
     state = { status: 'unavailable' };
   }
-  return { state, tile, setTile, setFrameIndex };
+  function retryFrame() {
+    if (selected !== undefined) frames.current.delete(selected);
+    setPixels((current) => (current?.key === selected ? undefined : current));
+    setAttempt((current) => current + 1);
+  }
+  return { state, tile, setTile, setFrameIndex, retryFrame };
 }

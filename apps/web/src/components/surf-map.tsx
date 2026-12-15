@@ -1,16 +1,33 @@
 'use client';
 
-import type { MouseEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { useState } from 'react';
 
-import { groupBreaks, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
+import { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
-import { swellAtMapPoint, swellReadingLine, useMapSwell } from '@tonnta/feature-map-swell';
+import {
+  moveProbe,
+  swellAtMapPoint,
+  swellReadingLine,
+  useMapSwell,
+} from '@tonnta/feature-map-swell';
+import type { SeaProbe } from '@tonnta/feature-map-swell';
 import { useAppTheme } from '@tonnta/web-shell';
 
 import { MapSwellLayer, WEB_SWELL_SOURCE } from '@/components/map-swell';
 import { spotPath } from '@/lib/spot-links';
 import { frameLabel, TILE_LABELS } from '@/lib/swell-map';
+
+const RETRY_BUTTON: CSSProperties = {
+  font: 'inherit',
+  cursor: 'pointer',
+  marginLeft: 8,
+  padding: '4px 12px',
+  borderRadius: 999,
+  border: '1px solid rgba(214,224,219,.35)',
+  color: '#E8ECEB',
+  background: 'transparent',
+};
 
 export function SurfMap() {
   const {
@@ -26,7 +43,8 @@ export function SurfMap() {
   const current = highlight ?? results[0];
   const point = current && mapPoint(current);
   const swell = useMapSwell(WEB_SWELL_SOURCE);
-  const [probe, setProbe] = useState<{ x: number; y: number }>();
+  const [probe, setProbe] = useState<SeaProbe>();
+  const [seaFocused, setSeaFocused] = useState(false);
   const ready = swell.state.status === 'ready' ? swell.state : undefined;
   const field = ready?.field;
   const frame = ready?.frame;
@@ -40,6 +58,12 @@ export function SurfMap() {
     if (!svg || !matrix) return;
     const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
     setProbe({ x: at.x, y: at.y });
+  }
+  function moveSeaPoint(event: KeyboardEvent<SVGRectElement>) {
+    const next = moveProbe(probe, event.key, event.shiftKey, IRELAND_MAP_BOX);
+    if (next === undefined) return;
+    event.preventDefault();
+    setProbe(next);
   }
   return (
     <main style={{ maxWidth: 1000, margin: 'auto', padding: '24px 18px' }}>
@@ -135,9 +159,28 @@ export function SurfMap() {
                 width="390"
                 height="486"
                 fill="transparent"
+                tabIndex={0}
+                role="application"
+                aria-label="Sea. Arrow keys move the reading point"
                 onClick={probeSea}
+                onKeyDown={moveSeaPoint}
+                onFocus={() => setSeaFocused(true)}
+                onBlur={() => setSeaFocused(false)}
                 style={{ cursor: field ? 'crosshair' : 'default' }}
               />
+              {seaFocused && (
+                <rect
+                  x="2"
+                  y="2"
+                  width="386"
+                  height="482"
+                  rx="18"
+                  fill="none"
+                  stroke="#ffc26a"
+                  strokeWidth="2"
+                  pointerEvents="none"
+                />
+              )}
             </g>
             <path d={irelandCoast} fill="#315653" stroke="#86b9ae" strokeWidth="1.3" />
             <g fill="#c6e2dc" textAnchor="middle" fontFamily="General Sans, sans-serif">
@@ -254,7 +297,15 @@ export function SurfMap() {
                 style={{ width: '100%', accentColor: '#ffc26a' }}
               />
               <div aria-live="polite">
-                {ready.load === 'failed' && <div>This forecast time could not be loaded.</div>}
+                {ready.load === 'loading' && <div>Loading this forecast time.</div>}
+                {ready.load === 'failed' && (
+                  <div>
+                    This forecast time could not be loaded.
+                    <button type="button" onClick={swell.retryFrame} style={RETRY_BUTTON}>
+                      Retry
+                    </button>
+                  </div>
+                )}
                 {ready.load === 'ready' && current && (
                   <div>
                     Off {current.name}: {swellReadingLine(spotReading)}
@@ -273,7 +324,7 @@ export function SurfMap() {
             </div>
           )}
           {swell.state.status === 'unavailable' && (
-            <div style={{ padding: '4px 18px 10px', fontSize: 13 }}>
+            <div role="status" style={{ padding: '4px 18px 10px', fontSize: 13 }}>
               The swell layer could not be loaded.
             </div>
           )}
