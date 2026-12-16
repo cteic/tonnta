@@ -12,6 +12,8 @@ import {
   resolveTheme,
   spotPlace,
   spotTitle,
+  stackScreenOptions,
+  statusBarStyleFor,
   versionLabel,
 } from './settings';
 
@@ -65,6 +67,21 @@ describeFeature(feature, ({ Scenario }) => {
       expect(resolveTheme('day', 'dark')).toBe('day');
     });
   });
+
+  Scenario(
+    'The Dawn theme keeps the status bar readable on a phone in light mode',
+    ({ Given, Then, And }) => {
+      Given('the theme preference is Dawn', () => undefined);
+      Then('a phone in light mode draws light status bar icons', () => {
+        expect(statusBarStyleFor(resolveTheme('dawn', 'light'))).toBe('light');
+        expect(statusBarStyleFor('day')).toBe('dark');
+      });
+      And('the status bar icons stay light on every other screen', () => {
+        expect(stackScreenOptions(resolveTheme('dawn', 'light')).statusBarStyle).toBe('light');
+        expect(stackScreenOptions('day').statusBarStyle).toBe('dark');
+      });
+    }
+  );
 
   Scenario('The version line names the code that is running', ({ Given, Then, And }) => {
     const base = { appVersion: '1.0.0', buildNumber: '4' };
