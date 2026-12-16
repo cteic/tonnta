@@ -18,6 +18,9 @@ on:
       - 'scripts/swell-map/**'
       - '.github/workflows/swell-map.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: swell-map-${{ github.event_name }}
   cancel-in-progress: false
@@ -26,7 +29,22 @@ env:
   WORKER_URL: https://tonnta-worker.pete-9c4.workers.dev
 
 jobs:
+  route-schedule:
+    # GitHub schedules start on the default branch (dev). Production only
+    # accepts main, so forward the schedule without accessing that environment.
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Queue the main workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run swell-map.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   test:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -44,7 +62,8 @@ jobs:
 
   publish:
     needs: test
-    if: github.event_name != 'pull_request'
+    # A forwarded run still needs the existing production approval and secrets.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production
