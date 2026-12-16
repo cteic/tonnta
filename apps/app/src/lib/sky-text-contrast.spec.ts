@@ -18,6 +18,16 @@ function mix(under: Rgb, over: Rgb, share: number): Rgb {
   ];
 }
 
+/** Text as it lands on what is behind it, for a hex or a see-through rgba colour. */
+function textOver(colour: string, behind: Rgb): Rgb {
+  if (colour.startsWith('#')) return toRgb(colour);
+  const [red, green, blue, share] = (colour.match(/[\d.]+/g) ?? []).map(Number);
+  if (red === undefined || green === undefined || blue === undefined || share === undefined) {
+    throw new Error(`Unreadable colour ${colour}`);
+  }
+  return mix(behind, [red, green, blue], share);
+}
+
 function luminance(colour: Rgb): number {
   const linear = (value: number) => {
     const share = value / 255;
@@ -73,7 +83,9 @@ function lowestContrast(scene: SolarScene, sky: Sky): number {
   for (let step = 0; step <= 100; step += 1) {
     const veiled = veilOver(skyAt(scene, step / 100), veil, step / 100);
     const behind = mix(veiled, toRgb(backdrop.colour), backdrop.opacity);
-    lowest = Math.min(lowest, contrast(toRgb(scene.text), behind));
+    for (const text of [scene.text, scene.textMuted]) {
+      lowest = Math.min(lowest, contrast(textOver(text, behind), behind));
+    }
   }
   return lowest;
 }
