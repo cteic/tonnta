@@ -36,8 +36,8 @@ describe('Daylight recommendation boundaries', () => {
     );
     if (sunrise === undefined || sunset === undefined) throw new Error('Sun times missing');
     for (const [at, before, after] of [
-      [sunrise, 'dark', 'verdict'],
-      [sunset, 'verdict', 'dark'],
+      [sunrise, 'dark', 'hour'],
+      [sunset, 'hour', 'dark'],
     ] as const) {
       const hours = [hour(new Date(Math.floor(at / HOUR_MS) * HOUR_MS).toISOString())];
       expect(headlineFor(hours, spot, at - 1).kind).toBe(before);

@@ -1,4 +1,4 @@
-export type { SpotConditions } from './conditions';
+export type { PublicSpotConditions, SpotConditions } from './conditions';
 export { DarkHero, DarkHeroCopy } from './dark-hero';
 export type { DarkHeroProps } from './dark-hero';
 export { BuoyCard, DayStrip, SunCard, TideCard, Warnings } from './forecast-sections';
@@ -11,7 +11,7 @@ export {
   formatHour,
   formatHourRange,
 } from './format';
-export { conditionsAt } from './live-conditions';
+export { conditionsAt, surfConditionsAt } from './live-conditions';
 export { SeaBands, SeaHero } from './sea-hero';
 export { SeaTempCard } from './sea-temp';
 export { SnamhHero } from './snamh-hero';
