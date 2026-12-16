@@ -4,6 +4,7 @@ import type { HourlyConditions } from '@tonnta/types';
 
 import { getSpot } from './spots';
 import { summarizeDayFacts } from './summary';
+import { daylightRangeLine } from './surf-facts';
 
 const donabate = getSpot('donabate');
 if (donabate === undefined) throw new Error('Donabate spot missing from registry');
@@ -62,5 +63,19 @@ describe('Per-day facts', () => {
     );
     const deg = day?.windDirectionDeg ?? 180;
     expect(Math.min(deg, 360 - deg)).toBeLessThan(1);
+  });
+
+  it('writes the daylight range as one line and collapses a range with one value', () => {
+    const [day] = summarizeDayFacts(
+      [
+        hour('2026-07-04T09:00:00Z', 0.4, 7, 10, 250),
+        hour('2026-07-04T12:00:00Z', 0.9, 7, 18, 250),
+      ],
+      spot
+    );
+    if (day === undefined) throw new Error('Day facts missing');
+    expect(daylightRangeLine(day)).toBe(
+      'Daylight range · waves 0.4–0.9m · period 7s · wind 10–18km/h WSW · gusts to 26km/h'
+    );
   });
 });

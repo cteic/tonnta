@@ -26,7 +26,7 @@ describe('Native surf facts presentation', () => {
       'https://open-meteo.com/',
       'https://creativecommons.org/licenses/by/4.0/',
     ]);
-    expect(hero).toContain('<ForecastCredit />');
+    expect(hero).toContain('<ForecastSource spot={spot} loadedAt={loadedAt} />');
     expect(hero).toContain('Linking.openURL(link.url)');
   });
 

@@ -1,10 +1,22 @@
 'use client';
 
-import { dayFactsText, sunTimes, UNKNOWN } from '@tonnta/data';
+import { useId, useState } from 'react';
+
+import {
+  dayFactsText,
+  selectedSurfDay,
+  sunTimes,
+  surfDayDetail,
+  surfForecastAt,
+  UNKNOWN,
+  WIND_STATE_LABEL,
+} from '@tonnta/data';
 import type { BuoyObservation, DayFacts, Spot, TideEvent } from '@tonnta/types';
 import type { ThemeTokens } from '@tonnta/web-shell';
 import { useAppTheme } from '@tonnta/web-shell';
 
+import type { SpotConditions } from './conditions';
+import { ConditionsChart } from './conditions-chart';
 import { compassPoint, formatDayDate, formatDayName, formatHour } from './format';
 
 function cardStyle(tokens: ThemeTokens): React.CSSProperties {
@@ -31,59 +43,198 @@ const MONO: React.CSSProperties = {
   fontFamily: "'Spline Sans Mono', monospace",
 };
 
-export function DayStrip({ days, spot }: { days: DayFacts[]; spot: Spot }) {
-  const { theme } = useAppTheme();
-  const { tokens } = theme;
+interface DayStripProps {
+  conditions: Pick<SpotConditions, 'hours' | 'spot' | 'loadedAt' | 'evaluatedAt'>;
+}
+
+export function DayStrip({ conditions }: DayStripProps) {
+  const {
+    theme: { tokens, hero },
+  } = useAppTheme();
+  const [selected, setSelected] = useState<string>();
+  const panelId = useId();
+  const { hours, spot, loadedAt, evaluatedAt = loadedAt } = conditions;
+  const forecast = surfForecastAt(hours, spot, loadedAt, evaluatedAt);
+  if (forecast.status === 'stale' || !forecast.days.some((day) => day.maxWaveHeightM !== undefined))
+    return <p>Daily forecast: {UNKNOWN}</p>;
+  const coastal = hero === 'eiri';
+  const surface = coastal ? '#1A343F' : tokens.surface;
+  const wave = coastal ? '#E8ECEB' : tokens.sea.maybe;
+  const active = selectedSurfDay(forecast.days, selected);
+  const detail =
+    active === undefined ? undefined : surfDayDetail(hours, spot, active.date, evaluatedAt);
+  const timezone = spot.timezone;
   return (
-    <section>
-      <h2 style={{ ...eyebrowStyle(tokens), marginBottom: 12 }}>An tseachtain · The week ahead</h2>
-      {days.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13, color: tokens.textSubtle }}>
-          Daily forecast: {UNKNOWN}
+    <>
+      <section style={{ containerType: 'inline-size' }}>
+        <h2 style={{ ...eyebrowStyle(tokens), color: tokens.textSoft, marginBottom: 8 }}>
+          An tseachtain · The week ahead
+        </h2>
+        <p style={{ margin: '0 0 12px', fontSize: 14, color: tokens.textSoft }}>
+          Peak wave estimates · Select a day for daylight hours.
         </p>
-      ) : null}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(104px, 1fr))',
-          gap: 8,
-        }}
-      >
-        {days.map((day) => {
-          const text = dayFactsText(day);
-          return (
-            <div key={day.date} style={{ ...cardStyle(tokens), padding: 12 }}>
-              <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: tokens.textSoft }}>
-                {formatDayName(`${day.date}T12:00:00Z`, spot.timezone)}
+        <div className="tonnta-week">
+          {forecast.days.map((day) => {
+            const date = day.date + 'T12:00:00Z';
+            const expanded = active?.date === day.date;
+            const name = formatDayName(date, timezone);
+            const shortDate = formatDayDate(date, timezone);
+            const peak =
+              day.maxWaveHeightM === undefined ? UNKNOWN : day.maxWaveHeightM.toFixed(1) + ' m';
+            return (
+              <button
+                type="button"
+                key={day.date}
+                disabled={day.maxWaveHeightM === undefined}
+                aria-expanded={expanded}
+                aria-controls={panelId}
+                aria-label={name + ' ' + shortDate + ', highest waves ' + peak}
+                data-testid={'surf-day-' + day.date}
+                onClick={() => setSelected(expanded ? undefined : day.date)}
+                style={{
+                  ...cardStyle(tokens),
+                  minWidth: 0,
+                  background: expanded ? tokens.accentSoftBg : surface,
+                  padding: '10px 0',
+                  borderRadius: coastal ? 6 : (tokens.cardRadiusPx ?? 16),
+                  overflow: 'hidden',
+                  color: tokens.text,
+                  font: 'inherit',
+                  cursor: day.maxWaveHeightM === undefined ? 'default' : 'pointer',
+                  borderColor: expanded ? tokens.accent : tokens.border,
+                  boxShadow: expanded ? 'inset 0 0 0 1px ' + tokens.accent : undefined,
+                  opacity: day.maxWaveHeightM === undefined ? 0.65 : 1,
+                }}
+              >
+                <strong style={{ display: 'block', fontSize: 13 }}>{name}</strong>
+                <span style={{ display: 'block', fontSize: 12, color: tokens.textSoft }}>
+                  {shortDate}
+                </span>
+                <span className="tonnta-peak">
+                  {day.maxWaveHeightM === undefined ? (
+                    '—'
+                  ) : (
+                    <>
+                      {day.maxWaveHeightM.toFixed(1)}
+                      <small> m</small>
+                    </>
+                  )}
+                </span>
+                <svg
+                  aria-hidden="true"
+                  width="100%"
+                  height={32}
+                  viewBox="0 50 340 125"
+                  preserveAspectRatio="none"
+                  style={{ display: 'block' }}
+                >
+                  {day.bands?.map((band) => (
+                    <path
+                      key={band.opacity}
+                      d={band.path}
+                      fill={expanded ? tokens.accent : wave}
+                      opacity={band.opacity}
+                    />
+                  ))}
+                </svg>
+              </button>
+            );
+          })}
+        </div>
+        <div id={panelId} hidden={!detail}>
+          {detail && (
+            <div
+              style={{ ...cardStyle(tokens), marginTop: 10, padding: 16 }}
+              data-testid="surf-day-detail"
+            >
+              <h3 style={{ fontSize: 17, margin: 0 }}>
+                {formatDayName(detail.date + 'T12:00:00Z', timezone)}{' '}
+                {formatDayDate(detail.date + 'T12:00:00Z', timezone)}
+              </h3>
+              <p style={{ fontSize: 13, color: tokens.textSoft }}>
+                {[
+                  detail.sunrise && 'Sunrise ' + formatHour(detail.sunrise, timezone),
+                  detail.sunset && 'Sunset ' + formatHour(detail.sunset, timezone),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
-              <p style={{ ...MONO, margin: '2px 0 8px', fontSize: 10, color: tokens.textSubtle }}>
-                {formatDayDate(`${day.date}T12:00:00Z`, spot.timezone)}
-              </p>
-              <DayFact label="waves" value={text.waves} />
-              <DayFact label="period" value={text.period} />
-              <DayFact label="wind" value={text.wind} />
-              <DayFact label="gusts to" value={text.gusts} />
+              {detail.range && <DaySummary day={detail.range} />}
+              {detail.hours.length === 0 && (
+                <p>No forecast for the full daylight hours left on this day.</p>
+              )}
+              {detail.hours.length > 0 && (
+                <table className="tonnta-hourly" style={{ borderColor: tokens.border }}>
+                  <caption className="tonnta-visually-hidden">
+                    Daylight hours at {spot.name} on {detail.date}
+                  </caption>
+                  <thead style={{ color: tokens.textSoft }}>
+                    <tr>
+                      {[
+                        ['Time', 'local'],
+                        ['Waves', 'm'],
+                        ['Period', 's'],
+                        ['Wind', 'km/h'],
+                        ['Gusts', 'km/h'],
+                      ].map(([label, unit]) => (
+                        <th key={label} scope="col">
+                          {label}
+                          <small>{unit}</small>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detail.hours.map(({ time, reading }) => (
+                      <tr key={time}>
+                        <th scope="row">
+                          <time dateTime={time}>{formatHour(time, timezone)}</time>
+                        </th>
+                        <td>{reading.waveHeightM.toFixed(1)}</td>
+                        <td>{Math.round(reading.wavePeriodS)}</td>
+                        <td>
+                          {Math.round(reading.windSpeedKmh)}
+                          <span style={{ color: tokens.textSoft }}>
+                            {WIND_STATE_LABEL[reading.windState]}
+                          </span>
+                        </td>
+                        <td>{Math.round(reading.windGustKmh)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
-          );
-        })}
-      </div>
-      {days.length > 0 ? (
-        <p style={{ ...MONO, margin: '10px 0 0', fontSize: 11, color: tokens.textSubtle }}>
-          daylight hours · Open-Meteo model estimates, open water, not breaking waves at the beach
+          )}
+        </div>
+        <p style={{ margin: '10px 0 0', fontSize: 12, color: tokens.textSoft }}>
+          Open-Meteo model estimates for open water, not breaking waves at the beach.
         </p>
-      ) : null}
-    </section>
+      </section>
+      <ConditionsChart key={forecast.hours[0]?.time} hours={forecast.hours} timezone={timezone} />
+    </>
   );
 }
 
-function DayFact({ label, value }: { label: string; value: string }) {
-  const { theme } = useAppTheme();
-  const { tokens } = theme;
+export function DaySummary({ day }: { day: DayFacts }) {
+  const {
+    theme: { tokens },
+  } = useAppTheme();
+  const text = dayFactsText(day);
   return (
-    <p style={{ margin: '0 0 4px' }}>
-      <span style={{ ...MONO, display: 'block', fontSize: 13, color: tokens.text }}>{value}</span>
-      <span style={{ fontSize: 10, color: tokens.textSubtle }}>{label}</span>
-    </p>
+    <dl className="tonnta-day-summary" style={{ background: tokens.bg, color: tokens.textSoft }}>
+      {[
+        ['Waves', text.waves],
+        ['Period', text.period],
+        ['Wind', text.wind],
+        ['Gusts to', text.gusts],
+      ].map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd style={{ color: tokens.text }}>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

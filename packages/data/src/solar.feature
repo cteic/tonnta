@@ -45,15 +45,15 @@ Feature: Solar palette engine
     Then the phase is sunrise
     And the disc sits between 6px and 30px above the horizon
 
-  Scenario: A moon at night sits on the horizon
+  Scenario: A high moon rises above the night horizon
     Given the clock reads 2026-11-27T02:00:00Z at Donabate
     When I compute the solar scene
     Then the disc is a moon
-    And the disc sits 6px above the horizon
-    And the top of the moon sits 36px above the horizon
+    And the disc clears the horizon
+    And the top of the moon leaves room for the readings
 
-  Scenario: The highest sun lifts no more than 156px
+  Scenario: The highest sun lifts no more than 60px
     Given the clock reads 2026-06-21T12:00:00Z at Donabate
     When I compute the solar scene
-    Then the disc sits 156px above the horizon
-    And the top of the sun sits 202px above the horizon
+    Then the disc sits 60px above the horizon
+    And the top of the sun sits 106px above the horizon

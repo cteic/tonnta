@@ -92,7 +92,7 @@ export function DarkHeroCopy({
           margin: '2px 0 10px',
           fontFamily: "'Clash Display', sans-serif",
           fontWeight: 700,
-          fontSize: 'clamp(44px, 11vw, 80px)',
+          fontSize: theme.hero === 'eiri' ? 48 : 'clamp(44px, 11vw, 80px)',
           lineHeight: 0.98,
           letterSpacing: '-0.02em',
           color: '#E8ECEB',

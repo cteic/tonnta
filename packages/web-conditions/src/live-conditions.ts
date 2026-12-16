@@ -43,6 +43,7 @@ export function surfConditionsAt(
       : undefined;
   const updated: PublicSpotConditions = {
     ...conditions,
+    evaluatedAt: nowMs,
     headline,
     waterQualityStatus,
     forecastStatus: currentHour === undefined ? 'unknown' : 'current',

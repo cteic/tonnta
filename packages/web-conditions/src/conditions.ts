@@ -61,6 +61,7 @@ function cachedFetch(revalidateS: number): typeof fetch {
 }
 
 export interface SpotConditions {
+  evaluatedAt?: number;
   spot: Spot;
   /** When the sources were last checked by this screen. */
   loadedAt: number;

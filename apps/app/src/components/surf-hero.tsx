@@ -7,6 +7,7 @@ import {
   discTopPx,
   firstLightHeading,
   firstLightLabel,
+  forecastWeather,
   moonPhaseLabel,
   nightWords,
   surfChips,
@@ -29,10 +30,10 @@ import { EiriSea, EiriSky, SEA_BANDS_TALL, WATER_TEXT, WATER_TEXT_MUTED } from '
  */
 
 /** Least room under the words, for a sun or moon sitting on the horizon. */
-const SKY_CLEARANCE = 118;
+const SKY_CLEARANCE = 70;
 
 /** Gap kept between the top of the disc and the words above it. */
-const DISC_GAP = 24;
+const DISC_GAP = 12;
 
 /** The website's warm eyebrow over the wave height. */
 const EYEBROW_WARM = '#FFE0AA';
@@ -62,6 +63,7 @@ export function SurfHero({
   nextTide,
   loadedAt,
 }: SurfHeroProps) {
+  const weather = forecastWeather(current?.weatherCode);
   return (
     <YStack
       borderRadius="$6"
@@ -71,14 +73,25 @@ export function SurfHero({
     >
       <YStack
         gap="$2"
-        padding="$10"
+        paddingHorizontal="$6"
+        paddingTop="$5"
         paddingBottom={Math.max(SKY_CLEARANCE, discTopPx(scene) + DISC_GAP)}
       >
-        <EiriSky scene={scene} />
+        <EiriSky spotId={spot.id} scene={scene} sky={weather?.sky} />
         {dark ? (
           <NightWords spot={spot} sunrise={sunrise} firstLight={firstLight} scene={scene} />
         ) : (
           <DayWords spot={spot} hour={current} scene={scene} />
+        )}
+        {weather === undefined ? null : (
+          <Text
+            testID="forecast-weather"
+            fontFamily="$body"
+            fontSize={14}
+            lineHeight={20}
+            color={scene.text}
+            textAlign="center"
+          >{`Forecast · ${weather.label}`}</Text>
         )}
         {scene.disc === 'moon' ? (
           <Text
@@ -94,34 +107,36 @@ export function SurfHero({
           </Text>
         ) : null}
       </YStack>
-      <YStack gap="$4" padding="$10" paddingTop="$5" paddingBottom={SEA_BANDS_TALL}>
-        <EiriSea hour={current} colour={colors.seaMarginal} />
+      <YStack gap="$4" padding="$6" paddingBottom={SEA_BANDS_TALL}>
+        <EiriSea
+          night={scene.disc === 'moon'}
+          storm={weather?.sky === 'storm'}
+          hour={current}
+          colour={colors.seaMarginal}
+        />
         {dark || current === undefined ? null : (
           <WaterFacts
             hour={current}
             extraChips={[buoyChip(buoy, now), tideChip(nextTide, spot.timezone)]}
           />
         )}
-        <Text
-          fontFamily="$body"
-          fontSize="$2"
-          lineHeight="$2"
-          color={WATER_TEXT_MUTED}
-          textAlign="center"
-        >
-          {`Regional wave and wind estimates. Checked at ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)}.`}
-        </Text>
-        <ForecastCredit />
+        <ForecastSource spot={spot} loadedAt={loadedAt} />
       </YStack>
     </YStack>
   );
 }
 
-function ForecastCredit() {
+interface ForecastSourceProps {
+  spot: Spot;
+  loadedAt: number;
+}
+
+/** One line on the water: what the numbers are, when they were read and whose they are. */
+function ForecastSource({ spot, loadedAt }: ForecastSourceProps) {
   return (
-    <XStack alignItems="center" justifyContent="center" flexWrap="wrap" gap="$4">
+    <XStack alignItems="center" justifyContent="center" flexWrap="wrap" columnGap="$3">
       <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color={WATER_TEXT_MUTED}>
-        Forecast data:
+        {`Estimates read ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)} ·`}
       </Text>
       {OPEN_METEO_CREDIT_LINKS.map((link) => (
         <Pressable
@@ -159,14 +174,14 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
   const facts = surfHourFacts(hour);
   const tag = boardTag(hour === undefined ? undefined : assessHour(hour, spot).board);
   return (
-    <YStack alignItems="center" gap="$2" marginTop="$6">
+    <YStack alignItems="center" gap="$2" marginTop="$4">
       <Text
         fontFamily="$body"
         fontSize="$2"
         fontWeight="600"
         letterSpacing={3.6}
         textTransform="uppercase"
-        color={EYEBROW_WARM}
+        color={scene.phase === 'day' ? scene.text : EYEBROW_WARM}
       >
         Tonnta · Waves now
       </Text>
@@ -287,7 +302,7 @@ function WaterFacts({ hour, extraChips }: WaterFactsProps) {
         fontFamily="$mono"
         fontSize={11}
         letterSpacing={0.7}
-        color={WATER_TEXT_MUTED}
+        color={WATER_TEXT}
         textAlign="center"
       >
         {`wind ${facts.windSpeed} ${facts.windDirection} · ${facts.windState}`}

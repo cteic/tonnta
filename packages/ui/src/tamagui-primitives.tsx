@@ -4,6 +4,7 @@ export {
   XStack,
   YStack,
   Text,
+  Input,
   ScrollView,
   Button as TamaguiButton,
   TamaguiProvider,
