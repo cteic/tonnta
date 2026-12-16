@@ -6,10 +6,10 @@ vi.mock('react-native', () => ({
   View: 'View',
 }));
 vi.mock('./screen', () => ({ Body: 'Body' }));
-vi.mock('react', async () => {
-  const actual = await vi.importActual<typeof import('react')>('react');
-  return { ...actual, useEffect: (effect: () => void) => effect() };
-});
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useEffect: (effect: () => void) => effect(),
+}));
 
 const { SwellStatus, SWELL_UNAVAILABLE } = await import('./swell-status');
 
