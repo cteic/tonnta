@@ -266,9 +266,19 @@ export function TideCard({ tides, spot }: { tides: TideEvent[]; spot: Spot }) {
   return (
     <section style={cardStyle(tokens)}>
       <h2 style={eyebrowStyle(tokens)}>Taoidí · Tides at {spot.tideStationId ?? spot.name}</h2>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit,minmax(min(240px,100%),1fr))',
+          gap: 10,
+          marginTop: 12,
+        }}
+      >
         {upcoming.map((tide) => (
-          <div key={tide.time} style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+          <div
+            key={tide.time}
+            style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}
+          >
             <span
               style={{
                 fontSize: 11,
@@ -284,8 +294,8 @@ export function TideCard({ tides, spot }: { tides: TideEvent[]; spot: Spot }) {
             <span style={{ ...MONO, fontSize: 15, color: tokens.text }}>
               {formatDayName(tide.time, spot.timezone)} {formatHour(tide.time, spot.timezone)}
             </span>
-            <span style={{ ...MONO, fontSize: 11, color: tokens.textSubtle }}>
-              {tide.heightM.toFixed(1)}m MSL
+            <span style={{ ...MONO, fontSize: 12, color: tokens.textSoft }}>
+              {tide.heightM.toFixed(1)}m OD Malin
             </span>
           </div>
         ))}
@@ -295,7 +305,7 @@ export function TideCard({ tides, spot }: { tides: TideEvent[]; spot: Spot }) {
       </div>
       {upcoming.length > 0 ? (
         <p style={{ ...MONO, margin: '12px 0 0', fontSize: 11, color: tokens.textSubtle }}>
-          heights in metres relative to mean sea level (MSL) · Marine Institute
+          heights in metres relative to OD Malin · Marine Institute
         </p>
       ) : null}
     </section>

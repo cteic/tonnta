@@ -219,7 +219,8 @@ describe('Surf site screen', () => {
     const text = visibleText(render(createElement(HomeView, { conditions: goConditions() })));
     expect(text).toContain('The week ahead');
     expect(text).toContain('9s');
-    expect(text).toContain('MSL');
+    expect(text).toContain('1.9m OD Malin');
+    expect(text).not.toMatch(/MSL|mean sea level/i);
     expect(text).toContain('sunrise');
     expect(text).toContain('sunset');
   });
