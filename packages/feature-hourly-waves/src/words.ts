@@ -118,4 +118,5 @@ export function tideMarkWords(mark: TideMark, timezone: string): { clock: string
   return { clock: formatHour(mark.time, timezone), height: levelText(mark.heightM) };
 }
 
-export const TIDE_NOTE = 'Tide is drawn between predicted high and low water, from mean sea level.';
+export const TIDE_NOTE =
+  'Tide is drawn between predicted high and low water. Heights are relative to OD Malin.';

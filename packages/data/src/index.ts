@@ -157,3 +157,5 @@ export { beachLandmark } from './beach-landmark';
 export { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from './ireland-map';
 export type { MapBreak } from './ireland-map';
 export { estimateWaveEnergyKj } from './wave-energy';
+export { buildTideCurve, tideLevelAt, tideTrendAt } from './tide-curve';
+export type { TideCurve, TideMark } from './tide-curve';

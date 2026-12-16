@@ -12,6 +12,7 @@ import {
   hourHeadline,
   hourSpokenLabel,
   swellText,
+  TIDE_NOTE,
   tideMarkWords,
   tideText,
 } from './words';
@@ -226,6 +227,11 @@ describe('The tide under the waves', () => {
     expect(left.split('L').at(-1)).toMatch(/^60\.0 /);
     expect(right.startsWith(`M0.0 ${edge}`)).toBe(true);
     expect(Number(right.split('L').at(-1)?.split(' ')[1])).toBeLessThan(Number(edge));
+  });
+
+  it('names OD Malin as the datum, not mean sea level', () => {
+    expect(TIDE_NOTE).toContain('relative to OD Malin');
+    expect(TIDE_NOTE).not.toMatch(/mean sea level/i);
   });
 
   it('marks a high water once, in the hour it falls in', () => {
