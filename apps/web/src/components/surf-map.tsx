@@ -1,20 +1,22 @@
 'use client';
 
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
-import { readSeaAt } from '@tonnta/swell-map';
+import {
+  moveProbe,
+  swellAtMapPoint,
+  swellReadingLine,
+  useMapSwell,
+} from '@tonnta/feature-map-swell';
+import type { SeaProbe } from '@tonnta/feature-map-swell';
 import { useAppTheme } from '@tonnta/web-shell';
 
-import { MapSwellLayer, useMapSwell } from '@/components/map-swell';
-import { moveProbe } from '@/lib/sea-probe';
-import type { SeaProbe } from '@/lib/sea-probe';
+import { MapSwellLayer, WEB_SWELL_SOURCE } from '@/components/map-swell';
 import { spotPath } from '@/lib/spot-links';
-import { frameLabel, readingLine, TILE_LABELS } from '@/lib/swell-map';
-
-const SWELL_LOAD_FAILED = 'The swell layer could not be loaded.';
+import { frameLabel, TILE_LABELS } from '@/lib/swell-map';
 
 const RETRY_BUTTON: CSSProperties = {
   font: 'inherit',
@@ -40,32 +42,34 @@ export function SurfMap() {
   const groups = groupBreaks(matches);
   const current = highlight ?? results[0];
   const point = current && mapPoint(current);
-  const swell = useMapSwell();
+  const swell = useMapSwell(WEB_SWELL_SOURCE);
   const [probe, setProbe] = useState<SeaProbe>();
+  const [probeOnLand, setProbeOnLand] = useState(false);
+  const coast = useRef<SVGPathElement>(null);
   const [seaFocused, setSeaFocused] = useState(false);
   const ready = swell.state.status === 'ready' ? swell.state : undefined;
   const field = ready?.field;
-  const frame = ready?.manifest.frames[ready.frameIndex];
+  const frame = ready?.frame;
   const spotReading =
-    ready && field && point
-      ? readSeaAt(field, ready.manifest, IRELAND_MAP_BOX, point.x, point.y)
-      : undefined;
+    ready && field && point ? swellAtMapPoint(field, ready.manifest, point) : undefined;
   const probeReading =
-    ready && field && probe
-      ? readSeaAt(field, ready.manifest, IRELAND_MAP_BOX, probe.x, probe.y)
-      : undefined;
+    ready && field && probe ? swellAtMapPoint(field, ready.manifest, probe) : undefined;
   function probeSea(event: MouseEvent<SVGRectElement>) {
     const svg = event.currentTarget.ownerSVGElement;
     const matrix = svg?.getScreenCTM();
     if (!svg || !matrix) return;
     const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    setProbe({ x: at.x, y: at.y });
+    markSeaPoint({ x: at.x, y: at.y });
+  }
+  function markSeaPoint(next: SeaProbe) {
+    setProbe(next);
+    setProbeOnLand(coast.current?.isPointInFill(new DOMPoint(next.x, next.y)) ?? false);
   }
   function moveSeaPoint(event: KeyboardEvent<SVGRectElement>) {
     const next = moveProbe(probe, event.key, event.shiftKey, IRELAND_MAP_BOX);
     if (next === undefined) return;
     event.preventDefault();
-    setProbe(next);
+    markSeaPoint(next);
   }
   return (
     <main style={{ maxWidth: 1000, margin: 'auto', padding: '24px 18px' }}>
@@ -184,7 +188,7 @@ export function SurfMap() {
                 />
               )}
             </g>
-            <path d={irelandCoast} fill="#315653" stroke="#86b9ae" strokeWidth="1.3" />
+            <path ref={coast} d={irelandCoast} fill="#315653" stroke="#86b9ae" strokeWidth="1.3" />
             <g fill="#c6e2dc" textAnchor="middle" fontFamily="General Sans, sans-serif">
               <text x="202" y="243" fontSize="18" letterSpacing="4">
                 ÉIRE
@@ -299,22 +303,25 @@ export function SurfMap() {
                 style={{ width: '100%', accentColor: '#ffc26a' }}
               />
               <div aria-live="polite">
-                {ready.frame === 'loading' && <div>Loading this forecast time.</div>}
-                {ready.frame === 'failed' && (
+                {ready.load === 'loading' && <div>Loading this forecast time.</div>}
+                {ready.load === 'failed' && (
                   <div>
-                    {SWELL_LOAD_FAILED}
+                    This forecast time could not be loaded.
                     <button type="button" onClick={swell.retryFrame} style={RETRY_BUTTON}>
                       Retry
                     </button>
                   </div>
                 )}
-                {ready.frame === 'ready' && current && (
+                {ready.load === 'ready' && current && (
                   <div>
-                    Off {current.name}: {readingLine(spotReading)}
+                    Off {current.name}: {swellReadingLine(spotReading)}
                   </div>
                 )}
-                {ready.frame === 'ready' && probe && (
-                  <div>At the marked point: {readingLine(probeReading)}</div>
+                {ready.load === 'ready' && probe && probeOnLand && (
+                  <div>The marked point is on land.</div>
+                )}
+                {ready.load === 'ready' && probe && !probeOnLand && (
+                  <div>At the marked point: {swellReadingLine(probeReading)}</div>
                 )}
               </div>
               <div style={{ opacity: 0.8 }}>
@@ -327,7 +334,7 @@ export function SurfMap() {
           )}
           {swell.state.status === 'unavailable' && (
             <div role="status" style={{ padding: '4px 18px 10px', fontSize: 13 }}>
-              {SWELL_LOAD_FAILED}
+              The swell layer could not be loaded.
             </div>
           )}
           <div style={{ padding: '0 18px 16px', fontSize: 13 }}>

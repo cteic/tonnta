@@ -1,11 +1,5 @@
-import { compassPoint, formatDayName, formatHour, SPOTS } from '@tonnta/data';
-import type {
-  CoastCrest,
-  SeaReading,
-  SwellMapFrame,
-  SwellMapManifest,
-  TileName,
-} from '@tonnta/swell-map';
+import { formatDayName, formatHour, SPOTS } from '@tonnta/data';
+import type { SwellMapFrame, SwellMapManifest, TileName } from '@tonnta/swell-map';
 
 import { ALERTS_URL } from '@/lib/site';
 
@@ -69,49 +63,4 @@ export function spotsOnMap(manifest: SwellMapManifest): MapSpot[] {
       spot.longitude >= lonWest &&
       spot.longitude <= lonEast
   ).map(({ id, name, latitude, longitude }) => ({ id, name, latitude, longitude }));
-}
-
-export function frameKey(manifest: SwellMapManifest, frameIndex: number): string | undefined {
-  const frame = manifest.frames[frameIndex];
-  return frame === undefined ? undefined : `${manifest.run}/${frame.file}`;
-}
-
-export type FrameLoad = 'loading' | 'ready' | 'failed';
-
-interface FrameLoadInput {
-  selected: string | undefined;
-  loaded: string | undefined;
-  failed: string | undefined;
-  decoded: boolean;
-}
-
-export function frameLoad({ selected, loaded, failed, decoded }: FrameLoadInput): FrameLoad {
-  if (selected === undefined) return 'failed';
-  if (loaded === selected) return decoded ? 'ready' : 'failed';
-  return failed === selected ? 'failed' : 'loading';
-}
-
-export function readingLine(reading: SeaReading | undefined): string {
-  if (reading === undefined) return 'No swell reading here.';
-  if (reading.heightM < 0.05) return 'No swell of this kind here.';
-  return `${reading.heightM.toFixed(1)} m at ${Math.round(reading.periodS)} s from ${compassPoint(reading.fromDeg)}`;
-}
-
-export interface CrestShape {
-  transform: string;
-  path: string;
-  style: Record<string, string>;
-}
-
-export function crestShape(crest: CoastCrest, index: number): CrestShape {
-  const half = crest.length / 2;
-  return {
-    transform: `translate(${crest.x} ${crest.y}) rotate(${crest.towardsDeg.toFixed(0)})`,
-    path: `M${-half} 0Q0 ${(-crest.length * 0.3).toFixed(1)} ${half} 0Q0 ${(-crest.length * 0.14).toFixed(1)} ${-half} 0z`,
-    style: {
-      '--crest-time': `${(3.5 + crest.periodS * 0.28).toFixed(1)}s`,
-      '--crest-delay': `${(-((index * 1.618) % 1) * 9).toFixed(2)}s`,
-      '--crest-opacity': Math.min(0.85, 0.3 + crest.heightM * 0.14).toFixed(2),
-    },
-  };
 }

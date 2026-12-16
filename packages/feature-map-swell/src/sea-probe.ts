@@ -10,6 +10,8 @@ interface SeaBox {
 
 export const PROBE_STEP = 10;
 export const PROBE_LEAP = 30;
+/** Keeps the whole marker ring inside the map. */
+export const PROBE_MARGIN = 8;
 
 const MOVES: Record<string, readonly [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -19,13 +21,13 @@ const MOVES: Record<string, readonly [number, number]> = {
 };
 
 function clamp(value: number, max: number): number {
-  return Math.min(max, Math.max(0, value));
+  return Math.min(max - PROBE_MARGIN, Math.max(PROBE_MARGIN, value));
 }
 
 /**
  * Where an arrow key takes the reading point: 10 map units, or 30 with Shift,
- * never past the edge of the map. Starts from the middle of the map when no
- * point is set. Undefined for any other key.
+ * never closer to the edge than the marker ring. Starts in open water on the
+ * west side of the map when no point is set. Undefined for any other key.
  */
 export function moveProbe(
   from: SeaProbe | undefined,
@@ -35,7 +37,7 @@ export function moveProbe(
 ): SeaProbe | undefined {
   const move = MOVES[key];
   if (move === undefined) return undefined;
-  const start = from ?? { x: box.width / 2, y: box.height / 2 };
+  const start = from ?? { x: box.width / 8, y: box.height / 2 };
   const distance = leap ? PROBE_LEAP : PROBE_STEP;
   return {
     x: clamp(start.x + move[0] * distance, box.width),

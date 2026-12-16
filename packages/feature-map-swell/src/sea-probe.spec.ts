@@ -13,15 +13,15 @@ describe('Moving the sea reading point by keyboard', () => {
     expect(moveProbe(from, 'ArrowDown', true, BOX)).toEqual({ x: 100, y: 230 });
   });
 
-  it('stops at the edges of the map', () => {
-    expect(moveProbe({ x: 4, y: 3 }, 'ArrowLeft', false, BOX)).toEqual({ x: 0, y: 3 });
-    expect(moveProbe({ x: 4, y: 3 }, 'ArrowUp', true, BOX)).toEqual({ x: 4, y: 0 });
-    expect(moveProbe({ x: 385, y: 480 }, 'ArrowRight', true, BOX)).toEqual({ x: 390, y: 480 });
-    expect(moveProbe({ x: 385, y: 480 }, 'ArrowDown', false, BOX)).toEqual({ x: 385, y: 486 });
+  it('stops a marker ring short of the edges of the map', () => {
+    expect(moveProbe({ x: 12, y: 11 }, 'ArrowLeft', false, BOX)).toEqual({ x: 8, y: 11 });
+    expect(moveProbe({ x: 12, y: 11 }, 'ArrowUp', true, BOX)).toEqual({ x: 12, y: 8 });
+    expect(moveProbe({ x: 375, y: 470 }, 'ArrowRight', true, BOX)).toEqual({ x: 382, y: 470 });
+    expect(moveProbe({ x: 375, y: 470 }, 'ArrowDown', false, BOX)).toEqual({ x: 375, y: 478 });
   });
 
-  it('starts from the middle of the map when no point is set', () => {
-    expect(moveProbe(undefined, 'ArrowRight', false, BOX)).toEqual({ x: 205, y: 243 });
+  it('starts in open water west of the island when no point is set', () => {
+    expect(moveProbe(undefined, 'ArrowRight', false, BOX)).toEqual({ x: 58.75, y: 243 });
   });
 
   it('leaves every other key alone', () => {
