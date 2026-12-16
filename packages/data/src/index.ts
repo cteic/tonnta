@@ -39,6 +39,9 @@ export {
   buoyChip,
   tideChip,
   nextTideAfter,
+  TIDE_SERIES_DAYS,
+  TIDE_SERIES_PAST_HOURS,
+  upcomingTides,
   surfFactsLine,
   surfHourFacts,
 } from './surf-facts';

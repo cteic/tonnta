@@ -3,9 +3,18 @@ import { describe, expect, it } from 'vitest';
 import type { HourlyConditions } from '@tonnta/types';
 
 import { CREST_PATH, crestsFor, FOAM_PATH } from './crests';
+import { buildTideCurve, tideColumnFor, tideLevelAt, tideTrendAt } from './tide';
 import { buildWaveTimeline } from './timeline';
 import { selectedIndexOf, steppedIndex } from './use-hourly-waves';
-import { energyText, hourColumnWords, hourHeadline, hourSpokenLabel, swellText } from './words';
+import {
+  energyText,
+  hourColumnWords,
+  hourHeadline,
+  hourSpokenLabel,
+  swellText,
+  tideMarkWords,
+  tideText,
+} from './words';
 
 const TZ = 'Europe/Dublin';
 const BOX = { width: 50, height: 60 };
@@ -103,9 +112,19 @@ describe('The words for an hour', () => {
       clock: '15:00',
       height: '1.0',
       energy: '98',
+      waveFrom: 'SE',
+      waveArrowDeg: 315,
       wind: '19',
       windArrowDeg: 70,
+      windFrom: 'WSW',
+      windState: 'offshore',
     });
+  });
+
+  it('shortens cross-shore to fit the column and says it in full aloud', () => {
+    const crossShore = { ...slot, conditions: hour(slot.time, { windState: 'cross' }) };
+    expect(hourColumnWords(crossShore, TZ).windState).toBe('cross');
+    expect(hourSpokenLabel(crossShore, TZ)).toContain('cross-shore');
   });
 
   it('does not round a small sea down to no energy', () => {
@@ -142,5 +161,84 @@ describe('Choosing an hour', () => {
     expect(steppedIndex(3, 2, 1)).toBe(2);
     expect(steppedIndex(3, 0, -1)).toBe(0);
     expect(steppedIndex(3, 0, 1)).toBe(1);
+  });
+});
+
+describe('Which way the waves travel', () => {
+  it('names where they come from and points the arrow the other way', () => {
+    const { hours } = buildWaveTimeline(
+      [hour('2026-12-15T22:00:00Z', { waveDirectionDeg: 135 })],
+      TZ,
+      Date.parse('2026-12-15T22:00:00Z')
+    );
+    const [first] = hours;
+    if (first === undefined) throw new Error('no hour');
+    expect(hourColumnWords(first, TZ)).toMatchObject({ waveFrom: 'SE', waveArrowDeg: 315 });
+    expect(hourSpokenLabel(first, TZ)).toContain('from SE');
+  });
+});
+
+describe('The tide under the waves', () => {
+  const low = { time: '2026-12-16T09:00:00Z', kind: 'low', heightM: -1 } as const;
+  const high = { time: '2026-12-16T15:00:00Z', kind: 'high', heightM: 2 } as const;
+  const at = (clock: string) => Date.parse(`2026-12-16T${clock}:00Z`);
+  const box = { width: 60, height: 40 };
+
+  function curveOf(...tides: Parameters<typeof buildTideCurve>[0]) {
+    const curve = buildTideCurve(tides);
+    if (curve === undefined) throw new Error('no curve');
+    return curve;
+  }
+
+  it('meets each prediction and is halfway at the midpoint', () => {
+    const curve = curveOf(high, low);
+    expect(tideLevelAt(curve, at('09:00'))).toBe(-1);
+    expect(tideLevelAt(curve, at('12:00'))).toBeCloseTo(0.5);
+    expect(tideLevelAt(curve, at('15:00'))).toBe(2);
+  });
+
+  it('says nothing before the first prediction, after the last or across a missing one', () => {
+    const nextLow = { time: '2026-12-17T10:00:00Z', kind: 'low', heightM: -1 } as const;
+    const curve = curveOf(low, high, nextLow);
+    expect(tideLevelAt(curve, at('08:59'))).toBeUndefined();
+    expect(tideLevelAt(curve, at('20:00'))).toBeUndefined();
+    expect(tideText(curve, at('20:00'))).toBeUndefined();
+    expect(tideLevelAt(curve, Date.parse('2026-12-17T10:01:00Z'))).toBeUndefined();
+  });
+
+  it('is absent without two predictions', () => {
+    expect(buildTideCurve([])).toBeUndefined();
+    expect(buildTideCurve([low])).toBeUndefined();
+  });
+
+  it('turns from rising to falling at high water', () => {
+    const curve = curveOf(low, high, { time: '2026-12-16T21:00:00Z', kind: 'low', heightM: -1 });
+    expect(tideTrendAt(curve, at('14:59'))).toBe('rising');
+    expect(tideTrendAt(curve, at('15:00'))).toBe('falling');
+    expect(tideText(curve, at('12:00'))).toBe('Tide about 0.5 m, rising');
+  });
+
+  it('joins neighbouring hours at the column edge, with higher water drawn higher', () => {
+    const curve = curveOf(low, high);
+    const left = tideColumnFor(curve, at('11:00'), box).line ?? '';
+    const right = tideColumnFor(curve, at('12:00'), box).line ?? '';
+    const edge = left.split('L').at(-1)?.split(' ')[1];
+    expect(left.split('L').at(-1)).toMatch(/^60\.0 /);
+    expect(right.startsWith(`M0.0 ${edge}`)).toBe(true);
+    expect(Number(right.split('L').at(-1)?.split(' ')[1])).toBeLessThan(Number(edge));
+  });
+
+  it('marks a high water once, in the hour it falls in', () => {
+    const curve = curveOf(low, high);
+    expect(tideColumnFor(curve, at('14:00'), box).marks).toEqual([]);
+    const [mark] = tideColumnFor(curve, at('15:00'), box).marks;
+    if (mark === undefined) throw new Error('no mark');
+    expect(tideMarkWords(mark.mark, TZ)).toEqual({ clock: '15:00', height: '2.0 m' });
+  });
+
+  it('draws no line where the predictions do not reach', () => {
+    const column = tideColumnFor(curveOf(low, high), at('18:00'), box);
+    expect(column.line).toBeUndefined();
+    expect(column.area).toBeUndefined();
   });
 });
