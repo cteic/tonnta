@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { DEFAULT_SPOT_ID, getSpot, SPOTS } from '@tonnta/data';
+import { DEFAULT_SPOT_ID, getSpot } from '@tonnta/data';
 import type { Board } from '@tonnta/types';
 
 import type {
@@ -29,6 +29,7 @@ import {
 import { forecastDisplay, formatWhen } from '@/lib/forecast-display';
 import type { ForecastSnapshot } from '@/lib/forecast-snapshots';
 import { matchForecastSnapshot, readForecastSnapshots } from '@/lib/forecast-snapshots';
+import { diaryBeachOptions, SURF_SPOTS } from '@/lib/spot-links';
 
 const CARD: React.CSSProperties = {
   background: '#122630',
@@ -95,7 +96,7 @@ export function ForecastComparison({ snapshot, spotId }: ForecastComparisonProps
 
 export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
   const [spotId, setSpotId] = useState(getSpot(initialSpotId)?.id ?? DEFAULT_SPOT_ID);
-  const spot = getSpot(spotId) ?? SPOTS[0];
+  const spot = getSpot(spotId) ?? SURF_SPOTS[0];
   const timezone = spot?.timezone ?? 'Europe/Dublin';
   const [localTime, setLocalTime] = useState('');
   const [chosenTime, setChosenTime] = useState('');
@@ -272,7 +273,7 @@ export function SessionLogger({ spotId: initialSpotId }: { spotId: string }) {
               onChange={(event) => changeSpot(event.target.value)}
               style={INPUT}
             >
-              {SPOTS.map((item) => (
+              {diaryBeachOptions(initialSpotId).map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>

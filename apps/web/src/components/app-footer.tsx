@@ -7,6 +7,7 @@ export function AppFooter({ spotId = 'donabate' }: { spotId?: string }) {
     <ShellFooter
       links={[
         { label: 'Loga · Beach checks', href: `/log?spot=${encodeURIComponent(spotId)}` },
+        { label: 'Irish surf spots', href: '/map' },
         { label: 'Swell map', href: '/swell' },
         { label: 'About this information', href: '/about' },
         { label: 'Swimming conditions on Snámh', href: swimSpotUrl(spotId) },

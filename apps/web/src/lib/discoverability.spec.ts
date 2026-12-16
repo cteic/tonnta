@@ -180,10 +180,11 @@ describeFeature(feature, ({ Scenario }) => {
       entries = buildSitemapEntries(origin, lastModified);
     });
     Then(
-      'it lists the home page, the session log, the about page, the privacy policy and the terms as absolute URLs',
+      'it lists the home page, the map, the session log, the about page, the privacy policy and the terms as absolute URLs',
       () => {
-        expect(entries.slice(0, 5).map((entry) => entry.url)).toEqual([
+        expect(entries.slice(0, 6).map((entry) => entry.url)).toEqual([
           `${origin}/`,
+          `${origin}/map`,
           `${origin}/log`,
           `${origin}/about`,
           `${origin}/privacy`,
@@ -193,10 +194,10 @@ describeFeature(feature, ({ Scenario }) => {
         expect(entries.every((entry) => entry.url.startsWith(`${origin}/`))).toBe(true);
       }
     );
-    And('it lists a spot route for every spot except the default one', () => {
-      const expected = SPOTS.filter((spot) => spot.id !== DEFAULT_SPOT_ID).map(
-        (spot) => `${origin}/s/${spot.id}`
-      );
+    And('it lists a spot route for every Irish spot except the default one', () => {
+      const expected = SPOTS.filter(
+        (spot) => spot.country === 'IE' && spot.id !== DEFAULT_SPOT_ID
+      ).map((spot) => `${origin}/s/${spot.id}`);
       expect(expected.length).toBeGreaterThan(0);
       expect(
         entries

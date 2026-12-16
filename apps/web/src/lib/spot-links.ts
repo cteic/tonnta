@@ -1,4 +1,11 @@
-import { DEFAULT_SPOT_ID } from '@tonnta/data';
+import { DEFAULT_SPOT_ID, getSpot, SPOTS } from '@tonnta/data';
+
+export const SURF_SPOTS = SPOTS.filter((spot) => spot.country === 'IE');
+
+export function diaryBeachOptions(linkedSpotId: string) {
+  const linked = getSpot(linkedSpotId);
+  return linked === undefined || SURF_SPOTS.includes(linked) ? SURF_SPOTS : [linked, ...SURF_SPOTS];
+}
 
 export const APP_IDENTITY = { name: 'Tonnta', label: 'Surf conditions' } as const;
 

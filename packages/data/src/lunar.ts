@@ -170,3 +170,21 @@ export function moonCraterCircles(
     r: crater.r * r,
   }));
 }
+
+export function moonAltitude(date: Date, latitude: number, longitude: number): number {
+  const days = (date.getTime() - Date.UTC(2000, 0, 1, 12)) / DAY_MS;
+  const rad = Math.PI / 180;
+  const anomaly = (134.963 + 13.064993 * days) * rad;
+  const lon = (218.316 + 13.176396 * days + 6.289 * Math.sin(anomaly)) * rad;
+  const lat = 5.128 * rad * Math.sin((93.272 + 13.22935 * days) * rad);
+  const tilt = 23.4393 * rad;
+  const x = Math.cos(lat) * Math.cos(lon);
+  const y = Math.cos(lat) * Math.sin(lon);
+  const z = Math.sin(lat);
+  const east = y * Math.cos(tilt) - z * Math.sin(tilt);
+  const north = y * Math.sin(tilt) + z * Math.cos(tilt);
+  const sidereal = (280.46 + days * 360.9856474 + longitude) * rad;
+  const projected = x * Math.cos(sidereal) + east * Math.sin(sidereal);
+  const vertical = projected * Math.cos(latitude * rad) + north * Math.sin(latitude * rad);
+  return Math.asin(Math.max(-1, Math.min(1, vertical))) / rad;
+}

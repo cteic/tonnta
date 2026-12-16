@@ -22,3 +22,18 @@ Feature: Sea bands drawn from the conditions
     Given a 1.0 m sea with offshore wind
     When I draw the front band 440 units wide
     Then the path starts at the band's line and ends closed at the bottom
+
+  Scenario: Every drifting layer loops seamlessly
+    Given offshore swell and onshore chop
+    When I compare the loop boundaries
+    Then each layer travels whole waves at the native speed
+
+  Scenario: The buoy responds to swell
+    Given a calm sea, a swell and a missing hour
+    When I compare buoy motion
+    Then swell drives a bounded bob and missing readings stay still
+
+  Scenario: Foam rides the crests of the nearer waves
+    Given a 1.0 m sea with offshore wind
+    When I draw the drifting layers
+    Then the two nearer layers carry one foam sliver per wave on their crests

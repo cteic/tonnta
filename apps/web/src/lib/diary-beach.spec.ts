@@ -190,6 +190,15 @@ describe('private beach reports', () => {
     expect(readBeachReports(storage).ok).toBe(false);
     expect(storage.getItem(BEACH_REPORT_STORAGE_KEY)).toBe('[{"bad":true}]');
   });
+  it('offers only Irish beaches unless a saved link selects another beach', () => {
+    const home = renderToStaticMarkup(createElement(SessionLogger, { spotId: 'donabate' }));
+    expect(home).toContain('value="donabate"');
+    expect(home).not.toContain('value="el-cotillo"');
+    expect(home).not.toContain('value="corralejo"');
+    const linked = renderToStaticMarkup(createElement(SessionLogger, { spotId: 'el-cotillo' }));
+    expect(linked).toContain('value="el-cotillo" selected=""');
+    expect(linked).not.toContain('value="corralejo"');
+  });
   it('labels device-only storage and separates observed conditions from personal ratings', () => {
     const html = renderToStaticMarkup(createElement(SessionLogger, { spotId: 'el-cotillo' }));
     expect(html).toContain('What did the surf look like?');

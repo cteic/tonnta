@@ -30,7 +30,7 @@ type LoadState =
   | { status: 'error'; message: string }
   | { status: 'ready'; manifest: SwellMapManifest };
 
-async function loadFramePixels(url: string): Promise<Uint8ClampedArray> {
+export async function loadFramePixels(url: string): Promise<Uint8ClampedArray> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`frame ${response.status}`);
   const bitmap = await createImageBitmap(await response.blob(), {

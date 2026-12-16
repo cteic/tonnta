@@ -30,7 +30,7 @@ import type {
  */
 
 /** Hours the conditions chart spans, from the current hour. */
-export const CHART_HOURS = 24;
+export { CHART_HOURS } from '@tonnta/data';
 
 export interface SpotOutlook {
   spot: Spot;
