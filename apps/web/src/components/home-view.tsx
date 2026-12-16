@@ -1,5 +1,6 @@
 'use client';
 
+import { isForecastFresh, surfNotices } from '@tonnta/data';
 import type { DarkHeroProps, PublicSpotConditions } from '@tonnta/web-conditions';
 import {
   BuoyCard,
@@ -43,6 +44,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   if (theme.hero === 'eiri') {
     surfHero = (
       <EiriHero
+        spotId={spot.id}
         board={board}
         spotName={spot.name}
         hour={conditions.currentHour}
@@ -64,6 +66,14 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   }
 
   const { headline } = conditions;
+  const now = conditions.evaluatedAt ?? conditions.loadedAt;
+  const fresh = isForecastFresh(conditions.loadedAt, now);
+  const notices = surfNotices({
+    refreshWarning: undefined,
+    forecast: fresh ? conditions.hours : [],
+    now,
+    firstLight: fresh && headline.kind === 'dark' ? headline.firstLight?.hour : undefined,
+  });
   let hero = surfHero;
   if (headline.kind === 'dark') {
     const darkProps: DarkHeroProps = {
@@ -77,7 +87,9 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
     hero =
       theme.hero === 'eiri' ? (
         <EiriHero
+          spotId={spot.id}
           spotName={spot.name}
+          hour={conditions.currentHour}
           latitude={spot.latitude}
           longitude={spot.longitude}
           timezone={spot.timezone}
@@ -107,7 +119,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           style={{
             maxWidth: 720,
             margin: '0 auto',
-            padding: '28px 24px 16px',
+            padding: '14px 16px',
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
@@ -134,10 +146,18 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
                 color: tokens.textSoft,
               }}
             >
-              {identity.label} · {spot.name} · {spot.region}
+              <span className="tonnta-region">{identity.label} · </span>
+              {spot.name}
+              <span className="tonnta-region"> · {spot.region}</span>
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <a
+              href="/map"
+              style={{ color: tokens.text, fontWeight: 600, fontSize: 14, padding: '10px 6px' }}
+            >
+              Map
+            </a>
             <SpotSwitcher activeSpotId={spot.id} />
             <ThemePicker />
           </div>
@@ -145,26 +165,32 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
       </div>
 
       <main>
+        {notices.length > 0 && (
+          <div style={{ maxWidth: 720, margin: '0 auto', padding: '0 24px 16px' }}>
+            <Warnings warnings={notices} />
+          </div>
+        )}
         {hero}
 
         <div
           style={{
             maxWidth: 720,
             margin: '0 auto',
-            padding: '28px 24px 8px',
+            padding: '16px 16px 8px',
             display: 'grid',
             gap: 16,
           }}
         >
           <Warnings warnings={conditions.warnings} />
+          <DayStrip key={spot.id} conditions={conditions} />
+          <p style={{ margin: 0, fontSize: 13, color: tokens.textSoft }}>
+            These are regional sea estimates, not measured breaking waves at {spot.name}. This is
+            information, not advice: you decide whether to surf.{' '}
+            <a href="/about" style={{ color: tokens.accent }}>
+              About this information
+            </a>
+          </p>
           <section style={{ padding: 16, border: `1px solid ${tokens.border}`, borderRadius: 12 }}>
-            <p style={{ margin: '0 0 8px', fontSize: 14, color: tokens.textSoft }}>
-              These are regional sea estimates, not measured breaking waves at {spot.name}. This is
-              information, not advice: you decide whether to surf.{' '}
-              <a href="/about" style={{ color: tokens.accent }}>
-                About this information
-              </a>
-            </p>
             <a href={`/log?spot=${encodeURIComponent(spot.id)}`} style={{ color: tokens.accent }}>
               Been to the beach? Add a quick check
             </a>
@@ -179,7 +205,6 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
               </p>
             ) : null}
           </section>
-          <DayStrip days={conditions.dayFacts} spot={spot} />
           {conditions.buoy !== undefined || spot.buoyStationId !== undefined ? (
             <BuoyCard buoy={conditions.buoy} spot={spot} />
           ) : null}

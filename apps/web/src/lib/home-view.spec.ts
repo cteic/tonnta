@@ -3,7 +3,15 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { assessHour, getSpot, headlineFor, summarizeDayFacts } from '@tonnta/data';
+import {
+  assessHour,
+  FIRST_LIGHT_THUNDERSTORM_NOTICE,
+  getSpot,
+  headlineFor,
+  MAX_FORECAST_AGE_MS,
+  summarizeDayFacts,
+  THUNDERSTORM_NOTICE,
+} from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 import type { SpotConditions } from '@tonnta/web-conditions';
 import { ThemeProvider } from '@tonnta/web-shell';
@@ -66,6 +74,20 @@ function render(element: ReturnType<typeof createElement>, themeId: ThemeId = 'd
   );
 }
 
+function luminance(hex: string): number {
+  const linear = (start: number) => {
+    const share = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+}
+
+function contrast(a: string, b: string): number {
+  const light = Math.max(luminance(a), luminance(b));
+  const dark = Math.min(luminance(a), luminance(b));
+  return (light + 0.05) / (dark + 0.05);
+}
+
 /** What a reader sees: no tags, attributes, class names or inline CSS. */
 function visibleText(html: string): string {
   return html
@@ -105,6 +127,92 @@ describe('Surf site screen', () => {
     });
   }
 
+  it('shows a storm covering the live clock above the hero and keeps source warnings', () => {
+    const conditions = goConditions();
+    conditions.evaluatedAt = NOW + 35 * 60_000;
+    conditions.hours = hours.map((hour, i) => (i === 13 ? { ...hour, weatherCode: 95 } : hour));
+    conditions.warnings = ['Tide times are unavailable right now.'];
+    const html = render(createElement(HomeView, { conditions }), 'eiri');
+    expect(html).toContain(THUNDERSTORM_NOTICE);
+    expect(html.indexOf(THUNDERSTORM_NOTICE)).toBeLessThan(html.indexOf('data-testid="eiri-hero"'));
+    expect(html).toContain('Tide times are unavailable right now.');
+    expect(html).not.toContain(FIRST_LIGHT_THUNDERSTORM_NOTICE);
+  });
+
+  it('paints the current night forecast independently of first light', () => {
+    const night = Date.parse('2026-07-04T01:30:00Z');
+    const forecast = hours.map((hour, i) => ({ ...hour, weatherCode: i === 1 ? 61 : 3 }));
+    const currentHour = forecast[1];
+    if (!currentHour) throw new Error('Missing fixture');
+    const conditions = {
+      ...goConditions(),
+      currentHour,
+      loadedAt: night,
+      hours: forecast,
+      headline: headlineFor(forecast, spot, night),
+    };
+    const html = render(createElement(HomeView, { conditions }), 'eiri');
+    expect(html).toContain('Forecast · Light rain');
+    expect(html).toContain('data-sky="rain"');
+    expect(html).toContain('coast-buoy');
+    expect(html).toContain('data-landmark="Donabate Martello tower"');
+    expect(html).toContain('href="/map"');
+    expect(html).toContain('coast-lion');
+    expect(html).toContain('coast-porpoise');
+    expect(html).not.toContain('Forecast · Overcast');
+  });
+  it('shows a first-light storm separately from the current hour after dark', () => {
+    const night = Date.parse('2026-07-04T01:30:00Z');
+    const forecast = hours.map((hour, i) => (i > 1 ? { ...hour, weatherCode: 96 } : hour));
+    const conditions = {
+      ...goConditions(),
+      loadedAt: night,
+      hours: forecast,
+      headline: headlineFor(forecast, spot, night),
+    };
+    const text = visibleText(render(createElement(HomeView, { conditions })));
+    expect(text).toContain(FIRST_LIGHT_THUNDERSTORM_NOTICE);
+    expect(text).not.toContain(THUNDERSTORM_NOTICE);
+  });
+
+  it('suppresses current and first-light storm notices when the forecast expires', () => {
+    const night = Date.parse('2026-07-04T01:30:00Z');
+    const forecast = hours.map((hour) => ({ ...hour, weatherCode: 99 }));
+    const conditions = {
+      ...goConditions(),
+      loadedAt: night,
+      evaluatedAt: night + MAX_FORECAST_AGE_MS,
+      hours: forecast,
+      headline: headlineFor(forecast, spot, night),
+    };
+    const text = visibleText(render(createElement(HomeView, { conditions })));
+    expect(text).not.toContain(THUNDERSTORM_NOTICE);
+    expect(text).not.toContain(FIRST_LIGHT_THUNDERSTORM_NOTICE);
+  });
+
+  it.each(THEME_IDS)('offers a 24-hour chart and seven selectable day slots on %s', (themeId) => {
+    const conditions = goConditions();
+    const html = render(createElement(HomeView, { conditions }), themeId);
+    expect(html).toContain('role="slider"');
+    expect(html).toContain('aria-valuemax="23"');
+    expect(html.indexOf('The week ahead')).toBeLessThan(html.indexOf('Next 24 hours'));
+    expect(html.indexOf('surf-day-2026-07-07')).toBeLessThan(html.indexOf('role="slider"'));
+
+    expect(html.match(/data-testid="surf-day-\d{4}-\d{2}-\d{2}"/g)).toHaveLength(7);
+    expect(html).toMatch(
+      /<button[^>]*aria-expanded="false"[^>]*aria-controls="[^"]+"[^>]*data-testid="surf-day-2026-07-05"/
+    );
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-testid="surf-day-2026-07-07"/);
+    const expired = render(
+      createElement(HomeView, {
+        conditions: { ...conditions, evaluatedAt: NOW + MAX_FORECAST_AGE_MS },
+      }),
+      themeId
+    );
+    expect(expired).not.toContain('data-testid="surf-day-');
+    expect(expired).not.toContain('role="slider"');
+  });
+
   it('shows plain per-day facts in the week strip', () => {
     const text = visibleText(render(createElement(HomeView, { conditions: goConditions() })));
     expect(text).toContain('The week ahead');
@@ -139,6 +247,26 @@ describe('Surf site screen', () => {
     expect(text).not.toMatch(VERDICT_WORDS);
   });
 
+  it('shows stars only with the moon and keeps wind legible over the dark water', () => {
+    vi.useFakeTimers({ now: Date.parse('2026-01-03T23:00:00Z'), toFake: ['Date'] });
+    try {
+      const home = createElement(HomeView, { conditions: goConditions() });
+      expect(render(home, 'eiri').match(/data-testid="eiri-star"/g)).toHaveLength(9);
+      expect(render(home, 'dawn-v1')).not.toContain('eiri-star');
+      vi.setSystemTime(NOW);
+      const day = render(home, 'eiri');
+      expect(day).not.toContain('eiri-star');
+      const ink = /color:(#[0-9a-f]{6})[^>]*>wind /i.exec(day)?.[1];
+      const water = /data-testid="eiri-hero" style="[^"]*?background:(#[0-9a-f]{6})/i.exec(
+        day
+      )?.[1];
+      if (ink === undefined || water === undefined) throw new Error('Wind or water colour missing');
+      expect(contrast(ink, water)).toBeGreaterThanOrEqual(4.5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the Éirí sky and moon behind the same night words after dark', () => {
     const night = Date.parse('2026-07-04T01:30:00Z');
     vi.useFakeTimers({ now: night, toFake: ['Date'] });
@@ -151,6 +279,8 @@ describe('Surf site screen', () => {
       expect(html).toContain('data-testid="dark-hero"');
       expect(html).toContain('data-testid="eiri-disc"');
       expect(html).toContain('data-disc="moon"');
+      expect(html).toContain('data-testid="night-horizon"');
+      expect(html).not.toContain('rgba(255, 236, 200, 0.9)');
       // The moon is drawn in tonight's phase, not as a plain disc.
       expect(html).toMatch(
         /data-moon-phase="(new|waxing crescent|first quarter|waxing gibbous|full|waning gibbous|last quarter|waning crescent)"/
@@ -241,4 +371,15 @@ describe('Surf site screen', () => {
     expect(html).toContain('href="https://snamh.app/s/el-cotillo"');
     expect(html).toContain('In an emergency call 112 or 999 and ask for the Coast Guard.');
   });
+});
+
+it('drives the Éirí buoy from the current period and holds it still without a reading', () => {
+  const conditions = goConditions();
+  const live = render(createElement(HomeView, { conditions }), 'eiri');
+  expect(live).toContain('--cycle:9000ms');
+  expect(live.match(/class="tonnta-sea-band"/g)).toHaveLength(3);
+  delete conditions.currentHour;
+  const missing = render(createElement(HomeView, { conditions }), 'eiri');
+  expect(missing).toContain('--cycle:0ms');
+  expect(missing).not.toContain('class="coast-fall"');
 });

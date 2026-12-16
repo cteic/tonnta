@@ -160,3 +160,376 @@ a {
     animation: none !important;
   }
 }
+
+.tonnta-star {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tonnta-star {
+    animation-name: tonntaTwinkle;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@keyframes tonntaTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.tonnta-week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tonnta-week button {
+  flex: 1 1 calc((100% - 48px) / 7);
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+.tonnta-week button:enabled:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.tonnta-week button:focus-visible,
+[data-testid='conditions-chart']:focus-visible {
+  outline-color: currentColor;
+}
+.tonnta-peak {
+  font:
+    600 20px/1.2 'Clash Display',
+    sans-serif;
+  display: block;
+  margin: 4px 0;
+  letter-spacing: -0.02em;
+}
+.tonnta-peak small {
+  font: inherit;
+}
+.tonnta-day-summary {
+  margin: 14px 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.45fr 1fr;
+  gap: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.tonnta-day-summary dd {
+  margin: 3px 0 0;
+  font:
+    500 13px 'Spline Sans Mono',
+    monospace;
+}
+.tonnta-hourly {
+  width: 100%;
+  border-collapse: collapse;
+  font:
+    400 14px 'Spline Sans Mono',
+    monospace;
+  text-align: right;
+}
+.tonnta-hourly :is(thead, tbody, tr) {
+  border-color: inherit;
+}
+.tonnta-hourly :is(td, th) {
+  border-bottom: 1px solid;
+  border-color: inherit;
+  padding: 10px 0;
+}
+.tonnta-hourly th:first-child {
+  text-align: left;
+}
+.tonnta-hourly thead {
+  font:
+    500 13px 'General Sans',
+    sans-serif;
+}
+.tonnta-hourly small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+}
+.tonnta-hourly td span {
+  font:
+    400 13px 'General Sans',
+    sans-serif;
+  display: inline-block;
+  width: 88px;
+  text-align: left;
+  padding-left: 12px;
+}
+.tonnta-hourly tbody tr:last-child > * {
+  border-bottom: 0;
+}
+@container (max-width:621px) {
+  .tonnta-week button {
+    flex-basis: calc((100% - 24px) / 4);
+  }
+  .tonnta-day-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tonnta-hourly td span {
+    display: block;
+    width: auto;
+    padding: 2px 0 0;
+    text-align: right;
+    font-size: 11px;
+  }
+  .tonnta-hourly {
+    font-size: 12px;
+  }
+  .tonnta-hourly thead {
+    font-size: 12px;
+  }
+  .tonnta-peak {
+    font-size: clamp(15px, 5vw, 20px);
+  }
+}
+.tonnta-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 16px 0 6px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tonnta-metrics strong {
+  font:
+    500 clamp(20px, 4vw, 27px) 'Spline Sans Mono',
+    monospace;
+  letter-spacing: -0.05em;
+}
+.tonnta-metrics small {
+  font-size: 12px;
+}
+.tonnta-point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+}
+.tonnta-line {
+  display: inline-block;
+  width: 20px;
+  vertical-align: middle;
+  border-top: 2px solid;
+  margin-right: 6px;
+}
+
+.coast-water,
+.coast-sky,
+.coast-fall {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.coast-water {
+  top: auto;
+  height: 96px;
+  bottom: 15px;
+  z-index: 1;
+}
+.coast-label {
+  text-align: center;
+  font:
+    500 12px 'Spline Sans Mono',
+    monospace;
+  letter-spacing: 0.03em;
+  margin-bottom: 8px;
+}
+.coast-fall {
+  opacity: 0.52;
+}
+.coast-lion,
+.coast-porpoise,
+.coast-wake,
+.coast-spray {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coast-buoy {
+    animation: coast-rock var(--cycle) ease-in-out infinite;
+  }
+  .coast-lion {
+    animation: coast-peek 32s ease-in-out infinite;
+  }
+  .coast-wake {
+    animation: coast-ripple 32s ease-in-out infinite;
+  }
+  .coast-porpoise {
+    animation: coast-jump 45s linear infinite;
+  }
+  .coast-spray {
+    animation: coast-splash 45s ease-out infinite;
+  }
+  .coast-fall {
+    animation: coast-drift 1.65s linear infinite;
+  }
+  .coast-sky[data-sky='snow'] .coast-fall {
+    animation-duration: 5s;
+  }
+}
+@keyframes coast-drift {
+  0% {
+    opacity: 0;
+    transform: translate(6px, -32px);
+  }
+  20%,
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-6px, 32px);
+  }
+}
+@keyframes coast-rock {
+  0%,
+  100% {
+    transform: translateY(0) rotate(calc(-1 * var(--tilt)));
+  }
+  25% {
+    transform: translateY(calc(-1 * var(--bob))) rotate(0deg);
+  }
+  50% {
+    transform: translateY(0) rotate(var(--tilt));
+  }
+  75% {
+    transform: translateY(var(--bob)) rotate(0deg);
+  }
+}
+@keyframes coast-peek {
+  0%,
+  18%,
+  33%,
+  100% {
+    opacity: 0;
+    transform: translateY(38px);
+  }
+  19%,
+  32% {
+    opacity: 1;
+    transform: translateY(36px);
+  }
+  21%,
+  30% {
+    opacity: 1;
+    transform: translateY(1px) rotate(-5deg);
+  }
+  26% {
+    opacity: 1;
+    transform: translateY(4px) rotate(12deg);
+  }
+}
+@keyframes coast-ripple {
+  0%,
+  18%,
+  34%,
+  100% {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  21%,
+  31% {
+    opacity: 0.75;
+    transform: scaleX(1.2);
+  }
+}
+@keyframes coast-jump {
+  0%,
+  37%,
+  42%,
+  100% {
+    opacity: 0;
+    transform: translate(-34px, 40px);
+  }
+  37.5% {
+    opacity: 1;
+    transform: translate(-34px, 39px) rotate(-61deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(-12px, 0) rotate(-55deg);
+  }
+  38.5% {
+    opacity: 1;
+    transform: translate(10px, -28px) rotate(-42deg);
+  }
+  39% {
+    opacity: 1;
+    transform: translate(32px, -45px) rotate(-25deg);
+  }
+  39.5% {
+    opacity: 1;
+    transform: translate(54px, -51px);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(76px, -45px) rotate(25deg);
+  }
+  40.5% {
+    opacity: 1;
+    transform: translate(98px, -28px) rotate(42deg);
+  }
+  41% {
+    opacity: 1;
+    transform: translate(120px, 0) rotate(55deg);
+  }
+  41.5% {
+    opacity: 1;
+    transform: translate(142px, 39px) rotate(61deg);
+  }
+}
+@keyframes coast-splash {
+  0%,
+  40.8%,
+  42.5%,
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  41.4% {
+    opacity: 0.9;
+    transform: translateY(-2px);
+  }
+}
+
+.coast-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.coast-chips > * {
+  flex: 1 1 40%;
+  min-width: 0;
+}
+@media (min-width: 560px) {
+  .coast-chips > * {
+    flex-basis: 0;
+  }
+}
+
+.coast-bands {
+  position: absolute;
+  inset: auto 0 0;
+  overflow: hidden;
+}
+.coast-bands .tonnta-sea-band {
+  max-height: 100%;
+}
+
+@media (max-width: 640px) {
+  .tonnta-region {
+    display: none;
+  }
+}

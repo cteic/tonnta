@@ -1,6 +1,8 @@
 import type { Metadata, MetadataRoute } from 'next';
 
-import { DEFAULT_SPOT_ID, SPOTS } from '@tonnta/data';
+import { DEFAULT_SPOT_ID } from '@tonnta/data';
+
+import { SURF_SPOTS } from './spot-links';
 
 /**
  * Crawler-facing artefacts: the robots.txt body and the sitemap entries.
@@ -40,6 +42,7 @@ interface PublicPath {
 /** Fixed public routes, in the order a reader would meet them. */
 const FIXED_PATHS: readonly PublicPath[] = [
   { path: '/', priority: 1, changeFrequency: 'hourly' },
+  { path: '/map', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/log', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/about', priority: 0.4, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'monthly' },
@@ -53,7 +56,7 @@ const FIXED_PATHS: readonly PublicPath[] = [
  * the sitemap as a registry entry, not a sitemap edit.
  */
 function spotPaths(): PublicPath[] {
-  return SPOTS.filter((spot) => spot.id !== DEFAULT_SPOT_ID).map((spot) => ({
+  return SURF_SPOTS.filter((spot) => spot.id !== DEFAULT_SPOT_ID).map((spot) => ({
     path: `/s/${spot.id}`,
     priority: 0.8,
     changeFrequency: 'hourly',
