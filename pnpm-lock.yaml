@@ -94,6 +94,12 @@ importers:
       '@tonnta/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@tonnta/feature-map-swell':
+        specifier: workspace:*
+        version: link:../../packages/feature-map-swell
+      '@tonnta/swell-map':
+        specifier: workspace:*
+        version: link:../../packages/swell-map
       '@tonnta/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -157,6 +163,9 @@ importers:
       react-native:
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.17)(react@19.3.0)(supports-color@10.2.2)
+      react-native-reanimated:
+        specifier: 4.7.1
+        version: 4.7.1(react-native-worklets@0.13.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.17)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.17)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       react-native-safe-area-context:
         specifier: ~5.11.1
         version: 5.11.1(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.17)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
@@ -169,6 +178,9 @@ importers:
       react-native-web:
         specifier: ^0.21.4
         version: 0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      react-native-worklets:
+        specifier: 0.13.0
+        version: 0.13.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.17)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)
     devDependencies:
       '@amiceli/vitest-cucumber':
         specifier: 4.7.0
@@ -279,6 +291,9 @@ importers:
       '@tonnta/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@tonnta/feature-map-swell':
+        specifier: workspace:*
+        version: link:../../packages/feature-map-swell
       '@tonnta/swell-map':
         specifier: workspace:*
         version: link:../../packages/swell-map
@@ -420,6 +435,31 @@ importers:
       eslint-plugin-react-hooks:
         specifier: ^5.0.0
         version: 5.2.0(eslint@9.39.4(jiti@2.6.1)(supports-color@10.2.2))
+
+  packages/feature-map-swell:
+    dependencies:
+      '@tonnta/data':
+        specifier: workspace:*
+        version: link:../data
+      '@tonnta/swell-map':
+        specifier: workspace:*
+        version: link:../swell-map
+    devDependencies:
+      '@tonnta/tsconfig-config':
+        specifier: workspace:*
+        version: link:../tsconfig-config
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.17
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.6
+        version: 3.2.6(@types/node@22.20.0)(jiti@2.6.1)(lightningcss@1.33.0)(supports-color@10.2.2)(terser@5.48.0)(yaml@2.9.1)
 
   packages/swell-map:
     devDependencies:

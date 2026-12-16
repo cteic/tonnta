@@ -150,5 +150,5 @@ export * from './chart-geometry';
 export { placeStars, twinkleLevels } from './eiri-stars';
 export type { PlacedStar, TwinkleLevels } from './eiri-stars';
 export { beachLandmark } from './beach-landmark';
-export { groupBreaks, irelandCoast, mapPoint, searchBreaks } from './ireland-map';
+export { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from './ireland-map';
 export type { MapBreak } from './ireland-map';
