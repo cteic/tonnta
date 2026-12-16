@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import { useAppTheme } from './themes/theme-context';
 
@@ -14,24 +14,11 @@ interface ShellFooterProps {
   links: readonly ShellLink[];
   /** The closing line: product identity, data credits and safety notice. */
   notice: string;
+  /** Draws one link. A site passes its router's link so moving between its pages stays in-page. */
+  renderLink?: (link: ShellLink) => ReactNode;
 }
 
-/** Links on this site move within the page; links elsewhere load the other site. */
-function FooterLink({ label, href }: ShellLink) {
-  const { tokens } = useAppTheme().theme;
-  const style = { color: tokens.textSoft };
-  return href.startsWith('/') ? (
-    <Link href={href} style={style}>
-      {label}
-    </Link>
-  ) : (
-    <a href={href} style={style}>
-      {label}
-    </a>
-  );
-}
-
-export function ShellFooter({ links, notice }: ShellFooterProps) {
+export function ShellFooter({ links, notice, renderLink }: ShellFooterProps) {
   const { tokens } = useAppTheme().theme;
   return (
     <footer
@@ -56,7 +43,13 @@ export function ShellFooter({ links, notice }: ShellFooterProps) {
         >
           {links.map((link) => (
             <li key={link.href}>
-              <FooterLink {...link} />
+              {renderLink === undefined ? (
+                <a href={link.href} style={{ color: tokens.textSoft }}>
+                  {link.label}
+                </a>
+              ) : (
+                renderLink(link)
+              )}
             </li>
           ))}
         </ul>
