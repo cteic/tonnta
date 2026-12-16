@@ -2,7 +2,7 @@
   "name": "tonnta-mono",
   "author": "Tonnta",
   "description": "Tonnta monorepo — surf conditions for Donabate and beyond",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "private": true,
   "type": "module",
