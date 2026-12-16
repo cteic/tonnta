@@ -12,6 +12,9 @@ import {
   getWaterQualityStatus,
   headlineFor,
   isWaterQualityUnknown,
+  TIDE_SERIES_DAYS,
+  TIDE_SERIES_PAST_HOURS,
+  upcomingTides,
 } from '@tonnta/data';
 import type { Headline, SwimWindow } from '@tonnta/data';
 import type {
@@ -42,6 +45,8 @@ export interface SpotOutlook {
   headline: Headline;
   currentHour?: HourlyConditions;
   tides: TideEvent[];
+  /** A longer run of tides for the hourly strip, from before now to a week ahead. */
+  tideSeries?: TideEvent[];
   /** Snámh: the swim verdict for the hour in progress. */
   swimNow: SwimVerdictResult;
   /** After dark, the swim verdict for the first light hour. */
@@ -123,13 +128,16 @@ export async function loadSpotOutlook(
 
   const { tideStationId } = spot;
   // Tides and water quality only feed Snámh; if they fail, the surf verdict still stands.
-  const [hours, tides, quality] = await Promise.all([
+  const [hours, tideSeries, quality] = await Promise.all([
     forecastHours(spot),
     tideStationId !== undefined
       ? within(
           (signal) =>
-            fetchTideEvents(tideStationId, 3, (input, init) =>
-              fetch(input, { ...init, signal })
+            fetchTideEvents(
+              tideStationId,
+              TIDE_SERIES_DAYS,
+              (input, init) => fetch(input, { ...init, signal }),
+              TIDE_SERIES_PAST_HOURS
             ).catch((): TideEvent[] => []),
           TIDE_WAIT_MS,
           []
@@ -150,6 +158,7 @@ export async function loadSpotOutlook(
   const waterQuality = quality.alert;
   const waterQualityCheck = quality.check;
   const nowMs = Date.now();
+  const tides = upcomingTides(tideSeries, nowMs);
   const waterQualityStatus = getWaterQualityStatus(waterQualityCheck, waterQuality, nowMs);
   const currentHour = currentHourOf(hours, nowMs);
   const headline = headlineFor(hours, spot, nowMs);
@@ -167,6 +176,7 @@ export async function loadSpotOutlook(
     forecastHours: hours,
     headline,
     tides,
+    tideSeries,
     swimNow,
     waterQualityCheck,
     waterQualityStatus,

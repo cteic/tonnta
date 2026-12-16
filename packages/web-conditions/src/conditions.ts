@@ -14,6 +14,9 @@ import {
   headlineFor,
   isWaterQualityUnknown,
   summarizeDayFacts,
+  TIDE_SERIES_DAYS,
+  TIDE_SERIES_PAST_HOURS,
+  upcomingTides,
   waterQualityMessage,
 } from '@tonnta/data';
 import type { Headline, HourlyConditionsOptions, SwimWindow } from '@tonnta/data';
@@ -81,6 +84,8 @@ export interface SpotConditions {
   dayFacts: DayFacts[];
   hours: HourlyConditions[];
   tides: TideEvent[];
+  /** A longer run of tides for the hourly strip, from before now to a week ahead. */
+  tideSeries?: TideEvent[];
   buoy?: BuoyObservation;
   /** Snámh mode: swim verdict for the same current hour. */
   swimNow: SwimVerdictResult;
@@ -128,7 +133,12 @@ export async function loadSpotConditions(
   const [hoursResult, tidesResult, buoyResult, waterQualityResult] = await Promise.allSettled([
     fetchHourlyConditions(spot, cachedFetch(FORECAST_REVALIDATE_S), { includeSwells }),
     spot.tideStationId !== undefined
-      ? fetchTideEvents(spot.tideStationId, 3, cachedFetch(FORECAST_REVALIDATE_S))
+      ? fetchTideEvents(
+          spot.tideStationId,
+          TIDE_SERIES_DAYS,
+          cachedFetch(FORECAST_REVALIDATE_S),
+          TIDE_SERIES_PAST_HOURS
+        )
       : Promise.resolve([]),
     spot.buoyStationId !== undefined
       ? fetchBuoyObservation(spot.buoyStationId, cachedFetch(LIVE_REVALIDATE_S))
@@ -140,7 +150,7 @@ export async function loadSpotConditions(
   if (hoursResult.status === 'rejected') {
     warnings.push('The wave forecast is unavailable right now — showing what we have.');
   }
-  const tides = tidesResult.status === 'fulfilled' ? tidesResult.value : [];
+  const tideSeries = tidesResult.status === 'fulfilled' ? tidesResult.value : [];
   if (tidesResult.status === 'rejected') {
     warnings.push('Tide times are unavailable right now.');
   }
@@ -153,6 +163,7 @@ export async function loadSpotConditions(
   const waterQuality =
     waterQualityResult.status === 'fulfilled' ? waterQualityResult.value.alert : undefined;
   const nowMs = Date.now();
+  const tides = upcomingTides(tideSeries, nowMs);
   const waterQualityCheck: WaterQualityCheck =
     waterQualityResult.status === 'fulfilled'
       ? waterQualityResult.value.check
@@ -187,6 +198,7 @@ export async function loadSpotConditions(
     dayFacts: summarizeDayFacts(hours, spot),
     hours,
     tides,
+    tideSeries,
     swimNow,
     waterQualityCheck,
     waterQualityStatus,

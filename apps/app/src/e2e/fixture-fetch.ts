@@ -81,8 +81,9 @@ export function buoyFixture(now: number): ErddapFixture {
   return shiftRows(buoy, latest - rowTime(buoy, 'last'));
 }
 
-export function tidesFixture(now: number): ErddapFixture {
-  const first = Math.ceil((now + HOUR_MS) / 300_000) * 300_000;
+/** Starts an hour from now, or with `past` five hours back, so a high or low water has gone by. */
+export function tidesFixture(now: number, past = false): ErddapFixture {
+  const first = Math.ceil((now + (past ? -5 : 1) * HOUR_MS) / 300_000) * 300_000;
   return shiftRows(tides, first - rowTime(tides, 'first'));
 }
 
@@ -91,7 +92,7 @@ export async function fixtureResponse(url: string, now: number): Promise<Respons
   if (url.startsWith(WIND_URL)) return json(openMeteoFixture(forecast, now));
   if (url.startsWith(`${ERDDAP_URL}IWBNetwork.json`)) return json(buoyFixture(now));
   if (url.startsWith(`${ERDDAP_URL}IMI_TidePrediction_HighLow.json`)) {
-    return json(tidesFixture(now));
+    return json(tidesFixture(now, url.includes('time%3E=now-')));
   }
   if (url.startsWith(`${FORECAST_URL}?`)) {
     const spot = getSpot(new URL(url).searchParams.get('spot') ?? '');

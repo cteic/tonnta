@@ -12,35 +12,58 @@ import {
   hourSpokenLabel,
   steppedIndex,
   swellText,
+  TIDE_NOTE,
+  tideColumnFor,
+  tideMarkWords,
+  tideText,
   useHourlyWaves,
   waveColours,
+  WIND_BADGE_PATH,
+  WIND_BADGE_SIZE,
 } from '@tonnta/feature-hourly-waves';
-import type { HourlyConditions } from '@tonnta/types';
+import type { HourlyConditions, TideEvent } from '@tonnta/types';
 import { useAppTheme } from '@tonnta/web-shell';
 
 const COLUMN = 52;
 const CRESTS = { width: COLUMN, height: 72 };
+const TIDE = { width: COLUMN, height: 44 };
+const HOUR_MS = 3_600_000;
 
 interface HourlyWavesProps {
   hours: HourlyConditions[];
+  tides: TideEvent[];
   timezone: string;
   now: number;
 }
 
-/** Every forecast hour as waves drawn to height, with its energy and wind underneath. */
-export function HourlyWaves({ hours: forecast, timezone, now }: HourlyWavesProps) {
+interface TurnedArrowProps {
+  degrees: number;
+}
+
+function TurnedArrow({ degrees }: TurnedArrowProps) {
+  return (
+    <svg width="11" height="11" viewBox="0 0 16 16" style={{ marginRight: 3 }}>
+      <path d="M8 1 13 14 8 11 3 14Z" fill="currentColor" transform={`rotate(${degrees} 8 8)`} />
+    </svg>
+  );
+}
+
+/** Every forecast hour as waves drawn to height, with their direction, energy, wind and tide. */
+export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWavesProps) {
   const {
     theme: { tokens, hero },
   } = useAppTheme();
   const colours = waveColours(hero === 'cairt' || hero === 'postaer');
   const strip = useRef<HTMLDivElement>(null);
-  const { hours, scaleM, selected, selectedIndex, select } = useHourlyWaves(
+  const { hours, scaleM, selected, selectedIndex, select, tide } = useHourlyWaves(
     forecast,
+    tides,
     timezone,
     now
   );
   if (selected === undefined) return null;
   const { conditions } = selected;
+  const selectedTide = tideText(tide, Math.max(selected.timeMs, now));
 
   function choose(index: number) {
     select(index);
@@ -80,16 +103,21 @@ export function HourlyWaves({ hours: forecast, timezone, now }: HourlyWavesProps
             </span>
           </p>
         )}
+        {selectedTide === undefined ? null : (
+          <p style={{ margin: '4px 0 0', fontSize: 13, color: colours.tide }}>{selectedTide}</p>
+        )}
       </div>
       <div
         ref={strip}
         role="slider"
         tabIndex={0}
-        aria-label="Hourly waves, energy and wind"
+        aria-label="Hourly waves, energy, wind and tide"
         aria-valuemin={0}
         aria-valuemax={hours.length - 1}
         aria-valuenow={selectedIndex}
-        aria-valuetext={hourSpokenLabel(selected, timezone)}
+        aria-valuetext={[hourSpokenLabel(selected, timezone), selectedTide]
+          .filter(Boolean)
+          .join(' ')}
         data-testid="hourly-waves"
         style={{
           display: 'flex',
@@ -116,6 +144,10 @@ export function HourlyWaves({ hours: forecast, timezone, now }: HourlyWavesProps
       >
         {hours.map((hour, index) => {
           const words = hourColumnWords(hour, timezone);
+          const tideColumn =
+            tide === undefined ? undefined : tideColumnFor(tide, hour.timeMs, TIDE);
+          const mark = tideColumn?.marks[0]?.mark;
+          const markWords = mark === undefined ? undefined : tideMarkWords(mark, timezone);
           return (
             <div
               key={hour.time}
@@ -154,26 +186,75 @@ export function HourlyWaves({ hours: forecast, timezone, now }: HourlyWavesProps
                 ))}
               </svg>
               <div style={{ fontWeight: 600 }}>{words.height}</div>
-              <div style={{ color: colours.energy, fontWeight: 600 }}>{words.energy}</div>
-              <div style={{ color: tokens.textSoft }}>
-                {words.windArrowDeg === undefined ? null : (
-                  <svg width="11" height="11" viewBox="0 0 16 16" style={{ marginRight: 3 }}>
-                    <path
-                      d="M8 1 13 14 8 11 3 14Z"
-                      fill="currentColor"
-                      transform={`rotate(${words.windArrowDeg} 8 8)`}
-                    />
-                  </svg>
+              <div>
+                {words.waveArrowDeg === undefined ? null : (
+                  <TurnedArrow degrees={words.waveArrowDeg} />
                 )}
-                {words.wind}
+                {words.waveFrom}
               </div>
+              <div style={{ color: colours.energy, fontWeight: 600 }}>{words.energy}</div>
+              <svg
+                width="38"
+                height="38"
+                viewBox={`0 0 ${WIND_BADGE_SIZE} ${WIND_BADGE_SIZE}`}
+                style={{ display: 'block', margin: '4px auto 0' }}
+              >
+                {words.windArrowDeg === undefined ? null : (
+                  <path
+                    d={WIND_BADGE_PATH}
+                    fill={colours.wind}
+                    transform={`rotate(${words.windArrowDeg} 20 20)`}
+                  />
+                )}
+                <text
+                  x="20"
+                  y="24.5"
+                  textAnchor="middle"
+                  fontSize="13"
+                  fontWeight="700"
+                  fill={words.windArrowDeg === undefined ? tokens.textSoft : colours.windText}
+                >
+                  {words.wind}
+                </text>
+              </svg>
+              <div>{words.windFrom}</div>
+              <div
+                style={{ height: 20, fontSize: 11, whiteSpace: 'nowrap', color: tokens.textSoft }}
+              >
+                {words.windState}
+              </div>
+              {tideColumn === undefined ? null : (
+                <div style={{ color: colours.tide, whiteSpace: 'nowrap' }}>
+                  <svg
+                    width={TIDE.width}
+                    height={TIDE.height}
+                    viewBox={`0 0 ${TIDE.width} ${TIDE.height}`}
+                    style={{ display: 'block', marginTop: 6 }}
+                  >
+                    <path d={tideColumn.area} fill={colours.tide} opacity={0.2} />
+                    <path d={tideColumn.line} fill="none" stroke={colours.tide} strokeWidth="2" />
+                    {tideColumn.marks.map(({ x, y, mark: { time } }) => (
+                      <circle key={time} cx={x} cy={y} r="3.5" fill={colours.tide} />
+                    ))}
+                    {index === 0 && now >= hour.timeMs ? (
+                      <path
+                        d={`M${((now - hour.timeMs) / HOUR_MS) * TIDE.width} 0V${TIDE.height}`}
+                        stroke={tokens.text}
+                      />
+                    ) : null}
+                  </svg>
+                  <div style={{ height: 20, fontWeight: 600 }}>{markWords?.clock}</div>
+                  <div style={{ height: 20 }}>{markWords?.height}</div>
+                </div>
+              )}
             </div>
           );
         })}
       </div>
       <p style={{ margin: '10px 16px 0', fontSize: 12, color: tokens.textSoft }}>
-        Waves m · <span style={{ color: colours.energy }}>energy kJ</span> · wind km/h.{' '}
-        {ENERGY_NOTE}
+        Waves m, then where they come from ·{' '}
+        <span style={{ color: colours.energy }}>energy kJ</span> · wind km/h. {ENERGY_NOTE}
+        {tide === undefined ? null : ` ${TIDE_NOTE}`}
       </p>
     </section>
   );
