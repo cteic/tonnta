@@ -13,11 +13,10 @@ import {
   useLiveConditions,
   Warnings,
 } from '@tonnta/web-conditions';
-import { ThemePicker, useAppTheme } from '@tonnta/web-shell';
+import { useAppTheme } from '@tonnta/web-shell';
 
-import { SpotSwitcher } from '@/components/spot-switcher';
+import { SiteHeader } from '@/components/site-header';
 import { useForecastCapture } from '@/components/use-forecast-capture';
-import { APP_IDENTITY } from '@/lib/spot-links';
 import { CairtHero } from '@/themes/cairt/cairt-hero';
 import { EiriHero } from '@/themes/eiri/eiri-hero';
 import { PostaerHero } from '@/themes/postaer/postaer-hero';
@@ -34,7 +33,6 @@ interface HomeViewProps {
 export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   const conditions = useLiveConditions(initialConditions);
   const forecastCaptureFailed = useForecastCapture(initialConditions);
-  const identity = APP_IDENTITY;
   const { theme } = useAppTheme();
   const { tokens } = theme;
   const { spot } = conditions;
@@ -114,55 +112,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
 
   return (
     <>
-      <div style={{ background: tokens.nav }}>
-        <nav
-          style={{
-            maxWidth: 720,
-            margin: '0 auto',
-            padding: '14px 16px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span
-              style={{
-                fontFamily: "'Clash Display', sans-serif",
-                fontWeight: 600,
-                fontSize: 22,
-                letterSpacing: -0.5,
-              }}
-            >
-              {identity.name}
-              <span style={{ color: tokens.accent }}>.</span>
-            </span>
-            <span
-              style={{
-                fontFamily: "'Spline Sans Mono', monospace",
-                fontSize: 12,
-                color: tokens.textSoft,
-              }}
-            >
-              <span className="tonnta-region">{identity.label} · </span>
-              {spot.name}
-              <span className="tonnta-region"> · {spot.region}</span>
-            </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <a
-              href="/map"
-              style={{ color: tokens.text, fontWeight: 600, fontSize: 14, padding: '10px 6px' }}
-            >
-              Map
-            </a>
-            <SpotSwitcher activeSpotId={spot.id} />
-            <ThemePicker />
-          </div>
-        </nav>
-      </div>
+      <SiteHeader spot={spot} />
 
       <main>
         {notices.length > 0 && (

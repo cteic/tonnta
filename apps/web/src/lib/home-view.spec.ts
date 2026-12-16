@@ -364,11 +364,11 @@ describe('Surf site screen', () => {
     }
   });
 
-  it('links the footer to beach checks, the about page and the same spot on the swim site', () => {
-    const html = render(createElement(AppFooter, { spotId: 'el-cotillo' }));
-    expect(html).toContain('href="/log?spot=el-cotillo"');
-    expect(html).toContain('href="/about"');
-    expect(html).toContain('href="https://snamh.app/s/el-cotillo"');
+  it('keeps the footer to about, privacy and terms, with the safety notice', () => {
+    const html = render(createElement(AppFooter));
+    expect(html.match(/<li>/g)).toHaveLength(3);
+    for (const path of ['/about', '/privacy', '/terms']) expect(html).toContain(`href="${path}"`);
+    expect(html).not.toContain('snamh.app');
     expect(html).toContain('In an emergency call 112 or 999 and ask for the Coast Guard.');
   });
 });

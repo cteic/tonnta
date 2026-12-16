@@ -72,15 +72,12 @@ export function SurfMap() {
     markSeaPoint(next);
   }
   return (
-    <main style={{ maxWidth: 1000, margin: 'auto', padding: '24px 18px' }}>
-      <a href="/" style={{ color: t.textSoft }}>
-        ← Tonnta
-      </a>
+    <main style={{ maxWidth: 1000, margin: 'auto', padding: '24px 16px' }}>
       <h1
         style={{
           font: "600 clamp(38px, 7vw, 64px)/1 'Clash Display',sans-serif",
           letterSpacing: '-.03em',
-          margin: '28px 0 18px',
+          margin: '0 0 18px',
         }}
       >
         Ireland <span style={{ color: t.accent }}>·</span> Surf map
