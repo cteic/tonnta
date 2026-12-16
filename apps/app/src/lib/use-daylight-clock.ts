@@ -5,6 +5,8 @@ import { AppState } from 'react-native';
 import { sunTimes } from '@tonnta/data';
 import type { Spot } from '@tonnta/types';
 
+const HOUR_MS = 3_600_000;
+
 /** Update a visible recommendation at sunrise/sunset and after returning to the app. */
 export function clockUpdateDelay(
   now: number,
@@ -14,6 +16,8 @@ export function clockUpdateDelay(
   // Sunset itself is still daylight; sample just after solar boundaries.
   const next = [
     ...deadlines,
+    // A forecast hour that has ended must leave the screen as the next one starts.
+    (Math.floor(now / HOUR_MS) + 1) * HOUR_MS,
     ...solarBoundaries.map((time) => (time === undefined ? undefined : time + 1)),
   ]
     .filter((time): time is number => time !== undefined && Number.isFinite(time) && time > now)

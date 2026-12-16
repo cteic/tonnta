@@ -163,6 +163,7 @@ export default function MapScreen() {
           />
         ))}
       </YStack>
+      {swell.state.status === 'unavailable' && <Body>The swell layer could not be loaded.</Body>}
       {ready && (
         <YStack gap="$4">
           <XStack gap="$4" alignItems="center" flexWrap="wrap">
