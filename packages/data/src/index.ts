@@ -13,7 +13,16 @@ export { firstLightLabel, headlineFor } from './headline';
 export type { Headline } from './headline';
 export { formatDayName, formatHour, formatHourRange } from './time-format';
 export { forecastWeather, THUNDERSTORM_REASON, isThunderstorm, seaTempBand } from './weather';
-export { coastArt } from './coast-art';
+export {
+  BUOY_WATER,
+  CLOUD_FADE_FROM,
+  cloudBanks,
+  cloudColour,
+  coastArt,
+  skyVeil,
+} from './coast-art';
+export type { VeilStop, WaterMark } from './coast-art';
+export { discForSky, nextDiscClock, skyClockFor, skyFromUrl } from './sky-clock';
 export type { ForecastWeather, SeaTemp, SeaTempBand } from './weather';
 export type { SunTimes } from './daylight';
 export { seaStateFor } from './sea-state';
@@ -36,12 +45,24 @@ export {
 export type { DayFactsText, SurfChip, SurfHourFacts } from './surf-facts';
 export { firstLightHeading, nightWords } from './night-words';
 export type { NightWords } from './night-words';
-export { SEA_BAND_DRIFT, SEA_BAND_HEIGHT, seaBandPath, seaBands } from './sea-bands';
+export {
+  buoyMotion,
+  driftingBands,
+  COAST_HEIGHT,
+  SEA_CREST,
+  seaCrestPath,
+  SEA_BAND_DRIFT,
+  SEA_BAND_HEIGHT,
+  seaBandPath,
+  seaBands,
+} from './sea-bands';
 export type { SeaBand } from './sea-bands';
 export {
   DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
+  HORIZON_FADE_PX,
+  moonDrawn,
   skyAboveHorizon,
   skyTextBackdrop,
   solarScene,
@@ -129,5 +150,5 @@ export * from './chart-geometry';
 export { placeStars, twinkleLevels } from './eiri-stars';
 export type { PlacedStar, TwinkleLevels } from './eiri-stars';
 export { beachLandmark } from './beach-landmark';
-export { groupBreaks, irelandCoast, mapPoint, searchBreaks } from './ireland-map';
+export { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from './ireland-map';
 export type { MapBreak } from './ireland-map';

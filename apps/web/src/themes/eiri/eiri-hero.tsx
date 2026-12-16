@@ -6,16 +6,20 @@ import { useEffect, useId, useState } from 'react';
 import {
   beachLandmark,
   buoyChip,
+  COAST_HEIGHT,
   DISC_DIAMETER_PX,
   discLiftPx,
   discTopPx,
   forecastWeather,
+  HORIZON_FADE_PX,
   moonCraterCircles,
   moonLitPath,
   moonPhaseLabel,
   nextTideAfter,
   placeStars,
   skyAboveHorizon,
+  skyClockFor,
+  skyFromUrl,
   skyTextBackdrop,
   solarScene,
   surfChips,
@@ -60,19 +64,28 @@ function skyGradient(scene: SolarScene): string {
   return `linear-gradient(180deg, ${css.join(', ')})`;
 }
 
+/** End-to-end builds read `?sky=night`, `?sky=day` or `?sky=<UTC instant>`, as the app does. */
+const E2E_BUILD = process.env.NEXT_PUBLIC_E2E === '1';
+
 function useScene(latitude: number, longitude: number) {
   const [now, setNow] = useState<Date>(() => new Date());
+  const [pinnedSky, setPinnedSky] = useState<Date | undefined>();
 
   useEffect(() => {
+    const pinned = E2E_BUILD
+      ? skyClockFor(skyFromUrl(window.location.href), Date.now(), latitude, longitude)
+      : undefined;
+    setPinnedSky(pinned === undefined ? undefined : new Date(pinned));
     const timer = window.setInterval(() => {
       setNow(new Date());
     }, 60_000);
     return () => {
       window.clearInterval(timer);
     };
-  }, []);
+  }, [latitude, longitude]);
 
-  return { scene: solarScene(now, latitude, longitude), now: now.getTime() };
+  // A pinned sky moves the sky alone; the chips keep the real time, as in the app.
+  return { scene: solarScene(pinnedSky ?? now, latitude, longitude), now: now.getTime() };
 }
 
 /** The moon is drawn a little smaller than the sun, as before. */
@@ -155,18 +168,19 @@ function NightStars({ scene }: { scene: SolarScene }) {
   );
 }
 
-function GlassChip({ value, label, scene }: { value: string; label: string; scene: SolarScene }) {
-  const dark = scene.phase === 'day';
+/** Text on the water below the horizon, which is dark in every phase. */
+const WATER_TEXT = '#EDEDE2';
+const WATER_TEXT_MUTED = 'rgba(214, 224, 219, 0.8)';
+
+function GlassChip({ value, label }: { value: string; label: string }) {
   return (
     <div
       style={{
-        flex: 1,
-        minWidth: 60,
         textAlign: 'center',
         padding: '10px 6px 9px',
         borderRadius: 14,
-        background: dark ? 'rgba(240, 246, 244, 0.5)' : 'rgba(10, 28, 33, 0.42)',
-        border: `1px solid ${dark ? 'rgba(15, 34, 41, 0.2)' : 'rgba(214, 228, 224, 0.16)'}`,
+        background: 'rgba(10, 28, 33, 0.42)',
+        border: '1px solid rgba(214, 228, 224, 0.16)',
         backdropFilter: 'blur(6px)',
         WebkitBackdropFilter: 'blur(6px)',
       }}
@@ -177,17 +191,18 @@ function GlassChip({ value, label, scene }: { value: string; label: string; scen
           fontFamily: "'Clash Display', sans-serif",
           fontWeight: 600,
           fontSize: 19,
-          color: scene.text,
+          color: WATER_TEXT,
         }}
       >
         {value}
       </b>
       <span
         style={{
-          fontSize: 9.5,
+          fontSize: 10,
           letterSpacing: '0.1em',
           textTransform: 'uppercase',
-          color: scene.textMuted,
+          whiteSpace: 'nowrap',
+          color: WATER_TEXT_MUTED,
         }}
       >
         {label}
@@ -227,7 +242,7 @@ export function EiriHero({
         position: 'relative',
         overflow: 'hidden',
         background: scene.water,
-        paddingBottom: 140,
+        paddingBottom: COAST_HEIGHT,
         maxWidth: 720,
         margin: '0 auto',
         borderRadius: 12,
@@ -235,7 +250,14 @@ export function EiriHero({
       }}
     >
       {/* sky: ends at the horizon, so a low sun or moon sits clear of the stat chips */}
-      <div style={{ position: 'relative', background: skyGradient(scene) }}>
+      <div
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          background: skyGradient(scene),
+          isolation: 'isolate',
+        }}
+      >
         {!veiled && <NightStars scene={scene} />}
         {/* sun / moon */}
         <div
@@ -246,6 +268,7 @@ export function EiriHero({
             position: 'absolute',
             left: scene.phase === 'day' ? '76%' : '50%',
             bottom: discLiftPx(scene),
+            visibility: moonlit && discTopPx(scene) <= 0 ? 'hidden' : undefined,
             width: DISC_DIAMETER_PX[scene.disc],
             height: DISC_DIAMETER_PX[scene.disc],
             transform: 'translateX(-50%)',
@@ -299,8 +322,8 @@ export function EiriHero({
             style={{
               position: 'absolute',
               inset: 'auto 0 0',
-              height: 12,
-              background: `linear-gradient(transparent, ${scene.water})`,
+              height: HORIZON_FADE_PX,
+              background: `linear-gradient(transparent, ${scene.water} 90%)`,
             }}
           />
         ) : (
@@ -329,7 +352,7 @@ export function EiriHero({
             maxWidth: 720,
             margin: '0 auto',
             // keep the words clear of the disc, however high the sun climbs
-            padding: `18px 16px max(68px, ${discTopPx(scene) + 24}px)`,
+            padding: `10px 12px max(70px, ${discTopPx(scene) + 12}px)`,
           }}
         >
           {night !== undefined ? (
@@ -345,7 +368,7 @@ export function EiriHero({
                   fontWeight: 600,
                   letterSpacing: '0.3em',
                   textTransform: 'uppercase',
-                  color: '#FFE0AA',
+                  color: scene.phase === 'day' ? scene.text : '#FFE0AA',
                 }}
               >
                 Tonnta · Waves now
@@ -399,7 +422,7 @@ export function EiriHero({
               ) : null}
             </div>
           )}
-          <div style={{ marginTop: 16 }}>
+          <div style={{ marginTop: 12 }}>
             {' '}
             {weather && (
               <div className="coast-label" style={{ color: scene.text }}>
@@ -433,31 +456,31 @@ export function EiriHero({
                 fontFamily: "'Spline Sans Mono', monospace",
                 fontSize: 11,
                 letterSpacing: '0.06em',
-                color: '#EDEDE2',
+                color: WATER_TEXT,
               }}
             >
               wind {facts.windSpeed} {facts.windDirection} · {facts.windState}
             </p>
           ) : null}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className="coast-chips">
             {hour === undefined
               ? null
               : surfChips(hour).map((chip) => (
-                  <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+                  <GlassChip key={chip.label} value={chip.value} label={chip.label} />
                 ))}
             {[buoyChip(buoy, now), tideChip(nextTideAfter(tides, now), timezone)].map((chip) =>
               chip === undefined ? null : (
-                <GlassChip key={chip.label} value={chip.value} label={chip.label} scene={scene} />
+                <GlassChip key={chip.label} value={chip.value} label={chip.label} />
               )
             )}
           </div>
         </div>
       )}
 
-      <div aria-hidden className="coast-bands">
+      <div aria-hidden className="coast-bands" style={{ height: COAST_HEIGHT }}>
         <SeaBands hour={hour} colour={seaColour} />
       </div>
-      <Coast night={moonlit} weather={weather} />
+      <Coast hour={hour} night={moonlit} weather={weather} />
     </header>
   );
 }

@@ -11,3 +11,9 @@ Feature: Reading the weather for the water
 
   Scenario: Sea lion silhouette
     Then every sea lion path is black by day and night
+
+  Scenario: The weather veil is shared by web and native
+    Then clear and partly cloudy skies have no veil, rain shares the overcast veil and night keeps its shape in a darker colour
+
+  Scenario: The buoy marks the water
+    Then the buoy leaves a shadow, a ripple and a reflection, each partly see-through

@@ -1,12 +1,33 @@
 'use client';
 
-import { useState } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
+import { useRef, useState } from 'react';
 
-import { groupBreaks, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
+import { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
+import {
+  moveProbe,
+  swellAtMapPoint,
+  swellReadingLine,
+  useMapSwell,
+} from '@tonnta/feature-map-swell';
+import type { SeaProbe } from '@tonnta/feature-map-swell';
 import { useAppTheme } from '@tonnta/web-shell';
 
+import { MapSwellLayer, WEB_SWELL_SOURCE } from '@/components/map-swell';
 import { spotPath } from '@/lib/spot-links';
+import { frameLabel, TILE_LABELS } from '@/lib/swell-map';
+
+const RETRY_BUTTON: CSSProperties = {
+  font: 'inherit',
+  cursor: 'pointer',
+  marginLeft: 8,
+  padding: '4px 12px',
+  borderRadius: 999,
+  border: '1px solid rgba(214,224,219,.35)',
+  color: '#E8ECEB',
+  background: 'transparent',
+};
 
 export function SurfMap() {
   const {
@@ -21,6 +42,35 @@ export function SurfMap() {
   const groups = groupBreaks(matches);
   const current = highlight ?? results[0];
   const point = current && mapPoint(current);
+  const swell = useMapSwell(WEB_SWELL_SOURCE);
+  const [probe, setProbe] = useState<SeaProbe>();
+  const [probeOnLand, setProbeOnLand] = useState(false);
+  const coast = useRef<SVGPathElement>(null);
+  const [seaFocused, setSeaFocused] = useState(false);
+  const ready = swell.state.status === 'ready' ? swell.state : undefined;
+  const field = ready?.field;
+  const frame = ready?.frame;
+  const spotReading =
+    ready && field && point ? swellAtMapPoint(field, ready.manifest, point) : undefined;
+  const probeReading =
+    ready && field && probe ? swellAtMapPoint(field, ready.manifest, probe) : undefined;
+  function probeSea(event: MouseEvent<SVGRectElement>) {
+    const svg = event.currentTarget.ownerSVGElement;
+    const matrix = svg?.getScreenCTM();
+    if (!svg || !matrix) return;
+    const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    markSeaPoint({ x: at.x, y: at.y });
+  }
+  function markSeaPoint(next: SeaProbe) {
+    setProbe(next);
+    setProbeOnLand(coast.current?.isPointInFill(new DOMPoint(next.x, next.y)) ?? false);
+  }
+  function moveSeaPoint(event: KeyboardEvent<SVGRectElement>) {
+    const next = moveProbe(probe, event.key, event.shiftKey, IRELAND_MAP_BOX);
+    if (next === undefined) return;
+    event.preventDefault();
+    markSeaPoint(next);
+  }
   return (
     <main style={{ maxWidth: 1000, margin: 'auto', padding: '24px 18px' }}>
       <a href="/" style={{ color: t.textSoft }}>
@@ -105,8 +155,40 @@ export function SurfMap() {
                 <path d="M60 0H0V100" fill="none" stroke="#88acb5" strokeOpacity=".24" />
               </pattern>
             </defs>
-            <rect width="390" height="486" fill="url(#grid)" />
-            <path d={irelandCoast} fill="#315653" stroke="#86b9ae" strokeWidth="1.3" />
+            <clipPath id="map-sea">
+              <rect width="390" height="486" rx="20" />
+            </clipPath>
+            <g clipPath="url(#map-sea)">
+              {ready && field && <MapSwellLayer field={field} manifest={ready.manifest} />}
+              <rect width="390" height="486" fill="url(#grid)" />
+              <rect
+                width="390"
+                height="486"
+                fill="transparent"
+                tabIndex={0}
+                role="application"
+                aria-label="Sea. Arrow keys move the reading point"
+                onClick={probeSea}
+                onKeyDown={moveSeaPoint}
+                onFocus={() => setSeaFocused(true)}
+                onBlur={() => setSeaFocused(false)}
+                style={{ cursor: field ? 'crosshair' : 'default' }}
+              />
+              {seaFocused && (
+                <rect
+                  x="2"
+                  y="2"
+                  width="386"
+                  height="482"
+                  rx="18"
+                  fill="none"
+                  stroke="#ffc26a"
+                  strokeWidth="2"
+                  pointerEvents="none"
+                />
+              )}
+            </g>
+            <path ref={coast} d={irelandCoast} fill="#315653" stroke="#86b9ae" strokeWidth="1.3" />
             <g fill="#c6e2dc" textAnchor="middle" fontFamily="General Sans, sans-serif">
               <text x="202" y="243" fontSize="18" letterSpacing="4">
                 ÉIRE
@@ -158,6 +240,12 @@ export function SurfMap() {
                 </g>
               );
             })}
+            {probe && (
+              <g pointerEvents="none" transform={`translate(${probe.x} ${probe.y})`}>
+                <circle r="7" fill="none" stroke="#0c2530" strokeWidth="3.5" />
+                <circle r="7" fill="none" stroke="#ffc26a" strokeWidth="1.8" />
+              </g>
+            )}
             {point && (
               <circle
                 cx={point.x}
@@ -180,6 +268,75 @@ export function SurfMap() {
               />
             )}
           </svg>
+          {ready && frame && (
+            <div style={{ padding: '4px 18px 10px', display: 'grid', gap: 8, fontSize: 13 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                {ready.manifest.tiles.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={swell.tile === name}
+                    onClick={() => swell.setTile(name)}
+                    style={{
+                      font: 'inherit',
+                      cursor: 'pointer',
+                      padding: '6px 12px',
+                      borderRadius: 999,
+                      border: '1px solid rgba(214,224,219,.35)',
+                      color: swell.tile === name ? '#0c2530' : '#E8ECEB',
+                      background: swell.tile === name ? '#d0eee6' : 'transparent',
+                    }}
+                  >
+                    {TILE_LABELS[name]}
+                  </button>
+                ))}
+                <strong style={{ marginLeft: 'auto' }}>{frameLabel(frame)}</strong>
+              </div>
+              <input
+                type="range"
+                aria-label="Forecast time"
+                aria-valuetext={frameLabel(frame)}
+                min={0}
+                max={ready.manifest.frames.length - 1}
+                value={ready.frameIndex}
+                onChange={(event) => swell.setFrameIndex(Number(event.target.value))}
+                style={{ width: '100%', accentColor: '#ffc26a' }}
+              />
+              <div aria-live="polite">
+                {ready.load === 'loading' && <div>Loading this forecast time.</div>}
+                {ready.load === 'failed' && (
+                  <div>
+                    This forecast time could not be loaded.
+                    <button type="button" onClick={swell.retryFrame} style={RETRY_BUTTON}>
+                      Retry
+                    </button>
+                  </div>
+                )}
+                {ready.load === 'ready' && current && (
+                  <div>
+                    Off {current.name}: {swellReadingLine(spotReading)}
+                  </div>
+                )}
+                {ready.load === 'ready' && probe && probeOnLand && (
+                  <div>The marked point is on land.</div>
+                )}
+                {ready.load === 'ready' && probe && !probeOnLand && (
+                  <div>At the marked point: {swellReadingLine(probeReading)}</div>
+                )}
+              </div>
+              <div style={{ opacity: 0.8 }}>
+                {ready.sample
+                  ? 'Sample data, not a forecast.'
+                  : 'Open-water model estimates from NOAA GFS-Wave, not breaking waves at the beach.'}{' '}
+                Paler water is taller swell. Select the sea for a reading.
+              </div>
+            </div>
+          )}
+          {swell.state.status === 'unavailable' && (
+            <div role="status" style={{ padding: '4px 18px 10px', fontSize: 13 }}>
+              The swell layer could not be loaded.
+            </div>
+          )}
           <div style={{ padding: '0 18px 16px', fontSize: 13 }}>
             Select a marker to explore nearby breaks. Pins are approximate, not access points.
           </div>

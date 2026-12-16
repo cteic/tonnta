@@ -14,7 +14,7 @@ import { OutlookView } from '@/components/outlook-view';
 import { Body, Eyebrow, Screen } from '@/components/screen';
 import { useAnalytics } from '@/lib/analytics';
 import { outlookViewed } from '@/lib/analytics-events';
-import { discForSky, E2E_BUILD, nextDiscClock, pinSkyClock, skyFromUrl } from '@/lib/e2e-clock';
+import { E2E_BUILD, pinSkyClock, skyClockFor, skyFromUrl } from '@/lib/e2e-clock';
 import { appSpot, spotTitle } from '@/lib/settings';
 import { useSettings } from '@/lib/settings-store';
 import { useBuoy } from '@/lib/use-buoy';
@@ -119,14 +119,14 @@ function OutlookBody({ state, mode, buoyState }: OutlookBodyProps) {
   return <OutlookView outlook={state.outlook} />;
 }
 
-/** In an end-to-end build, `tonnta://?sky=night` or `?sky=day` shows that sky at any hour. */
+/** In an end-to-end build, `tonnta://?sky=night`, `?sky=day` or `?sky=<UTC instant>` shows that sky at any hour. */
 function useE2eSky(latitude: number, longitude: number) {
   // The raw link, not the route params: Expo Router drops the query of a link to the root.
   const sky = skyFromUrl(useURL());
   useEffect(() => {
-    const disc = discForSky(sky);
-    if (!E2E_BUILD || disc === undefined) return;
-    pinSkyClock(nextDiscClock(Date.now(), latitude, longitude, disc));
+    const at = skyClockFor(sky, Date.now(), latitude, longitude);
+    if (!E2E_BUILD || at === undefined) return;
+    pinSkyClock(at);
   }, [sky, latitude, longitude]);
 }
 
@@ -157,6 +157,7 @@ export default function HomeScreen() {
             color="$color"
           >
             Tonnta
+            <Text color="$accent">.</Text>
           </Text>
           {IS_NATIVE ? (
             <Link href="/spots" asChild>

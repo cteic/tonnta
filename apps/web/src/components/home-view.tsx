@@ -119,7 +119,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           style={{
             maxWidth: 720,
             margin: '0 auto',
-            padding: '28px 24px 16px',
+            padding: '14px 16px',
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
@@ -146,7 +146,9 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
                 color: tokens.textSoft,
               }}
             >
-              {identity.label} · {spot.name} · {spot.region}
+              <span className="tonnta-region">{identity.label} · </span>
+              {spot.name}
+              <span className="tonnta-region"> · {spot.region}</span>
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

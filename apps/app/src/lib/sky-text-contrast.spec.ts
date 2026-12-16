@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { skyTextBackdrop, solarScene } from '@tonnta/data';
-import type { SolarScene } from '@tonnta/data';
-
-import { skyVeilTint } from './sky-veil';
+import { skyTextBackdrop, skyVeil, solarScene } from '@tonnta/data';
+import type { SolarScene, VeilStop } from '@tonnta/data';
 
 type Rgb = readonly [number, number, number];
 
@@ -55,20 +53,32 @@ function scenes(): SolarScene[] {
   return [...found.values()];
 }
 
-function lowestContrast(scene: SolarScene, sky: string): number {
-  const tint = skyVeilTint(sky, scene.disc === 'moon');
-  const backdrop = skyTextBackdrop(scene, tint !== undefined);
+type Sky = Parameters<typeof skyVeil>[0];
+
+function veilOver(under: Rgb, veil: VeilStop[], height: number): Rgb {
+  const next = veil.findIndex((stop) => stop.offset >= height);
+  const to = veil[Math.max(next, 0)] ?? veil[veil.length - 1];
+  const from = veil[Math.max(next - 1, 0)] ?? to;
+  if (from === undefined || to === undefined) return under;
+  const span = to.offset - from.offset;
+  const share = span === 0 ? 0 : Math.min(1, Math.max(0, (height - from.offset) / span));
+  const colour = mix(toRgb(from.colour), toRgb(to.colour), share);
+  return mix(under, colour, from.opacity + (to.opacity - from.opacity) * share);
+}
+
+function lowestContrast(scene: SolarScene, sky: Sky): number {
+  const veil = skyVeil(sky, scene.disc === 'moon');
+  const backdrop = skyTextBackdrop(scene, veil.length > 0);
   let lowest = Number.POSITIVE_INFINITY;
   for (let step = 0; step <= 100; step += 1) {
-    const sky0 = skyAt(scene, step / 100);
-    const veiled = tint === undefined ? sky0 : mix(sky0, toRgb(tint.colour), tint.opacity);
+    const veiled = veilOver(skyAt(scene, step / 100), veil, step / 100);
     const behind = mix(veiled, toRgb(backdrop.colour), backdrop.opacity);
     lowest = Math.min(lowest, contrast(toRgb(scene.text), behind));
   }
   return lowest;
 }
 
-describe('sky text under a weather veil', () => {
+describe('sky text under every sky', () => {
   it('covers every phase of the sky', () => {
     expect(
       scenes()
@@ -77,8 +87,8 @@ describe('sky text under a weather veil', () => {
     ).toEqual(['day', 'dusk', 'night', 'predawn', 'sunrise', 'sunset']);
   });
 
-  it.each(['cloud', 'fog', 'rain', 'snow', 'storm'])(
-    'meets WCAG AA for small text under the %s veil in every phase',
+  it.each<Sky>(['clear', 'partial', 'cloud', 'fog', 'rain', 'snow', 'storm'])(
+    'meets WCAG AA for small text under a %s sky in every phase',
     (sky) => {
       for (const scene of scenes()) expect(lowestContrast(scene, sky)).toBeGreaterThanOrEqual(4.5);
     }

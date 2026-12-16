@@ -19,7 +19,14 @@ export function Screen({ children, keyboardShouldPersistTaps }: ScreenProps) {
         contentContainerStyle={{ flexGrow: 1 }}
         {...(keyboardShouldPersistTaps === undefined ? {} : { keyboardShouldPersistTaps })}
       >
-        <YStack width="100%" maxWidth={720} alignSelf="center" padding="$10" gap="$10">
+        <YStack
+          width="100%"
+          maxWidth={720}
+          alignSelf="center"
+          padding="$10"
+          paddingTop="$5"
+          gap="$8"
+        >
           {children}
         </YStack>
       </ScrollView>

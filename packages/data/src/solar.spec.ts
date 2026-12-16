@@ -136,7 +136,7 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('A moon at night sits on the horizon', ({ Given, When, Then, And }) => {
+  Scenario('A high moon rises above the night horizon', ({ Given, When, Then, And }) => {
     let scene: SolarScene | undefined;
 
     Given('the clock reads 2026-11-27T02:00:00Z at Donabate', () => {
@@ -148,17 +148,17 @@ describeFeature(feature, ({ Scenario }) => {
     Then('the disc is a moon', () => {
       expect(scene?.disc).toBe('moon');
     });
-    And('the disc sits 6px above the horizon', () => {
+    And('the disc clears the horizon', () => {
       if (scene === undefined) throw new Error('scene not computed');
-      expect(discLiftPx(scene)).toBe(6);
+      expect(discLiftPx(scene)).toBeGreaterThan(20);
     });
-    And('the top of the moon sits 36px above the horizon', () => {
+    And('the top of the moon leaves room for the readings', () => {
       if (scene === undefined) throw new Error('scene not computed');
-      expect(discTopPx(scene)).toBe(36);
+      expect(discTopPx(scene)).toBeLessThanOrEqual(94);
     });
   });
 
-  Scenario('The highest sun lifts no more than 156px', ({ Given, When, Then, And }) => {
+  Scenario('The highest sun lifts no more than 60px', ({ Given, When, Then, And }) => {
     let scene: SolarScene | undefined;
 
     Given('the clock reads 2026-06-21T12:00:00Z at Donabate', () => {
@@ -167,13 +167,13 @@ describeFeature(feature, ({ Scenario }) => {
     When('I compute the solar scene', () => {
       scene = solarScene(new Date('2026-06-21T12:00:00Z'), DONABATE.latitude, DONABATE.longitude);
     });
-    Then('the disc sits 156px above the horizon', () => {
+    Then('the disc sits 60px above the horizon', () => {
       if (scene === undefined) throw new Error('scene not computed');
-      expect(discLiftPx(scene)).toBe(156);
+      expect(discLiftPx(scene)).toBe(60);
     });
-    And('the top of the sun sits 202px above the horizon', () => {
+    And('the top of the sun sits 106px above the horizon', () => {
       if (scene === undefined) throw new Error('scene not computed');
-      expect(discTopPx(scene)).toBe(202);
+      expect(discTopPx(scene)).toBe(106);
     });
   });
 });
