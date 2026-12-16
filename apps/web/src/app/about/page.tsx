@@ -91,7 +91,7 @@ export default function AboutPage() {
             ))}
           </ul>
           <p>
-            Tide heights are in metres relative to mean sea level. Offshore, cross-shore and onshore
+            Tide heights are in metres relative to OD Malin. Offshore, cross-shore and onshore
             describe the wind direction against the way the beach faces.
           </p>
         </section>
