@@ -534,3 +534,39 @@ a {
     display: none;
   }
 }
+
+/* Moving between pages: the header holds still and the page under it fades. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+::view-transition-old(.tonnta-page) {
+  animation: tonnta-page-out 120ms ease-in both;
+}
+::view-transition-new(.tonnta-page) {
+  animation: tonnta-page-in 260ms ease-out 80ms both;
+}
+@keyframes tonnta-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tonnta-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

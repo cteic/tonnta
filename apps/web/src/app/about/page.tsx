@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
-import { AppFooter } from '@/components/app-footer';
+import { SitePage } from '@/components/site-page';
 import { indexingMetadata } from '@/lib/page-metadata';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,20 +43,12 @@ const SOURCES: readonly SourceRow[] = [
 
 export default function AboutPage() {
   return (
-    <>
-      <nav style={{ maxWidth: 720, margin: '0 auto', padding: '28px 24px 0' }}>
-        <Link
-          href="/"
-          style={{ fontFamily: "'Clash Display', sans-serif", fontWeight: 600, fontSize: 22 }}
-        >
-          tonnta<span style={{ color: '#E8A33D' }}>.</span>
-        </Link>
-      </nav>
+    <SitePage>
       <main
         style={{
           maxWidth: 720,
           margin: '0 auto',
-          padding: '16px 24px 48px',
+          padding: '24px 16px 48px',
           display: 'grid',
           gap: 16,
           lineHeight: 1.6,
@@ -112,7 +103,6 @@ export default function AboutPage() {
           </p>
         </section>
       </main>
-      <AppFooter />
-    </>
+    </SitePage>
   );
 }

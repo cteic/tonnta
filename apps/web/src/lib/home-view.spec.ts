@@ -1,3 +1,4 @@
+import type { AnchorHTMLAttributes } from 'react';
 import { createElement } from 'react';
 
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -21,6 +22,13 @@ import type { ThemeId } from '@tonnta/web-shell';
 import { AppFooter } from '@/components/app-footer';
 import { HomeView } from '@/components/home-view';
 
+vi.mock('next/link', () => ({
+  default: ({
+    prefetch,
+    ...props
+  }: AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean }) =>
+    createElement('a', { ...props, 'data-router': 'next', 'data-prefetch': prefetch }),
+}));
 vi.mock('@tonnta/web-shell', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ThemePicker: () => null,
@@ -229,10 +237,12 @@ describe('Surf site screen', () => {
     expect(text).toContain('sunset');
   });
 
-  it('links to the about page and the beach check log', () => {
+  it('opens the about page and beach check log through the client router', () => {
     const html = render(createElement(HomeView, { conditions: goConditions() }));
-    expect(html).toContain('href="/about"');
-    expect(html).toContain('href="/log?spot=donabate"');
+    expect(html).toMatch(/href="\/about"[^>]*data-router="next"[^>]*>About this information<\/a>/);
+    expect(html).toMatch(
+      /href="\/log\?spot=donabate"[^>]*data-router="next"[^>]*>Been to the beach\? Add a quick check<\/a>/
+    );
     expect(html).toContain('regional sea estimates');
     expect(html).toContain('information, not advice');
     expect(html).toContain('spot-picker');
@@ -370,11 +380,11 @@ describe('Surf site screen', () => {
     }
   });
 
-  it('links the footer to beach checks, the about page and the same spot on the swim site', () => {
-    const html = render(createElement(AppFooter, { spotId: 'el-cotillo' }));
-    expect(html).toContain('href="/log?spot=el-cotillo"');
-    expect(html).toContain('href="/about"');
-    expect(html).toContain('href="https://snamh.app/s/el-cotillo"');
+  it('keeps the footer to about, privacy and terms, with the safety notice', () => {
+    const html = render(createElement(AppFooter));
+    expect(html.match(/<li>/g)).toHaveLength(3);
+    for (const path of ['/about', '/privacy', '/terms']) expect(html).toContain(`href="${path}"`);
+    expect(html).not.toContain('snamh.app');
     expect(html).toContain('In an emergency call 112 or 999 and ask for the Coast Guard.');
   });
 });

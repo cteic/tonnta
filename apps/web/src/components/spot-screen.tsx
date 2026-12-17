@@ -2,6 +2,7 @@ import { loadSpotConditions, toPublicConditions } from '@tonnta/web-conditions/s
 
 import { AppFooter } from '@/components/app-footer';
 import { HomeView } from '@/components/home-view';
+import { PageTransition } from '@/components/page-transition';
 
 /**
  * Shared server composition for `/` (Donabate) and `/s/[spotId]`.
@@ -14,9 +15,9 @@ export async function SpotScreen({ spotId }: { spotId: string }) {
   const conditions = toPublicConditions(await loadSpotConditions(spotId, { includeSwells: true }));
 
   return (
-    <>
+    <PageTransition>
       <HomeView conditions={conditions} />
-      <AppFooter spotId={spotId} />
-    </>
+      <AppFooter />
+    </PageTransition>
   );
 }
