@@ -14,13 +14,13 @@ interface PlaceholderScreenProps {
 export function PlaceholderScreen({ eyebrow, title, description }: PlaceholderScreenProps) {
   return (
     <Screen>
-      <YStack gap="$4">
+      <YStack gap="4">
         <Eyebrow>{eyebrow}</Eyebrow>
         <Heading>{title}</Heading>
         <Body muted>{description}</Body>
       </YStack>
       <Link href="/">
-        <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+        <Text fontFamily="body" fontSize="4" fontWeight="600" color="accent">
           ← Back to the verdict
         </Text>
       </Link>

@@ -15,17 +15,19 @@ export function Screen({ children, keyboardShouldPersistTaps }: ScreenProps) {
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView
         flex={1}
-        backgroundColor="$background"
-        contentContainerStyle={{ flexGrow: 1 }}
+        backgroundColor="background"
         {...(keyboardShouldPersistTaps === undefined ? {} : { keyboardShouldPersistTaps })}
+        contentContainerStyle={{ flexGrow: 1 }}
       >
         <YStack
           width="100%"
           maxWidth={720}
           alignSelf="center"
-          padding="$10"
-          paddingTop="$5"
-          gap="$8"
+          paddingRight="10"
+          paddingBottom="10"
+          paddingLeft="10"
+          paddingTop="5"
+          gap="8"
         >
           {children}
         </YStack>
@@ -44,12 +46,12 @@ interface EyebrowProps {
 export function Eyebrow({ children, color }: EyebrowProps) {
   return (
     <Text
-      fontFamily="$body"
-      fontSize="$2"
+      fontFamily="body"
+      fontSize="2"
       fontWeight="600"
       letterSpacing={1.2}
       textTransform="uppercase"
-      color={color ?? '$colorMuted'}
+      color={color ?? 'colorMuted'}
     >
       {children}
     </Text>
@@ -64,12 +66,12 @@ export function Heading({ children }: HeadingProps) {
   return (
     <Text
       accessibilityRole="header"
-      fontFamily="$display"
-      fontSize="$7"
-      lineHeight="$7"
+      fontFamily="display"
+      fontSize="7"
+      lineHeight="7"
       fontWeight="600"
       letterSpacing={-1}
-      color="$color"
+      color="color"
     >
       {children}
     </Text>
@@ -86,10 +88,10 @@ interface BodyProps {
 export function Body({ children, muted = false, color }: BodyProps) {
   return (
     <Text
-      fontFamily="$body"
-      fontSize="$5"
-      lineHeight="$5"
-      color={color ?? (muted ? '$colorMuted' : '$color')}
+      fontFamily="body"
+      fontSize="5"
+      lineHeight="5"
+      color={color ?? (muted ? 'colorMuted' : 'color')}
     >
       {children}
     </Text>

@@ -65,13 +65,13 @@ export function ConditionsChart({ spotId, hours, timezone }: ConditionsChartProp
   };
 
   return (
-    <YStack gap="$4">
+    <YStack gap="4">
       <Eyebrow>Next 24 hours</Eyebrow>
-      <Text color="$color" fontFamily="$body" accessibilityLiveRegion="polite">
+      <Text color="color" fontFamily="body" accessibilityLiveRegion="polite">
         {selectedLabel}
       </Text>
       {missingHours > 0 ? (
-        <Text color="$colorMuted" fontFamily="$body">
+        <Text color="colorMuted" fontFamily="body">
           {missingHours === 24
             ? 'Hourly forecast unavailable.'
             : `Forecast unavailable for ${missingHours} of the next 24 hours.`}
@@ -142,11 +142,11 @@ export function ConditionsChart({ spotId, hours, timezone }: ConditionsChartProp
         ) : null}
       </View>
       {missingHours < 24 ? (
-        <XStack gap="$6" flexWrap="wrap">
-          <Text fontFamily="$body" fontSize="$2" color="$colorMuted">
+        <XStack gap="6" flexWrap="wrap">
+          <Text fontFamily="body" fontSize="2" color="colorMuted">
             {`── waves (to ${geometry.waveMaxM}m)`}
           </Text>
-          <Text fontFamily="$body" fontSize="$2" color="$colorMuted">
+          <Text fontFamily="body" fontSize="2" color="colorMuted">
             {`- - wind (to ${geometry.windMaxKmh}km/h)`}
           </Text>
         </XStack>

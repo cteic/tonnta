@@ -79,12 +79,12 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
         nextTide={nextTideAfter(outlook.tides, clock)}
         loadedAt={outlook.loadedAt}
       />
-      <YStack gap="$4">
+      <YStack gap="4">
         <Eyebrow>An tseachtain · The week ahead</Eyebrow>
-        <Text fontFamily="$body" fontSize="$3" lineHeight="$3" color="$colorMuted">
+        <Text fontFamily="body" fontSize="3" lineHeight="3" color="colorMuted">
           Peak wave estimates · Select a day for daylight hours.
         </Text>
-        <XStack gap="$2" flexWrap="wrap">
+        <XStack gap="2" flexWrap="wrap">
           {days.map((day) => {
             const dayName = formatDayName(`${day.date}T12:00:00Z`, spot.timezone);
             const waves =
@@ -111,17 +111,17 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
               >
                 <YStack
                   alignItems="center"
-                  gap="$2"
-                  paddingVertical="$5"
-                  borderRadius="$3"
+                  gap="2"
+                  paddingVertical="5"
+                  borderRadius="3"
                   borderWidth={2}
-                  borderColor={selected ? '$accent' : 'transparent'}
-                  backgroundColor="$surfaceRaised"
+                  borderColor={selected ? 'accent' : 'transparent'}
+                  backgroundColor="surfaceRaised"
                 >
-                  <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$color">
+                  <Text fontFamily="body" fontSize="2" fontWeight="600" color="color">
                     {dayName}
                   </Text>
-                  <Text fontFamily="$display" fontSize="$3" fontWeight="600" color="$color">
+                  <Text fontFamily="display" fontSize="3" fontWeight="600" color="color">
                     {waves}
                   </Text>
                   <Svg
@@ -173,17 +173,17 @@ function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
   return (
     <YStack
       testID="surf-day-detail"
-      gap="$3"
-      padding="$6"
-      borderRadius="$4"
-      backgroundColor="$surfaceRaised"
+      gap="3"
+      padding="6"
+      borderRadius="4"
+      backgroundColor="surfaceRaised"
     >
       <Text
         accessibilityRole="header"
-        fontFamily="$display"
-        fontSize="$4"
+        fontFamily="display"
+        fontSize="4"
         fontWeight="600"
-        color="$color"
+        color="color"
       >
         {formatDayName(`${detail.date}T12:00:00Z`, timezone)}
       </Text>
@@ -195,11 +195,11 @@ function SurfDayPanel({ detail, timezone }: SurfDayPanelProps) {
         detail.hours.map((hour) => (
           <YStack
             key={hour.time}
-            gap="$1"
+            gap="1"
             accessible
             accessibilityLabel={`${formatHour(hour.time, timezone)}. ${hour.facts}`}
           >
-            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$color">
+            <Text fontFamily="body" fontSize="4" fontWeight="600" color="color">
               {formatHour(hour.time, timezone)}
             </Text>
             <Body muted>{hour.facts}</Body>
