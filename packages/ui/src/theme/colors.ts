@@ -55,7 +55,6 @@ export const colors = {
 
   // Utility
   white: '#FFFFFF',
-  transparent: 'rgba(0,0,0,0)',
 } as const;
 
 export type ColorToken = keyof typeof colors;
