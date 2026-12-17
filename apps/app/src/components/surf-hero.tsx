@@ -66,15 +66,15 @@ export function SurfHero({
   const weather = forecastWeather(current?.weatherCode);
   return (
     <YStack
-      borderRadius="$6"
+      borderRadius="6"
       overflow="hidden"
       backgroundColor={scene.water}
       testID={dark ? 'dark-hero' : 'surf-hero'}
     >
       <YStack
-        gap="$2"
-        paddingHorizontal="$6"
-        paddingTop="$5"
+        gap="2"
+        paddingHorizontal="6"
+        paddingTop="5"
         paddingBottom={Math.max(SKY_CLEARANCE, discTopPx(scene) + DISC_GAP)}
       >
         <EiriSky spotId={spot.id} scene={scene} sky={weather?.sky} />
@@ -86,9 +86,9 @@ export function SurfHero({
         {weather === undefined ? null : (
           <Text
             testID="forecast-weather"
-            fontFamily="$body"
+            fontFamily="body"
             fontSize={14}
-            lineHeight={20}
+            lineHeight="20px"
             color={scene.text}
             textAlign="center"
           >{`Forecast · ${weather.label}`}</Text>
@@ -96,10 +96,10 @@ export function SurfHero({
         {scene.disc === 'moon' ? (
           <Text
             testID="moon-phase"
-            marginTop="$5"
-            fontFamily="$body"
+            marginTop="5"
+            fontFamily="body"
             fontSize={13}
-            lineHeight={18}
+            lineHeight="18px"
             color={scene.textMuted}
             textAlign="center"
           >
@@ -107,7 +107,7 @@ export function SurfHero({
           </Text>
         ) : null}
       </YStack>
-      <YStack gap="$4" padding="$6" paddingBottom={SEA_BANDS_TALL}>
+      <YStack gap="4" padding="6" paddingBottom={SEA_BANDS_TALL}>
         <EiriSea
           night={scene.disc === 'moon'}
           storm={weather?.sky === 'storm'}
@@ -134,8 +134,8 @@ interface ForecastSourceProps {
 /** One line on the water: what the numbers are, when they were read and whose they are. */
 function ForecastSource({ spot, loadedAt }: ForecastSourceProps) {
   return (
-    <XStack alignItems="center" justifyContent="center" flexWrap="wrap" columnGap="$3">
-      <Text fontFamily="$body" fontSize="$2" lineHeight="$2" color={WATER_TEXT_MUTED}>
+    <XStack alignItems="center" justifyContent="center" flexWrap="wrap" columnGap="3">
+      <Text fontFamily="body" fontSize="2" lineHeight="2" color={WATER_TEXT_MUTED}>
         {`Estimates read ${formatHour(new Date(loadedAt).toISOString(), spot.timezone)} ·`}
       </Text>
       {OPEN_METEO_CREDIT_LINKS.map((link) => (
@@ -150,9 +150,9 @@ function ForecastSource({ spot, loadedAt }: ForecastSourceProps) {
           }}
         >
           <Text
-            fontFamily="$body"
-            fontSize="$2"
-            lineHeight="$2"
+            fontFamily="body"
+            fontSize="2"
+            lineHeight="2"
             color={WATER_TEXT}
             textDecorationLine="underline"
           >
@@ -174,10 +174,10 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
   const facts = surfHourFacts(hour);
   const tag = boardTag(hour === undefined ? undefined : assessHour(hour, spot).board);
   return (
-    <YStack alignItems="center" gap="$2" marginTop="$4">
+    <YStack alignItems="center" gap="2" marginTop="4">
       <Text
-        fontFamily="$body"
-        fontSize="$2"
+        fontFamily="body"
+        fontSize="2"
         fontWeight="600"
         letterSpacing={3.6}
         textTransform="uppercase"
@@ -189,9 +189,9 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
         accessibilityRole="header"
         accessibilityLabel={`${spot.name} surf conditions: waves ${facts.waveHeight}`}
         testID="surf-wave-height"
-        fontFamily="$display"
+        fontFamily="display"
         fontSize={76}
-        lineHeight={80}
+        lineHeight="80px"
         fontWeight="600"
         letterSpacing={-1}
         color={scene.text}
@@ -199,9 +199,9 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
         {facts.waveHeight}
       </Text>
       <Text
-        fontFamily="$mono"
+        fontFamily="mono"
         fontSize={13}
-        lineHeight={20}
+        lineHeight="20px"
         color={scene.textMuted}
         textAlign="center"
         maxWidth={300}
@@ -209,17 +209,17 @@ function DayWords({ spot, hour, scene }: DayWordsProps) {
         {`period ${facts.wavePeriod} · gusts ${facts.windGust} · sea ${facts.seaTemp}`}
       </Text>
       {tag === undefined ? null : (
-        <XStack alignItems="center" gap="$3" marginTop="$4" testID="surf-board">
-          <Text fontFamily="$body" fontSize="$2" color={scene.textMuted}>
+        <XStack alignItems="center" gap="3" marginTop="4" testID="surf-board">
+          <Text fontFamily="body" fontSize="2" color={scene.textMuted}>
             Board
           </Text>
           <XStack
-            paddingHorizontal="$7"
-            paddingVertical="$3"
+            paddingHorizontal="7"
+            paddingVertical="3"
             borderRadius={999}
-            backgroundColor="$accent"
+            backgroundColor="accent"
           >
-            <Text fontFamily="$display" fontSize={14} fontWeight="600" color="$background">
+            <Text fontFamily="display" fontSize={14} fontWeight="600" color="background">
               {tag}
             </Text>
           </XStack>
@@ -239,9 +239,9 @@ interface NightWordsProps {
 function NightWords({ spot, sunrise, firstLight, scene }: NightWordsProps) {
   const words = nightWords(spot.name, 'surf', sunrise, spot.timezone);
   return (
-    <YStack gap="$2" marginTop="$6" testID="dark-hero-copy">
+    <YStack gap="2" marginTop="6" testID="dark-hero-copy">
       <Text
-        fontFamily="$body"
+        fontFamily="body"
         fontSize={13}
         fontWeight="600"
         letterSpacing={1.8}
@@ -254,28 +254,28 @@ function NightWords({ spot, sunrise, firstLight, scene }: NightWordsProps) {
         accessibilityRole="header"
         accessibilityLabel={`${spot.name}: ${words.heading}`}
         testID="dark-heading"
-        fontFamily="$display"
+        fontFamily="display"
         fontSize={48}
-        lineHeight={50}
+        lineHeight="50px"
         fontWeight="700"
         letterSpacing={-1}
         color={scene.text}
       >
         {words.heading}
       </Text>
-      <Text fontFamily="$body" fontSize={16} lineHeight={24} color={scene.text}>
+      <Text fontFamily="body" fontSize={16} lineHeight="24px" color={scene.text}>
         {words.body}
       </Text>
       {firstLight === undefined ? null : (
         <YStack
-          marginTop="$5"
-          padding="$6"
+          marginTop="5"
+          padding="6"
           borderRadius={12}
           borderWidth={1}
           borderColor="#22404C"
           backgroundColor="rgba(18,38,48,0.6)"
         >
-          <Text fontFamily="$body" fontSize={14} lineHeight={21} color="#C9D4D2">
+          <Text fontFamily="body" fontSize={14} lineHeight="21px" color="#C9D4D2">
             <Text fontWeight="700" color="#E8ECEB">
               {firstLightHeading(firstLightLabel(firstLight.time, sunrise, spot.timezone))}
             </Text>
@@ -297,9 +297,9 @@ function WaterFacts({ hour, extraChips }: WaterFactsProps) {
   const facts = surfHourFacts(hour);
   const chips = [...surfChips(hour), ...extraChips].filter((chip) => chip !== undefined);
   return (
-    <YStack gap="$4">
+    <YStack gap="4">
       <Text
-        fontFamily="$mono"
+        fontFamily="mono"
         fontSize={11}
         letterSpacing={0.7}
         color={WATER_TEXT}
@@ -307,24 +307,24 @@ function WaterFacts({ hour, extraChips }: WaterFactsProps) {
       >
         {`wind ${facts.windSpeed} ${facts.windDirection} · ${facts.windState}`}
       </Text>
-      <XStack gap="$3" flexWrap="wrap" testID="surf-chips">
+      <XStack gap="3" flexWrap="wrap" testID="surf-chips">
         {chips.map((chip) => (
           <YStack
             key={chip.label}
             flexGrow={1}
             flexBasis="40%"
             alignItems="center"
-            paddingVertical="$4"
+            paddingVertical="4"
             borderRadius={14}
             borderWidth={1}
             borderColor="rgba(214, 228, 224, 0.16)"
             backgroundColor="rgba(10, 28, 33, 0.42)"
           >
-            <Text fontFamily="$display" fontSize={19} fontWeight="600" color={WATER_TEXT}>
+            <Text fontFamily="display" fontSize={19} fontWeight="600" color={WATER_TEXT}>
               {chip.value}
             </Text>
             <Text
-              fontFamily="$body"
+              fontFamily="body"
               fontSize={10}
               letterSpacing={1}
               textTransform="uppercase"

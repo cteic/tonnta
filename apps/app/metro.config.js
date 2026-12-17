@@ -39,7 +39,11 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return resolve(context, moduleName, platform);
 };
 
+// `disable` keeps Metro's transformer as it was under Tamagui 2: the styles
+// resolve at runtime and no compiled output reaches the bundle. Tamagui 3's
+// plugin would otherwise install its compiler in front of Babel.
 module.exports = withTamagui(config, {
+  disable: true,
   components: ['tamagui', '@tonnta/ui'],
   config: './tamagui.config.ts',
   outputCSS: './tamagui-web.css',

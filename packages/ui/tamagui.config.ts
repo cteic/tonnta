@@ -1,7 +1,7 @@
-import { createAnimations } from '@tamagui/animations-react-native';
 import { shorthands } from '@tamagui/shorthands';
 import { createFont, createTamagui, createTokens } from 'tamagui';
 
+import { createAnimations } from './src/animation-driver';
 import { colors } from './src/theme/colors';
 import { radius, size, space, zIndex } from './src/theme/spacing';
 

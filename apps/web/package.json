@@ -31,14 +31,14 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-native-web": "^0.21.0",
-    "tamagui": "2.0.0-rc.42",
+    "tamagui": "3.3.3",
     "zustand": "^5.0.0"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "4.7.0",
-    "@tamagui/core": "2.0.0-rc.42",
-    "@tamagui/next-plugin": "2.0.0-rc.42",
-    "@tamagui/web": "2.0.0-rc.42",
+    "@tamagui/core": "3.3.3",
+    "@tamagui/next-plugin": "3.3.3",
+    "@tamagui/web": "3.3.3",
     "@tonnta/tsconfig-config": "workspace:*",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

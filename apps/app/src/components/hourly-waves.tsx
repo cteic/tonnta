@@ -82,14 +82,14 @@ function HourColumn({
       <YStack
         width={COLUMN}
         alignItems="center"
-        paddingVertical="$2"
-        borderRadius="$3"
-        backgroundColor={selected ? '$surfaceRaised' : 'transparent'}
+        paddingVertical="2"
+        borderRadius="3"
+        backgroundColor={selected ? 'surfaceRaised' : 'transparent'}
       >
-        <Text height={18} fontFamily="$body" fontSize="$2" fontWeight="600" color="$color">
+        <Text height={18} fontFamily="body" fontSize="2" fontWeight="600" color="color">
           {hour.dayLabel ?? ' '}
         </Text>
-        <Text fontFamily="$body" fontSize="$2" color="$colorMuted">
+        <Text fontFamily="body" fontSize="2" color="colorMuted">
           {words.clock}
         </Text>
         <Svg width={CRESTS.width} height={CRESTS.height}>
@@ -103,18 +103,18 @@ function HourColumn({
             </G>
           ))}
         </Svg>
-        <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$color">
+        <Text fontFamily="body" fontSize="2" fontWeight="600" color="color">
           {words.height}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
           {words.waveArrowDeg === undefined ? null : (
             <TurnedArrow degrees={words.waveArrowDeg} colour={label} />
           )}
-          <Text fontFamily="$body" fontSize="$2" color="$color">
+          <Text fontFamily="body" fontSize="2" color="color">
             {words.waveFrom}
           </Text>
         </View>
-        <Text fontFamily="$body" fontSize="$2" fontWeight="600" color={colours.energy}>
+        <Text fontFamily="body" fontSize="2" fontWeight="600" color={colours.energy}>
           {words.energy}
         </Text>
         <Svg
@@ -141,10 +141,10 @@ function HourColumn({
             {words.wind}
           </SvgText>
         </Svg>
-        <Text fontFamily="$body" fontSize="$2" color="$color">
+        <Text fontFamily="body" fontSize="2" color="color">
           {words.windFrom}
         </Text>
-        <Text fontFamily="$body" fontSize={11} color="$colorMuted" numberOfLines={1}>
+        <Text fontFamily="body" fontSize={11} color="colorMuted" numberOfLines={1}>
           {words.windState === '' ? ' ' : words.windState}
         </Text>
         {tideColumn === undefined ? null : (
@@ -166,10 +166,10 @@ function HourColumn({
                 />
               )}
             </Svg>
-            <Text fontFamily="$body" fontSize="$2" fontWeight="600" color={colours.tide}>
+            <Text fontFamily="body" fontSize="2" fontWeight="600" color={colours.tide}>
               {markWords?.clock ?? ' '}
             </Text>
-            <Text fontFamily="$body" fontSize="$2" color={colours.tide}>
+            <Text fontFamily="body" fontSize="2" color={colours.tide}>
               {markWords?.height ?? ' '}
             </Text>
           </>
@@ -203,23 +203,23 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
   const spoken = [hourSpokenLabel(selected, timezone), selectedTide].filter(Boolean).join(' ');
 
   return (
-    <YStack gap="$3">
+    <YStack gap="3">
       <Eyebrow>Hour by hour</Eyebrow>
-      <Text fontFamily="$body" fontSize="$3" lineHeight="$3" color="$color">
+      <Text fontFamily="body" fontSize="3" lineHeight="3" color="color">
         {hourHeadline(selected, timezone)}
       </Text>
       {conditions?.primarySwell === undefined && conditions?.secondarySwell === undefined ? null : (
         <YStack>
-          <Text fontFamily="$body" fontSize="$3" lineHeight="$3" color={colours.primary}>
+          <Text fontFamily="body" fontSize="3" lineHeight="3" color={colours.primary}>
             {`Primary ${swellText(conditions.primarySwell)}`}
           </Text>
-          <Text fontFamily="$body" fontSize="$3" lineHeight="$3" color={colours.secondary}>
+          <Text fontFamily="body" fontSize="3" lineHeight="3" color={colours.secondary}>
             {`Secondary ${swellText(conditions.secondarySwell)}`}
           </Text>
         </YStack>
       )}
       {selectedTide === undefined ? null : (
-        <Text fontFamily="$body" fontSize="$3" lineHeight="$3" color={colours.tide}>
+        <Text fontFamily="body" fontSize="3" lineHeight="3" color={colours.tide}>
           {selectedTide}
         </Text>
       )}
@@ -261,7 +261,7 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
           )}
         />
       </View>
-      <Text fontFamily="$body" fontSize="$2" color="$colorMuted">
+      <Text fontFamily="body" fontSize="2" color="colorMuted">
         {`Waves m, then where they come from · energy kJ · wind km/h. ${ENERGY_NOTE}${
           tide === undefined ? '' : ` ${TIDE_NOTE}`
         }`}
