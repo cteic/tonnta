@@ -23,6 +23,7 @@ describe('The site header on pages other than a beach', () => {
     const mapLink = html.match(/<a[^>]*href="\/map"[^>]*>/)?.[0] ?? '';
     expect(mapLink).toContain('aria-current="page"');
     expect(html).not.toContain('← Tonnta');
+    expect(html).toContain('<main style="max-width:720px');
   });
 
   it('is the same header on the about page, with nothing marked current', () => {

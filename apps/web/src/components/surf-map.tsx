@@ -72,7 +72,7 @@ export function SurfMap() {
     markSeaPoint(next);
   }
   return (
-    <main style={{ maxWidth: 1000, margin: 'auto', padding: '24px 16px' }}>
+    <main style={{ maxWidth: 720, margin: '0 auto', padding: '24px 16px' }}>
       <h1
         style={{
           font: "600 clamp(38px, 7vw, 64px)/1 'Clash Display',sans-serif",
@@ -128,7 +128,7 @@ export function SurfMap() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 340px),1fr))',
+          gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 320px),1fr))',
           gap: 18,
         }}
       >
