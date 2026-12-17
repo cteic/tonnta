@@ -28,7 +28,7 @@ interface TidesHeaderProps {
 
 function TidesHeader({ spotName, onBack }: TidesHeaderProps) {
   return (
-    <YStack gap="$3">
+    <YStack gap="3">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back to the surf"
@@ -36,7 +36,7 @@ function TidesHeader({ spotName, onBack }: TidesHeaderProps) {
         hitSlop={12}
         onPress={onBack}
       >
-        <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+        <Text fontFamily="body" fontSize="4" fontWeight="600" color="accent">
           ← Surf
         </Text>
       </Pressable>
@@ -57,18 +57,18 @@ function TideRowLine({ row, timezone }: TideRowLineProps) {
     <XStack
       justifyContent="space-between"
       alignItems="center"
-      paddingVertical="$3"
+      paddingVertical="3"
       opacity={row.past ? 0.5 : 1}
       accessible
       accessibilityLabel={tideRowLabel(row, hour)}
     >
-      <Text fontFamily="$mono" fontSize="$5" color="$color" width={72}>
+      <Text fontFamily="mono" fontSize="5" color="color" width={72}>
         {hour}
       </Text>
-      <Text fontFamily="$body" fontSize="$5" fontWeight="600" color="$color" flex={1}>
+      <Text fontFamily="body" fontSize="5" fontWeight="600" color="color" flex={1}>
         {row.kind === 'high' ? 'High' : 'Low'}
       </Text>
-      <Text fontFamily="$mono" fontSize="$5" color="$color">
+      <Text fontFamily="mono" fontSize="5" color="color">
         {row.height}
       </Text>
     </XStack>
@@ -82,9 +82,9 @@ interface TideTableProps {
 
 function TideTable({ days, timezone }: TideTableProps) {
   return (
-    <YStack gap="$8">
+    <YStack gap="8">
       {days.map((day) => (
-        <YStack key={day.date} gap="$3" testID={`tide-day-${day.label.toLowerCase()}`}>
+        <YStack key={day.date} gap="3" testID={`tide-day-${day.label.toLowerCase()}`}>
           <Eyebrow>{day.label}</Eyebrow>
           {day.rows.map((row) => (
             <TideRowLine key={row.time} row={row} timezone={timezone} />
@@ -125,7 +125,7 @@ export default function TidesScreen() {
   return (
     <Screen>
       <TidesHeader spotName={spot.name} onBack={goBack} />
-      <YStack gap="$5" padding="$8" borderRadius="$6" backgroundColor="$surfaceRaised">
+      <YStack gap="5" padding="8" borderRadius="6" backgroundColor="surfaceRaised">
         <TideBody status={status} days={days} timezone={spot.timezone} />
         {spot.tideStationId === undefined ? null : (
           <Body
