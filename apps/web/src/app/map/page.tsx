@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { AppFooter } from '@/components/app-footer';
+import { SitePage } from '@/components/site-page';
 import { SurfMap } from '@/components/surf-map';
 import { indexingMetadata } from '@/lib/page-metadata';
 
@@ -14,9 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function MapPage() {
   return (
-    <>
+    <SitePage onMap>
       <SurfMap />
-      <AppFooter />
-    </>
+    </SitePage>
   );
 }

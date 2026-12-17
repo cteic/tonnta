@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { isForecastFresh, surfNotices } from '@tonnta/data';
 import type { DarkHeroProps, PublicSpotConditions } from '@tonnta/web-conditions';
 import {
@@ -13,11 +15,11 @@ import {
   useLiveConditions,
   Warnings,
 } from '@tonnta/web-conditions';
-import { ThemePicker, useAppTheme } from '@tonnta/web-shell';
+import { useAppTheme } from '@tonnta/web-shell';
 
-import { SpotSwitcher } from '@/components/spot-switcher';
+import { AlertCard } from '@/components/alert-card';
+import { SiteHeader } from '@/components/site-header';
 import { useForecastCapture } from '@/components/use-forecast-capture';
-import { APP_IDENTITY } from '@/lib/spot-links';
 import { CairtHero } from '@/themes/cairt/cairt-hero';
 import { EiriHero } from '@/themes/eiri/eiri-hero';
 import { PostaerHero } from '@/themes/postaer/postaer-hero';
@@ -34,7 +36,6 @@ interface HomeViewProps {
 export function HomeView({ conditions: initialConditions }: HomeViewProps) {
   const conditions = useLiveConditions(initialConditions);
   const forecastCaptureFailed = useForecastCapture(initialConditions);
-  const identity = APP_IDENTITY;
   const { theme } = useAppTheme();
   const { tokens } = theme;
   const { spot } = conditions;
@@ -114,55 +115,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
 
   return (
     <>
-      <div style={{ background: tokens.nav }}>
-        <nav
-          style={{
-            maxWidth: 720,
-            margin: '0 auto',
-            padding: '14px 16px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span
-              style={{
-                fontFamily: "'Clash Display', sans-serif",
-                fontWeight: 600,
-                fontSize: 22,
-                letterSpacing: -0.5,
-              }}
-            >
-              {identity.name}
-              <span style={{ color: tokens.accent }}>.</span>
-            </span>
-            <span
-              style={{
-                fontFamily: "'Spline Sans Mono', monospace",
-                fontSize: 12,
-                color: tokens.textSoft,
-              }}
-            >
-              <span className="tonnta-region">{identity.label} · </span>
-              {spot.name}
-              <span className="tonnta-region"> · {spot.region}</span>
-            </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <a
-              href="/map"
-              style={{ color: tokens.text, fontWeight: 600, fontSize: 14, padding: '10px 6px' }}
-            >
-              Map
-            </a>
-            <SpotSwitcher activeSpotId={spot.id} />
-            <ThemePicker />
-          </div>
-        </nav>
-      </div>
+      <SiteHeader spot={spot} />
 
       <main>
         {notices.length > 0 && (
@@ -186,14 +139,17 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           <p style={{ margin: 0, fontSize: 13, color: tokens.textSoft }}>
             These are regional sea estimates, not measured breaking waves at {spot.name}. This is
             information, not advice: you decide whether to surf.{' '}
-            <a href="/about" style={{ color: tokens.accent }}>
+            <Link href="/about" style={{ color: tokens.accent }}>
               About this information
-            </a>
+            </Link>
           </p>
           <section style={{ padding: 16, border: `1px solid ${tokens.border}`, borderRadius: 12 }}>
-            <a href={`/log?spot=${encodeURIComponent(spot.id)}`} style={{ color: tokens.accent }}>
+            <Link
+              href={`/log?spot=${encodeURIComponent(spot.id)}`}
+              style={{ color: tokens.accent }}
+            >
               Been to the beach? Add a quick check
-            </a>
+            </Link>
             <p style={{ margin: '8px 0 0', fontSize: 12, color: tokens.textSubtle }}>
               Save what you saw and whether it was good enough for you. Private on this device. No
               automatic forecast changes.
@@ -210,6 +166,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           ) : null}
           <TideCard tides={conditions.tides} spot={spot} />
           <SunCard at={conditions.loadedAt} spot={spot} />
+          <AlertCard spotId={spot.id} spotName={spot.name} />
         </div>
       </main>
     </>

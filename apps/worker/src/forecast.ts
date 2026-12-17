@@ -16,7 +16,7 @@ const CACHE_TTL_S = 15 * 60;
 const MAX_AGE_S = 300;
 
 function cacheKey(spotId: string, now: number): string {
-  return `forecast:v1:${spotId}:${new Date(now).toISOString().slice(0, 13)}`;
+  return `forecast:v2:${spotId}:${new Date(now).toISOString().slice(0, 13)}`;
 }
 
 async function readCached(
@@ -44,7 +44,7 @@ export async function forecastPayload(
   const cached = await readCached(cache, key, spot.id);
   if (cached !== undefined) return cached;
 
-  const hours = await fetchHourlyConditions(spot, fetchImpl);
+  const hours = await fetchHourlyConditions(spot, fetchImpl, { includeSwells: true });
   if (hours.length === 0) throw new Error('No forecast hours');
   const payload: ForecastPayload = {
     spotId: spot.id,

@@ -4,10 +4,12 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { useAppTheme } from '@tonnta/web-shell';
 
+import { SitePage } from '@/components/site-page';
+
 const PAGE: CSSProperties = {
   maxWidth: 720,
   margin: '0 auto',
-  padding: '48px 20px 96px',
+  padding: '24px 16px 64px',
   fontSize: 16,
   lineHeight: 1.6,
 };
@@ -29,11 +31,13 @@ interface LegalPageProps {
 export function LegalPage({ title, updated, children }: LegalPageProps) {
   const { tokens } = useAppTheme().theme;
   return (
-    <main style={{ ...PAGE, color: tokens.text }}>
-      <h1 style={{ ...HEADING, color: tokens.text, fontSize: 36, margin: 0 }}>{title}</h1>
-      <p style={{ ...MUTED, color: tokens.textMuted }}>Last updated {updated}</p>
-      {children}
-    </main>
+    <SitePage>
+      <main style={{ ...PAGE, color: tokens.text }}>
+        <h1 style={{ ...HEADING, color: tokens.text, fontSize: 36, margin: 0 }}>{title}</h1>
+        <p style={{ ...MUTED, color: tokens.textMuted }}>Last updated {updated}</p>
+        {children}
+      </main>
+    </SitePage>
   );
 }
 

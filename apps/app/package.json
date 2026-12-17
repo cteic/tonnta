@@ -8,8 +8,16 @@
   "expo": {
     "install": {
       "exclude": [
+        "@expo/ui",
         "@types/react",
+        "expo",
+        "expo-background-task",
+        "expo-router",
+        "expo-task-manager",
+        "expo-updates",
+        "expo-widgets",
         "react-native-web",
+        "react-native-worklets",
         "typescript"
       ]
     }
@@ -33,6 +41,7 @@
     "@expo/metro-runtime": "~58.0.19",
     "@expo/ui": "~58.1.2",
     "@tonnta/data": "workspace:*",
+    "@tonnta/feature-hourly-waves": "workspace:*",
     "@tonnta/feature-map-swell": "workspace:*",
     "@tonnta/swell-map": "workspace:*",
     "@tonnta/types": "workspace:*",

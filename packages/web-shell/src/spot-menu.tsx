@@ -6,7 +6,8 @@ import { NavigationMenu } from './navigation-menu';
 import { useAppTheme } from './themes/theme-context';
 
 interface SpotMenuProps {
-  activeSpotId: string;
+  /** Undefined on a page that is not about one spot. */
+  activeSpotId: string | undefined;
   spots?: typeof SPOTS;
   /** Each site owns its routes, so navigation is the caller's job. */
   onSelect: (spotId: string) => void;

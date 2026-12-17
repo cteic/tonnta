@@ -12,7 +12,7 @@ what board do I bring?**
 - **Live tide**: the nearest tide gauge, streamed as it reports every 5 minutes
 - **A 24-hour chart**: scrub through the day to find the best window
 - **Home-screen widgets** on iOS and Android, refreshed through the day
-- **Alerts**: a push notification when it's on
+- **Alerts**: a push notification when the forecast meets your own wave and wind limits
 
 ## Architecture
 
