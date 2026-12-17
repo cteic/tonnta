@@ -20,9 +20,9 @@ const WWW = 'https://www.tonnta.surf';
 const NOON_ON_THE_4TH = Date.parse('2026-07-04T11:00:00Z');
 const ROSSNOWLAGH_LATITUDE = '54.555';
 
-function workerEnv(db: TestDatabase, goAlerts: string | null = 'on'): WorkerEnv {
+function workerEnv(db: TestDatabase, alerts: string | null = 'on'): WorkerEnv {
   return {
-    ...(goAlerts === null ? {} : { GO_ALERTS: goAlerts }),
+    ...(alerts === null ? {} : { ALERTS: alerts }),
     DB: db,
     CACHE: {
       get: () => Promise.resolve(null),
@@ -82,14 +82,25 @@ function endpointsOf(db: TestDatabase): unknown[] {
   return subscriptions(db).map((row) => row.endpoint);
 }
 
-function seed(db: TestDatabase, endpoint: string, spotId: string, lastAlertedAt?: string): void {
+interface SeedLimits {
+  minWaveM?: number;
+  maxWindKmh?: number;
+}
+
+function seed(
+  db: TestDatabase,
+  endpoint: string,
+  spotId: string,
+  lastAlertedAt?: string,
+  { minWaveM = 0.4, maxWindKmh = 25 }: SeedLimits = {}
+): void {
   db.exec(
-    `INSERT INTO alert_subscriptions (endpoint, p256dh, auth_key, spot_id, last_alerted_at)
-     VALUES ('${endpoint}', 'p256dh', 'auth', '${spotId}', ${lastAlertedAt === undefined ? 'NULL' : `'${lastAlertedAt}'`})`
+    `INSERT INTO alert_subscriptions (endpoint, p256dh, auth_key, spot_id, min_wave_m, max_wind_kmh, last_alerted_at)
+     VALUES ('${endpoint}', 'p256dh', 'auth', '${spotId}', ${minWaveM}, ${maxWindKmh}, ${lastAlertedAt === undefined ? 'NULL' : `'${lastAlertedAt}'`})`
   );
 }
 
-/** Open-Meteo hours on 4 July: flat in the morning, GO from 13:00 to 16:00 UTC. */
+/** Open-Meteo hours on 4 July: 0.2m in the morning, 0.6m from 13:00 to 16:00 UTC, wind 12km/h. */
 const HOURS = Array.from({ length: 9 }, (_, index) => 8 + index);
 const forecastTimes = HOURS.map((hour) => `2026-07-04T${String(hour).padStart(2, '0')}:00`);
 
@@ -125,16 +136,23 @@ function openMeteo({ rossnowlaghDown }: { rossnowlaghDown: boolean }) {
 }
 
 /** The push service answers each endpoint with the status listed, or accepts it. */
-function pushServiceAnswering(failures: Record<string, number>): string[] {
+function pushServiceAnswering(
+  failures: Record<string, number>,
+  payloads: unknown[] = []
+): string[] {
   const sent: string[] = [];
-  push.sendNotification.mockImplementation(async (subscription: { endpoint: string }) => {
-    sent.push(subscription.endpoint);
-    const statusCode = failures[subscription.endpoint];
-    if (statusCode !== undefined) {
-      throw Object.assign(new Error('push failed'), { statusCode });
+  push.sendNotification.mockImplementation(
+    async (subscription: { endpoint: string }, payload: unknown) => {
+      sent.push(subscription.endpoint);
+      const parsed: unknown = typeof payload === 'string' ? JSON.parse(payload) : payload;
+      payloads.push(parsed);
+      const statusCode = failures[subscription.endpoint];
+      if (statusCode !== undefined) {
+        throw Object.assign(new Error('push failed'), { statusCode });
+      }
+      return { statusCode: 201 };
     }
-    return { statusCode: 201 };
-  });
+  );
   return sent;
 }
 
@@ -144,6 +162,26 @@ function atNoonOnThe4th(): void {
 }
 
 const FCM = 'https://fcm.googleapis.com/fcm/send';
+
+/** Words and names that would turn the alert into a verdict or advice. */
+const VERDICT_WORDS =
+  /\b(go|good|great|epic|firing|pumping|worth|should|bring|recommend\w*|it'?s on|SUP|Foamie|Longboard)\b/i;
+
+interface PushPayload {
+  title: string;
+  body: string;
+}
+
+function isPushPayload(value: unknown): value is PushPayload {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'title' in value &&
+    typeof value.title === 'string' &&
+    'body' in value &&
+    typeof value.body === 'string'
+  );
+}
 
 describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
   AfterEachScenario(() => {
@@ -296,7 +334,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
         seed(db, `${FCM}/rossnowlagh`, 'rossnowlagh');
         seed(db, `${FCM}/donabate`, 'donabate');
       });
-      And('the Rossnowlagh forecast fails and Donabate has a GO window this afternoon', () => {
+      And('the Rossnowlagh forecast fails and Donabate has 0.6m waves this afternoon', () => {
         vi.stubGlobal('fetch', openMeteo({ rossnowlaghDown: true }));
         sent = pushServiceAnswering({});
       });
@@ -322,7 +360,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
       seed(db, `${FCM}/cooling`, 'donabate', '2026-07-03 22:00:00');
       seed(db, `${FCM}/fresh`, 'donabate');
     });
-    And('Donabate has a GO window this afternoon', () => {
+    And('Donabate has 0.6m waves this afternoon', () => {
       vi.stubGlobal('fetch', openMeteo({ rossnowlaghDown: false }));
       sent = pushServiceAnswering({});
     });
@@ -341,6 +379,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
     ({ Given, And, When, Then }) => {
       const db = createTestDatabase();
       let sent: string[] = [];
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       Given(
         'two Donabate subscribers whose push service answers 410 for one and 500 for the other',
         () => {
@@ -349,7 +388,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
           sent = pushServiceAnswering({ [`${FCM}/gone`]: 410, [`${FCM}/flaky`]: 500 });
         }
       );
-      And('Donabate has a GO window this afternoon', () => {
+      And('Donabate has 0.6m waves this afternoon', () => {
         vi.stubGlobal('fetch', openMeteo({ rossnowlaghDown: false }));
       });
       When('the alert cron runs at noon', async () => {
@@ -364,6 +403,15 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
         expect(endpointsOf(db)).toEqual([`${FCM}/flaky`]);
         expect(subscriptions(db)[0]?.last_alerted_at).toBeNull();
       });
+      And('the 500 failure is logged with its status and spot but not the endpoint', () => {
+        expect(errors).toHaveBeenCalledTimes(1);
+        expect(errors).toHaveBeenCalledWith('alert push failed', {
+          status: 500,
+          spot: 'donabate',
+        });
+        expect(JSON.stringify(errors.mock.calls)).not.toContain(FCM);
+        errors.mockRestore();
+      });
     }
   );
 
@@ -375,11 +423,11 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
       Given('a Donabate subscriber never alerted', () => {
         seed(db, `${FCM}/paused`, 'donabate');
       });
-      And('Donabate has a GO window this afternoon', () => {
+      And('Donabate has 0.6m waves this afternoon', () => {
         vi.stubGlobal('fetch', openMeteo({ rossnowlaghDown: false }));
         sent = pushServiceAnswering({});
       });
-      When('the alert cron runs at noon with GO alerts set to <setting>', async () => {
+      When('the alert cron runs at noon with alerts set to <setting>', async () => {
         atNoonOnThe4th();
         const setting = variables['setting'];
         await runCron(workerEnv(db, setting === 'unset' ? null : setting));
@@ -394,4 +442,150 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
       });
     }
   );
+  Scenario(
+    'The alert sent states the forecast hour and no verdict',
+    ({ Given, And, When, Then }) => {
+      const db = createTestDatabase();
+      const payloads: unknown[] = [];
+      Given('a Donabate subscriber never alerted', () => {
+        seed(db, `${FCM}/facts`, 'donabate');
+      });
+      And('Donabate has 0.6m waves this afternoon', () => {
+        vi.stubGlobal('fetch', openMeteo({ rossnowlaghDown: false }));
+        pushServiceAnswering({}, payloads);
+      });
+      When('the alert cron runs at noon', async () => {
+        atNoonOnThe4th();
+        await runCron(workerEnv(db));
+      });
+      Then('the alert names Donabate and the first afternoon hour in local time', () => {
+        expect(payloads).toHaveLength(1);
+        const [payload] = payloads;
+        if (!isPushPayload(payload)) throw new Error('payload is not a title and body');
+        expect(payload.title).toBe('Donabate · Sat 14:00');
+      });
+      And('the alert states the waves and wind and says it is not advice', () => {
+        const [payload] = payloads;
+        if (!isPushPayload(payload)) throw new Error('payload is not a title and body');
+        expect(payload.body).toBe(
+          'Forecast: waves 0.6m @ 5s, wind 12km/h WSW, offshore. Open-water estimate, not advice.'
+        );
+      });
+      And('the alert has no verdict, recommendation or board', () => {
+        const [payload] = payloads;
+        if (!isPushPayload(payload)) throw new Error('payload is not a title and body');
+        expect(payload.title).not.toMatch(VERDICT_WORDS);
+        expect(payload.body).not.toMatch(VERDICT_WORDS);
+      });
+    }
+  );
+
+  Scenario("Each subscriber's own limits decide the alert", ({ Given, And, When, Then }) => {
+    const db = createTestDatabase();
+    let sent: string[] = [];
+    Given('a Donabate subscriber asking for 0.5m waves and one asking for 0.8m waves', () => {
+      seed(db, `${FCM}/half`, 'donabate', undefined, { minWaveM: 0.5 });
+      seed(db, `${FCM}/higher`, 'donabate', undefined, { minWaveM: 0.8 });
+    });
+    And('Donabate has 0.6m waves this afternoon', () => {
+      vi.stubGlobal('fetch', openMeteo({ rossnowlaghDown: false }));
+      sent = pushServiceAnswering({});
+    });
+    When('the alert cron runs at noon', async () => {
+      atNoonOnThe4th();
+      await runCron(workerEnv(db));
+    });
+    Then('only the subscriber asking for 0.5m waves is sent an alert', () => {
+      expect(sent).toEqual([`${FCM}/half`]);
+    });
+    And('the subscriber asking for 0.8m waves is not marked as alerted', () => {
+      const [half, higher] = subscriptions(db);
+      expect(half?.last_alerted_at).not.toBeNull();
+      expect(higher?.last_alerted_at).toBeNull();
+    });
+  });
+
+  Scenario(
+    'A subscriber whose wind limit the forecast exceeds is not alerted',
+    ({ Given, And, When, Then }) => {
+      const db = createTestDatabase();
+      let sent: string[] = [];
+      Given('a Donabate subscriber asking for wind of at most 10km/h', () => {
+        seed(db, `${FCM}/calm`, 'donabate', undefined, { maxWindKmh: 10 });
+      });
+      And('Donabate has 0.6m waves this afternoon', () => {
+        vi.stubGlobal('fetch', openMeteo({ rossnowlaghDown: false }));
+        sent = pushServiceAnswering({});
+      });
+      When('the alert cron runs at noon', async () => {
+        atNoonOnThe4th();
+        await runCron(workerEnv(db));
+      });
+      Then('no alert is sent', () => {
+        expect(sent).toEqual([]);
+      });
+    }
+  );
+  Scenario('A browser reads back what is stored for its endpoint', ({ Given, When, Then, And }) => {
+    const db = createTestDatabase();
+    let response: Response | undefined;
+    Given('a Rossnowlagh subscriber asking for 0.8m waves and 20km/h wind', () => {
+      seed(db, `${FCM}/stored`, 'rossnowlagh', undefined, { minWaveM: 0.8, maxWindKmh: 20 });
+    });
+    When('https://www.tonnta.surf asks what is stored for that endpoint', async () => {
+      response = await call(workerEnv(db), 'POST', '/subscription', {
+        origin: WWW,
+        body: JSON.stringify({ endpoint: `${FCM}/stored` }),
+      });
+    });
+    Then('the worker answers 200 with Rossnowlagh and both limits', async () => {
+      expect(response?.status).toBe(200);
+      expect(await response?.json()).toEqual({
+        spot_id: 'rossnowlagh',
+        min_wave_m: 0.8,
+        max_wind_kmh: 20,
+      });
+    });
+    And('the response allows https://www.tonnta.surf', () => {
+      expect(response?.headers.get('Access-Control-Allow-Origin')).toBe(WWW);
+    });
+  });
+
+  Scenario('An endpoint that is not stored is not found', ({ Given, When, Then }) => {
+    const db = createTestDatabase();
+    let response: Response | undefined;
+    Given('no browser has subscribed to alerts', () => {
+      expect(subscriptions(db)).toEqual([]);
+    });
+    When('a browser asks what is stored for a push service endpoint', async () => {
+      response = await call(workerEnv(db), 'POST', '/subscription', {
+        body: JSON.stringify({ endpoint: `${FCM}/unknown` }),
+      });
+    });
+    Then('the worker answers 404 with an error body', async () => {
+      expect(response?.status).toBe(404);
+      expect(await response?.json()).toEqual({ error: 'not found' });
+    });
+  });
+
+  Scenario('A lookup without a push service endpoint is refused', ({ When, Then }) => {
+    const statuses: number[] = [];
+    When(
+      'a browser asks what is stored for a non push service endpoint and for no endpoint',
+      async () => {
+        const env = workerEnv(createTestDatabase());
+        for (const body of [
+          JSON.stringify({ endpoint: 'https://victim.example/hook' }),
+          JSON.stringify({}),
+          'not json',
+        ]) {
+          const response = await call(env, 'POST', '/subscription', { body });
+          statuses.push(response.status);
+        }
+      }
+    );
+    Then('each lookup is answered 400', () => {
+      expect(statuses).toEqual([400, 400, 400]);
+    });
+  });
 });

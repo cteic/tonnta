@@ -18,6 +18,7 @@ const nextConfig = {
   transpilePackages: [
     '@tonnta/ui',
     '@tonnta/data',
+    '@tonnta/feature-hourly-waves',
     '@tonnta/types',
     '@tonnta/web-conditions',
     '@tonnta/web-shell',

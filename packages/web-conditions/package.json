@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@tonnta/data": "workspace:*",
+    "@tonnta/feature-hourly-waves": "workspace:*",
     "@tonnta/types": "workspace:*",
     "@tonnta/web-shell": "workspace:*"
   },

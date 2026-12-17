@@ -1,3 +1,4 @@
+import type { AnchorHTMLAttributes } from 'react';
 import { createElement } from 'react';
 
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -5,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   assessHour,
+  coastArt,
   FIRST_LIGHT_THUNDERSTORM_NOTICE,
   getSpot,
   headlineFor,
@@ -20,13 +22,22 @@ import type { ThemeId } from '@tonnta/web-shell';
 import { AppFooter } from '@/components/app-footer';
 import { HomeView } from '@/components/home-view';
 
+vi.mock('next/link', () => ({
+  default: ({
+    prefetch,
+    ...props
+  }: AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean }) =>
+    createElement('a', { ...props, 'data-router': 'next', 'data-prefetch': prefetch }),
+}));
 vi.mock('@tonnta/web-shell', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ThemePicker: () => null,
 }));
 vi.mock('@/components/spot-switcher', () => ({ SpotSwitcher: () => 'spot-picker' }));
-// GO alerts are paused (GO_ALERTS on the worker), so the home view offers no alert sign-up.
-vi.mock('@/components/alert-card', () => ({ AlertCard: () => 'surf-alerts' }));
+// The alert card needs browser push APIs, so the home view test only checks it is offered.
+vi.mock('@/components/alert-card', () => ({
+  AlertCard: ({ spotName }: { spotName: string }) => `surf-alerts:${spotName}`,
+}));
 
 const donabate = getSpot('donabate');
 if (donabate === undefined) throw new Error('Donabate missing');
@@ -157,7 +168,8 @@ describe('Surf site screen', () => {
     expect(html).toContain('coast-buoy');
     expect(html).toContain('data-landmark="Donabate Martello tower"');
     expect(html).toContain('href="/map"');
-    expect(html).toContain('coast-lion');
+    const seal = html.match(/<g[^>]*class="coast-seal"[^>]*>(.*?)<\/g>/)?.[1] ?? '';
+    for (const { d } of coastArt('seal', true)) expect(seal).toContain(`d="${d}"`);
     expect(html).toContain('coast-porpoise');
     expect(html).not.toContain('Forecast · Overcast');
   });
@@ -196,7 +208,9 @@ describe('Surf site screen', () => {
     expect(html).toContain('role="slider"');
     expect(html).toContain('aria-valuemax="23"');
     expect(html.indexOf('The week ahead')).toBeLessThan(html.indexOf('Next 24 hours'));
-    expect(html.indexOf('surf-day-2026-07-07')).toBeLessThan(html.indexOf('role="slider"'));
+    expect(html.indexOf('data-testid="hourly-waves"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-testid="hourly-waves"')).toBeLessThan(html.indexOf('The week ahead'));
+    expect(html.indexOf('surf-day-2026-07-07')).toBeLessThan(html.indexOf('aria-valuemax="23"'));
 
     expect(html.match(/data-testid="surf-day-\d{4}-\d{2}-\d{2}"/g)).toHaveLength(7);
     expect(html).toMatch(
@@ -223,14 +237,16 @@ describe('Surf site screen', () => {
     expect(text).toContain('sunset');
   });
 
-  it('links to the about page and the beach check log', () => {
+  it('opens the about page and beach check log through the client router', () => {
     const html = render(createElement(HomeView, { conditions: goConditions() }));
-    expect(html).toContain('href="/about"');
-    expect(html).toContain('href="/log?spot=donabate"');
+    expect(html).toMatch(/href="\/about"[^>]*data-router="next"[^>]*>About this information<\/a>/);
+    expect(html).toMatch(
+      /href="\/log\?spot=donabate"[^>]*data-router="next"[^>]*>Been to the beach\? Add a quick check<\/a>/
+    );
     expect(html).toContain('regional sea estimates');
     expect(html).toContain('information, not advice');
     expect(html).toContain('spot-picker');
-    expect(html).not.toContain('surf-alerts');
+    expect(html).toContain('surf-alerts:Donabate');
   });
 
   it('shows the surf night screen after dark with first light as facts', () => {
@@ -364,11 +380,11 @@ describe('Surf site screen', () => {
     }
   });
 
-  it('links the footer to beach checks, the about page and the same spot on the swim site', () => {
-    const html = render(createElement(AppFooter, { spotId: 'el-cotillo' }));
-    expect(html).toContain('href="/log?spot=el-cotillo"');
-    expect(html).toContain('href="/about"');
-    expect(html).toContain('href="https://snamh.app/s/el-cotillo"');
+  it('keeps the footer to about, privacy and terms, with the safety notice', () => {
+    const html = render(createElement(AppFooter));
+    expect(html.match(/<li>/g)).toHaveLength(3);
+    for (const path of ['/about', '/privacy', '/terms']) expect(html).toContain(`href="${path}"`);
+    expect(html).not.toContain('snamh.app');
     expect(html).toContain('In an emergency call 112 or 999 and ask for the Coast Guard.');
   });
 });

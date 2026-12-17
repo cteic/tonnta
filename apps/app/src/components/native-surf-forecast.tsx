@@ -11,6 +11,7 @@ import {
   selectedSurfDay,
   solarScene,
 } from '@tonnta/data';
+import type { TideEvent } from '@tonnta/types';
 import { Text, useThemeName, XStack, YStack } from '@tonnta/ui';
 
 import { baseThemeName, chartPalette } from '@/lib/chart-palette';
@@ -24,8 +25,11 @@ import type { BuoyState } from '@/lib/use-buoy';
 import { useDaylightClock } from '@/lib/use-daylight-clock';
 
 import { ConditionsChart } from './conditions-chart';
+import { HourlyWaves } from './hourly-waves';
 import { Body, Eyebrow } from './screen';
 import { SurfHero } from './surf-hero';
+
+const NO_TIDES: TideEvent[] = [];
 
 interface NativeSurfForecastProps {
   outlook: SpotOutlook;
@@ -78,6 +82,12 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
         now={clock}
         nextTide={nextTideAfter(outlook.tides, clock)}
         loadedAt={outlook.loadedAt}
+      />
+      <HourlyWaves
+        hours={outlook.forecastHours}
+        tides={outlook.tideSeries ?? NO_TIDES}
+        timezone={spot.timezone}
+        now={clock}
       />
       <YStack gap="4">
         <Eyebrow>An tseachtain · The week ahead</Eyebrow>

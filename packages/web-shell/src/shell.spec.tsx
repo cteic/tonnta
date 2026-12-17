@@ -26,6 +26,25 @@ describe('Web shell', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  it('lays the links out as one list, and lets a site draw its own links', () => {
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <ShellFooter
+          links={[
+            { label: 'About', href: '/about' },
+            { label: 'Water Safety Ireland', href: 'https://watersafety.ie/' },
+          ]}
+          notice="Information, not advice."
+          renderLink={(link) => <b key={link.href}>{link.label}</b>}
+        />
+      </ThemeProvider>
+    );
+    expect(html).toContain('<nav aria-label="Footer"><ul');
+    expect(html.match(/<li>/g)).toHaveLength(2);
+    expect(html).toContain('<li><b>About</b></li>');
+    expect(html).not.toContain('<a ');
+  });
+
   it('renders the spot menu closed until opened', () => {
     const html = renderToStaticMarkup(
       <ThemeProvider>

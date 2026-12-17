@@ -39,8 +39,10 @@ export default function PrivacyPage() {
       <Section title="Kept on your device">
         <p>
           The session diary, your theme and your display mode are saved in your browser or app
-          storage. They never leave your device. Clearing site data or deleting the app removes
-          them.
+          storage. They never leave your device. A copy of the alert limits you last chose also
+          stays on your device. Turning on alerts sends the beach and those limits to our server as
+          well, as the Surf alerts section below describes. Clearing site data or deleting the app
+          removes what is kept on your device.
         </p>
       </Section>
 
