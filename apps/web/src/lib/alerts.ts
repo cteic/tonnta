@@ -12,9 +12,72 @@ export interface AlertThresholds {
 }
 
 export const DEFAULT_ALERT_THRESHOLDS: AlertThresholds = {
-  minWaveM: 0.4,
+  minWaveM: 0.5,
   maxWindKmh: 25,
 };
+
+/** The wave limits a visitor can pick, in metres. */
+export const WAVE_LIMIT_OPTIONS_M: readonly number[] = [0.3, 0.5, 0.8, 1.0, 1.5];
+
+/** The wind limits a visitor can pick, in km/h. */
+export const WIND_LIMIT_OPTIONS_KMH: readonly number[] = [15, 20, 25, 30, 40];
+
+/** Where the card keeps the limits picked on this device. */
+export const ALERT_LIMITS_STORAGE_KEY = 'tonnta.alert-limits.v1';
+
+/**
+ * The limits stored on this device, or undefined when nothing is stored or
+ * the stored value is not a pair of limits the card offers.
+ */
+export function parseStoredAlertThresholds(raw: string | null): AlertThresholds | undefined {
+  if (raw === null) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (!isRecord(parsed)) return undefined;
+  const { minWaveM, maxWindKmh } = parsed;
+  if (typeof minWaveM !== 'number' || !WAVE_LIMIT_OPTIONS_M.includes(minWaveM)) return undefined;
+  if (typeof maxWindKmh !== 'number' || !WIND_LIMIT_OPTIONS_KMH.includes(maxWindKmh)) {
+    return undefined;
+  }
+  return { minWaveM, maxWindKmh };
+}
+
+export function serializeAlertThresholds(thresholds: AlertThresholds): string {
+  return JSON.stringify({ minWaveM: thresholds.minWaveM, maxWindKmh: thresholds.maxWindKmh });
+}
+
+/** "0.5 m" */
+export function formatWaveLimit(metres: number): string {
+  return `${metres.toFixed(1)} m`;
+}
+
+/** "25 km/h" */
+export function formatWindLimit(kmh: number): string {
+  return `${Math.round(kmh)} km/h`;
+}
+
+/** What the card offers before alerts are on: the rule, stated as facts. */
+export function alertOffCopy(spotName: string, thresholds: AlertThresholds): string {
+  return (
+    `Get a notification when the forecast for ${spotName} shows waves of at least ` +
+    `${formatWaveLimit(thresholds.minWaveM)} and wind of at most ` +
+    `${formatWindLimit(thresholds.maxWindKmh)}, in daylight, within the next day. ` +
+    'Free, no account.'
+  );
+}
+
+/** What the card says once alerts are on, naming the limits in use. */
+export function alertOnCopy(spotName: string, thresholds: AlertThresholds): string {
+  return (
+    `Alerts are on for ${spotName}: waves of at least ${formatWaveLimit(thresholds.minWaveM)} ` +
+    `and wind of at most ${formatWindLimit(thresholds.maxWindKmh)}, in daylight, within the ` +
+    'next day. The forecast is checked every hour, with at most one notification a day.'
+  );
+}
 
 export interface SubscribePayload {
   endpoint: string;

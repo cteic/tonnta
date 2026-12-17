@@ -39,3 +39,23 @@ Feature: Alert subscription payloads
     Given a browser where no service worker is registered
     When I read the existing push endpoint
     Then there is none, and the read settles
+
+  Scenario: The card states the alert rule as facts for the spot
+    Given limits of 0.8 m waves and 20 km/h wind
+    When I write the card copy for Rossnowlagh
+    Then the off copy names Rossnowlagh, both limits, daylight and the next day
+    And the on copy names Rossnowlagh and both limits
+    And neither copy has a verdict, recommendation or board
+
+  Scenario: Limits picked on this device are read back
+    Given limits of 1.0 m waves and 30 km/h wind saved on this device
+    When I read the stored limits
+    Then I get 1.0 m waves and 30 km/h wind
+
+  Scenario: Stored limits that the card does not offer are ignored
+    When I read stored limits that are missing, not JSON, the wrong shape or not on offer
+    Then no stored limits are returned
+
+  Scenario: Every offered limit can be stored and read back
+    Then each wave and wind option survives a save and a read
+    And the default limits are among the options

@@ -1,29 +1,56 @@
-Feature: Choosing what an alert announces
+Feature: Choosing the forecast hour an alert states
 
-  Scenario: The alert names the next window, not the longest
-    Given a two-hour GO window this afternoon and a four-hour one tomorrow morning
-    When the alert check runs at noon
-    Then it announces the afternoon window
+  Scenario: The alert names the first hour that meets the limits
+    Given a matching hour this afternoon and a bigger one tomorrow morning
+    When the alert check runs at noon with limits of 0.5m waves and 25km/h wind
+    Then it names the afternoon hour
 
-  Scenario: A window that has ended is not announced
-    Given a GO window this morning and nothing after it
-    When the alert check runs at noon
-    Then it announces nothing
+  Scenario: An hour already under way is still named
+    Given matching hours from nine this morning
+    When the alert check runs at noon with limits of 0.5m waves and 25km/h wind
+    Then it names the noon hour
 
-  Scenario: A window more than a day away is not announced
-    Given a GO window starting the day after tomorrow
-    When the alert check runs at noon
-    Then it announces nothing
+  Scenario: An hour outside a limit is not named
+    Given an hour below the wave limit and an hour above the wind limit
+    When the alert check runs at noon with limits of 0.5m waves and 25km/h wind
+    Then it names nothing
+
+  Scenario: An hour in the dark is not named
+    Given a matching hour after sunset tonight
+    When the alert check runs at noon with limits of 0.5m waves and 25km/h wind
+    Then it names nothing
+
+  Scenario: An hour more than a day away is not named
+    Given a matching hour the day after tomorrow
+    When the alert check runs at noon with limits of 0.5m waves and 25km/h wind
+    Then it names nothing
+
+  Scenario: An hour with a missing wave or wind value is not named
+    Given an hour with no wave height and an hour with no wind speed
+    When the alert check runs at noon with limits of 0 m waves and 100km/h wind
+    Then it names nothing
+
+  Scenario: Each subscriber's own limits pick the hour
+    Given a 0.6m hour at one and a 1.2m hour at four
+    Then a subscriber asking for 0.5m is named the one o'clock hour
+    And a subscriber asking for 1.0m is named the four o'clock hour
+
+  Scenario: The alert states the forecast and no verdict
+    Given a 1.2m hour at 9s with a 12km/h west-south-west wind on Thursday morning
+    When the alert text is written
+    Then the title is the spot and its local day and time
+    And the body states the waves and wind and says it is not advice
+    And the text has no verdict, recommendation or board
+
+  Scenario: A missing value in the alert text reads Unknown
+    Given a matching hour with no wave period
+    When the alert text is written
+    Then the body says the period is Unknown
 
   Scenario: Unsubscribing needs only the endpoint
     Then a body with only an endpoint is accepted and a body without one is rejected
 
-  Scenario: A window already under way is described by the hour still to come
-    Given a GO window that started at nine and runs to three
-    When the alert check runs at noon
-    Then the alert describes the noon hour
-
-  Scenario: A subscriber is not alerted twice for a window announced a day ahead
+  Scenario: A subscriber is not alerted twice for an hour announced a day ahead
     Given a subscriber alerted 13 hours ago
     Then they are still cooling down
     And a subscriber alerted 25 hours ago is not

@@ -25,8 +25,10 @@ vi.mock('@tonnta/web-shell', async (importOriginal) => ({
   ThemePicker: () => null,
 }));
 vi.mock('@/components/spot-switcher', () => ({ SpotSwitcher: () => 'spot-picker' }));
-// GO alerts are paused (GO_ALERTS on the worker), so the home view offers no alert sign-up.
-vi.mock('@/components/alert-card', () => ({ AlertCard: () => 'surf-alerts' }));
+// The alert card needs browser push APIs, so the home view test only checks it is offered.
+vi.mock('@/components/alert-card', () => ({
+  AlertCard: ({ spotName }: { spotName: string }) => `surf-alerts:${spotName}`,
+}));
 
 const donabate = getSpot('donabate');
 if (donabate === undefined) throw new Error('Donabate missing');
@@ -230,7 +232,7 @@ describe('Surf site screen', () => {
     expect(html).toContain('regional sea estimates');
     expect(html).toContain('information, not advice');
     expect(html).toContain('spot-picker');
-    expect(html).not.toContain('surf-alerts');
+    expect(html).toContain('surf-alerts:Donabate');
   });
 
   it('shows the surf night screen after dark with first light as facts', () => {

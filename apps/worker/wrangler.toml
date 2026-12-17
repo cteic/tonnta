@@ -26,9 +26,10 @@ crons = ["0 5-20 * * *"]
 SITE_ORIGIN = "https://tonnta.surf"
 # Other sites whose pages call the alert endpoints: www and the dev staging worker.
 ALLOWED_ORIGINS = "https://www.tonnta.surf,https://tonnta-web-staging.pete-9c4.workers.dev"
-# GO push alerts are paused while the surf side is facts only. Set to "on" to
-# send them again. Subscriptions are kept either way.
-GO_ALERTS = "off"
+# "on" sends the hourly facts alerts: the forecast hour that meets a
+# subscriber's own wave and wind limits. Anything else pauses them and keeps
+# every subscription.
+ALERTS = "on"
 
 # Secrets (set via `wrangler secret put <NAME>`):
 #   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:)

@@ -1,14 +1,14 @@
 import webPush from 'web-push';
 
-import { assessHour, fetchHourlyConditions, getSpot, isRecord } from '@tonnta/data';
+import { fetchHourlyConditions, getSpot, isRecord } from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import {
-  alertHour,
+  alertMessage,
+  firstMatchingHour,
   isCoolingDown,
   isPushServiceEndpoint,
   parseUnsubscribeEndpoint,
-  upcomingAlertWindow,
 } from './alerts';
 import { handleConditions } from './conditions';
 import type { ConditionsCache } from './conditions';
@@ -36,10 +36,10 @@ export interface Env {
   /** Swell map data images, written by the scheduled encoder job. */
   SWELL_MAP?: R2Bucket;
   /**
-   * "on" sends the hourly GO push alerts. Anything else, or unset, pauses them
+   * "on" sends the hourly facts alerts. Anything else, or unset, pauses them
    * and keeps every subscription stored.
    */
-  GO_ALERTS?: string;
+  ALERTS?: string;
 }
 
 export interface WorkerStatement extends SqlStatement {
@@ -196,21 +196,14 @@ async function checkAndAlert(env: WorkerEnv): Promise<void> {
       // One spot's forecast failing must not cost every later spot its alerts.
       continue;
     }
-    const window = upcomingAlertWindow(hours, spot, now);
-    if (window === undefined) continue;
-    const firstHour = alertHour(window, now);
-    if (firstHour === undefined) continue;
-    const verdict = assessHour(firstHour, spot);
-
-    const title = `${spot.name}: it's on`;
-    const body =
-      `${firstHour.waveHeightM.toFixed(1)}m from ${new Date(firstHour.time).toLocaleTimeString('en-IE', { hour: 'numeric', minute: '2-digit', timeZone: spot.timezone })}` +
-      (verdict.board !== undefined ? ` — bring the ${verdict.board}` : '');
-
     for (const subscriber of subscribers) {
       if (isCoolingDown(subscriber.last_alerted_at, now)) continue;
-      if (firstHour.waveHeightM < subscriber.min_wave_m) continue;
-      if (firstHour.windSpeedKmh > subscriber.max_wind_kmh) continue;
+      const hour = firstMatchingHour(hours, spot, now, {
+        minWaveM: subscriber.min_wave_m,
+        maxWindKmh: subscriber.max_wind_kmh,
+      });
+      if (hour === undefined) continue;
+      const { title, body } = alertMessage(hour, spot);
 
       try {
         await webPush.sendNotification(
@@ -292,7 +285,7 @@ const worker = {
   },
 
   async scheduled(_event: unknown, env: WorkerEnv, ctx: WorkerContext): Promise<void> {
-    if (env.GO_ALERTS !== 'on') return;
+    if (env.ALERTS !== 'on') return;
     ctx.waitUntil(checkAndAlert(env));
   },
 } satisfies ExportedHandler<Env>;
