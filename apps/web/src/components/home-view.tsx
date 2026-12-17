@@ -17,6 +17,7 @@ import {
 } from '@tonnta/web-conditions';
 import { useAppTheme } from '@tonnta/web-shell';
 
+import { AlertCard } from '@/components/alert-card';
 import { SiteHeader } from '@/components/site-header';
 import { useForecastCapture } from '@/components/use-forecast-capture';
 import { CairtHero } from '@/themes/cairt/cairt-hero';
@@ -165,6 +166,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           ) : null}
           <TideCard tides={conditions.tides} spot={spot} />
           <SunCard at={conditions.loadedAt} spot={spot} />
+          <AlertCard spotId={spot.id} spotName={spot.name} />
         </div>
       </main>
     </>
