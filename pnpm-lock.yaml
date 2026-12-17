@@ -560,6 +560,9 @@ importers:
 
   packages/web-shell:
     dependencies:
+      '@cteic/tokens':
+        specifier: ^1.0.0
+        version: 1.0.0
       '@tonnta/data':
         specifier: workspace:*
         version: link:../data
@@ -1991,6 +1994,13 @@ packages:
       }
     peerDependencies:
       prettier: ^3.0.0
+
+  '@cteic/tokens@1.0.0':
+    resolution:
+      {
+        integrity: sha512-61H5sb5VLNunbaJgWpgxxSee6zYfBHCk2hi9exxJrSN8BID7Nx+LncKDkYsUzjhUZ1mvZql7wW9loAE0/FiDaw==,
+      }
+    hasBin: true
 
   '@dotenvx/dotenvx@2.38.2':
     resolution:
@@ -4402,6 +4412,12 @@ packages:
     resolution:
       {
         integrity: sha512-0/9+02s/0uDyrH4G/qUg1yyl6gXUg8Uuxw/PlDad3KLzo9FFS9zS/kAQaEshx/saVGupj1aAy/4EUBxWisBogw==,
+      }
+
+  '@radix-ui/colors@3.0.0':
+    resolution:
+      {
+        integrity: sha512-FUOsGBkHrYJwCSEtWRCIfQbZG7q1e6DgxCIOe1SUQzDe/7rXXeA47s8yCn6fuTNQAj1Zq4oTFi9Yjp3wzElcxg==,
       }
 
   '@radix-ui/primitive@1.2.0':
@@ -14911,6 +14927,10 @@ snapshots:
       - prettier-plugin-ember-template-tag
       - supports-color
 
+  '@cteic/tokens@1.0.0':
+    dependencies:
+      '@radix-ui/colors': 3.0.0
+
   '@dotenvx/dotenvx@2.38.2':
     dependencies:
       '@dotenvx/primitives': 3.3.1
@@ -16200,6 +16220,8 @@ snapshots:
       '@posthog/types': 1.416.0
 
   '@posthog/types@1.416.0': {}
+
+  '@radix-ui/colors@3.0.0': {}
 
   '@radix-ui/primitive@1.2.0': {}
 
