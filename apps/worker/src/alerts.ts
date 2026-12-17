@@ -1,4 +1,11 @@
-import { formatDayName, formatHour, isDaylightHour, isRecord, surfHourFacts } from '@tonnta/data';
+import {
+  DEFAULT_SPOT_ID,
+  formatDayName,
+  formatHour,
+  isDaylightHour,
+  isRecord,
+  surfHourFacts,
+} from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
 /** Alerts look one day ahead. */
@@ -37,6 +44,8 @@ export function firstMatchingHour(
 export interface AlertMessage {
   title: string;
   body: string;
+  /** The spot's own page on the surf site, opened when the notification is tapped. */
+  url: string;
 }
 
 /**
@@ -51,6 +60,7 @@ export function alertMessage(hour: HourlyConditions, spot: Spot): AlertMessage {
       `Forecast: waves ${facts.waveHeight} @ ${facts.wavePeriod}, ` +
       `wind ${facts.windSpeed} ${facts.windDirection}, ${facts.windState}. ` +
       'Open-water estimate, not advice.',
+    url: spot.id === DEFAULT_SPOT_ID ? '/' : `/s/${encodeURIComponent(spot.id)}`,
   };
 }
 

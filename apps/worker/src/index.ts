@@ -203,7 +203,7 @@ async function checkAndAlert(env: WorkerEnv): Promise<void> {
         maxWindKmh: subscriber.max_wind_kmh,
       });
       if (hour === undefined) continue;
-      const { title, body } = alertMessage(hour, spot);
+      const { title, body, url } = alertMessage(hour, spot);
 
       try {
         await webPush.sendNotification(
@@ -211,7 +211,7 @@ async function checkAndAlert(env: WorkerEnv): Promise<void> {
             endpoint: subscriber.endpoint,
             keys: { p256dh: subscriber.p256dh, auth: subscriber.auth_key },
           },
-          JSON.stringify({ title, body, url: '/' })
+          JSON.stringify({ title, body, url })
         );
         await env.DB.prepare(
           "UPDATE alert_subscriptions SET last_alerted_at = datetime('now') WHERE endpoint = ?1"

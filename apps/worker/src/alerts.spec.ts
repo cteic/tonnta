@@ -194,6 +194,17 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
+  Scenario("Tapping the alert opens that beach's page", ({ Then, And }) => {
+    Then('a Donabate alert opens the home page', () => {
+      expect(alertMessage(hour(9, 6), spot).url).toBe('/');
+    });
+    And('a Rossnowlagh alert opens the Rossnowlagh page', () => {
+      const rossnowlagh = getSpot('rossnowlagh');
+      if (rossnowlagh === undefined) throw new Error('Rossnowlagh missing');
+      expect(alertMessage(hour(9, 6), rossnowlagh).url).toBe('/s/rossnowlagh');
+    });
+  });
+
   Scenario('Unsubscribing needs only the endpoint', ({ Then }) => {
     Then('a body with only an endpoint is accepted and a body without one is rejected', () => {
       expect(parseUnsubscribeEndpoint({ endpoint: 'https://push.test/a' })).toBe(

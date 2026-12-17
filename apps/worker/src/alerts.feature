@@ -47,6 +47,10 @@ Feature: Choosing the forecast hour an alert states
     When the alert text is written
     Then the body says the period is Unknown
 
+  Scenario: Tapping the alert opens that beach's page
+    Then a Donabate alert opens the home page
+    And a Rossnowlagh alert opens the Rossnowlagh page
+
   Scenario: Unsubscribing needs only the endpoint
     Then a body with only an endpoint is accepted and a body without one is rejected
 
