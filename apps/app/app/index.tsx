@@ -47,9 +47,9 @@ function ModeToggle({ mode, onChange }: ModeToggleProps) {
   return (
     <XStack
       alignSelf="flex-start"
-      padding="$1"
-      borderRadius="$7"
-      backgroundColor="$surfaceRaised"
+      padding="1"
+      borderRadius="7"
+      backgroundColor="surfaceRaised"
       accessibilityRole="tablist"
     >
       {MODES.map((option) => {
@@ -63,16 +63,16 @@ function ModeToggle({ mode, onChange }: ModeToggleProps) {
             onPress={() => onChange(option.mode)}
           >
             <XStack
-              paddingHorizontal="$6"
-              paddingVertical="$3"
-              borderRadius="$7"
-              backgroundColor={selected ? '$accent' : 'transparent'}
+              paddingHorizontal="6"
+              paddingVertical="3"
+              borderRadius="7"
+              backgroundColor={selected ? 'accent' : 'transparent'}
             >
               <Text
-                fontFamily="$body"
-                fontSize="$3"
+                fontFamily="body"
+                fontSize="3"
                 fontWeight="600"
-                color={selected ? '$background' : '$color'}
+                color={selected ? 'background' : 'color'}
               >
                 {option.label}
               </Text>
@@ -110,7 +110,7 @@ function OutlookBody({ state, mode, buoyState }: OutlookBodyProps) {
   }
   if (state.status === 'error') {
     return (
-      <YStack gap="$3">
+      <YStack gap="3">
         <Body>The wave forecast is unavailable right now.</Body>
         <Body muted>{state.message}</Body>
       </YStack>
@@ -147,17 +147,17 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <XStack justifyContent="space-between" alignItems="flex-end" flexWrap="wrap" gap="$5">
-        <YStack gap="$1">
+      <XStack justifyContent="space-between" alignItems="flex-end" flexWrap="wrap" gap="5">
+        <YStack gap="1">
           <Text
-            fontFamily="$display"
-            fontSize="$3"
+            fontFamily="display"
+            fontSize="3"
             fontWeight="600"
             letterSpacing={-0.5}
-            color="$color"
+            color="color"
           >
             Tonnta
-            <Text color="$accent">.</Text>
+            <Text color="accent">.</Text>
           </Text>
           {IS_NATIVE ? (
             <Link href="/spots" asChild>
@@ -168,9 +168,9 @@ export default function HomeScreen() {
                 testID="open-spots"
                 hitSlop={8}
               >
-                <XStack alignItems="center" gap="$3">
+                <XStack alignItems="center" gap="3">
                   <Eyebrow>{spotTitle(spot)}</Eyebrow>
-                  <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$accent">
+                  <Text fontFamily="body" fontSize="2" fontWeight="600" color="accent">
                     Change
                   </Text>
                 </XStack>
@@ -188,16 +188,16 @@ export default function HomeScreen() {
               testID="open-settings"
               hitSlop={12}
             >
-              <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+              <Text fontFamily="body" fontSize="4" fontWeight="600" color="accent">
                 Settings
               </Text>
             </Pressable>
           </Link>
         ) : (
-          <XStack gap="$7">
+          <XStack gap="7">
             {NAV_LINKS.map((link) => (
               <Link key={link.href} href={link.href}>
-                <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+                <Text fontFamily="body" fontSize="4" fontWeight="600" color="accent">
                   {link.label}
                 </Text>
               </Link>
@@ -212,7 +212,7 @@ export default function HomeScreen() {
       {IS_NATIVE && spot.tideStationId !== undefined ? (
         <Link href="/tides" asChild>
           <Pressable accessibilityRole="button" testID="open-tides" hitSlop={8}>
-            <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+            <Text fontFamily="body" fontSize="4" fontWeight="600" color="accent">
               Today's and tomorrow's tide times →
             </Text>
           </Pressable>

@@ -19,7 +19,7 @@ interface SpotsHeaderProps {
 
 function SpotsHeader({ onBack }: SpotsHeaderProps) {
   return (
-    <YStack gap="$3">
+    <YStack gap="3">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back to the surf"
@@ -27,14 +27,14 @@ function SpotsHeader({ onBack }: SpotsHeaderProps) {
         hitSlop={12}
         onPress={onBack}
       >
-        <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+        <Text fontFamily="body" fontSize="4" fontWeight="600" color="accent">
           ← Surf
         </Text>
       </Pressable>
       <Heading>Spots</Heading>
       <Link href="/map" asChild>
         <Pressable accessibilityRole="link" hitSlop={8}>
-          <Text fontFamily="$body" fontSize="$5" fontWeight="600" color="$accent">
+          <Text fontFamily="body" fontSize="5" fontWeight="600" color="accent">
             Explore Ireland on the map →
           </Text>
         </Pressable>
@@ -50,7 +50,7 @@ interface SpotListProps {
 
 function SpotList({ selectedId, onSelect }: SpotListProps) {
   return (
-    <YStack gap="$3" accessibilityRole="radiogroup">
+    <YStack gap="3" accessibilityRole="radiogroup">
       {APP_SPOTS.map((spot) => {
         const selected = spot.id === selectedId;
         return (
@@ -66,23 +66,23 @@ function SpotList({ selectedId, onSelect }: SpotListProps) {
           >
             <XStack
               alignItems="center"
-              gap="$5"
-              padding="$6"
-              borderRadius="$4"
+              gap="5"
+              padding="6"
+              borderRadius="4"
               borderWidth={2}
-              borderColor={selected ? '$accent' : 'transparent'}
-              backgroundColor="$surfaceRaised"
+              borderColor={selected ? 'accent' : 'transparent'}
+              backgroundColor="surfaceRaised"
             >
-              <YStack flex={1} gap="$1">
-                <Text fontFamily="$body" fontSize="$5" fontWeight="600" color="$color">
+              <YStack flex={1} gap="1">
+                <Text fontFamily="body" fontSize="5" fontWeight="600" color="color">
                   {spot.name}
                 </Text>
-                <Text fontFamily="$body" fontSize="$3" color="$colorMuted">
+                <Text fontFamily="body" fontSize="3" color="colorMuted">
                   {spotPlace(spot)}
                 </Text>
               </YStack>
               {selected ? (
-                <Text fontFamily="$body" fontSize="$3" fontWeight="600" color="$accent">
+                <Text fontFamily="body" fontSize="3" fontWeight="600" color="accent">
                   Showing
                 </Text>
               ) : null}
