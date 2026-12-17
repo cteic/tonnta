@@ -12,7 +12,7 @@ import { PageTransition } from '@/components/page-transition';
  * landmark inside another and put the footer inside the main content.
  */
 export async function SpotScreen({ spotId }: { spotId: string }) {
-  const conditions = toPublicConditions(await loadSpotConditions(spotId));
+  const conditions = toPublicConditions(await loadSpotConditions(spotId, { includeSwells: true }));
 
   return (
     <PageTransition>

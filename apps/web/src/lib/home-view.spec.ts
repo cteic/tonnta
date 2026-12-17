@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   assessHour,
+  coastArt,
   FIRST_LIGHT_THUNDERSTORM_NOTICE,
   getSpot,
   headlineFor,
@@ -157,7 +158,8 @@ describe('Surf site screen', () => {
     expect(html).toContain('coast-buoy');
     expect(html).toContain('data-landmark="Donabate Martello tower"');
     expect(html).toContain('href="/map"');
-    expect(html).toContain('coast-lion');
+    const seal = html.match(/<g[^>]*class="coast-seal"[^>]*>(.*?)<\/g>/)?.[1] ?? '';
+    for (const { d } of coastArt('seal', true)) expect(seal).toContain(`d="${d}"`);
     expect(html).toContain('coast-porpoise');
     expect(html).not.toContain('Forecast · Overcast');
   });
@@ -196,7 +198,9 @@ describe('Surf site screen', () => {
     expect(html).toContain('role="slider"');
     expect(html).toContain('aria-valuemax="23"');
     expect(html.indexOf('The week ahead')).toBeLessThan(html.indexOf('Next 24 hours'));
-    expect(html.indexOf('surf-day-2026-07-07')).toBeLessThan(html.indexOf('role="slider"'));
+    expect(html.indexOf('data-testid="hourly-waves"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-testid="hourly-waves"')).toBeLessThan(html.indexOf('The week ahead'));
+    expect(html.indexOf('surf-day-2026-07-07')).toBeLessThan(html.indexOf('aria-valuemax="23"'));
 
     expect(html.match(/data-testid="surf-day-\d{4}-\d{2}-\d{2}"/g)).toHaveLength(7);
     expect(html).toMatch(
