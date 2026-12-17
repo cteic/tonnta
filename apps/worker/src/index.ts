@@ -167,6 +167,37 @@ async function handleUnsubscribe(request: Request, env: WorkerEnv): Promise<Resp
   return json({ ok: true }, 200, env);
 }
 
+/**
+ * `POST /subscription` tells a browser what is stored for its push endpoint,
+ * so the card shows the beach and limits the worker will use. POST keeps the
+ * endpoint out of URLs and logs.
+ */
+async function handleSubscriptionLookup(request: Request, env: WorkerEnv): Promise<Response> {
+  const endpoint = parseUnsubscribeEndpoint(await request.json().catch(() => undefined));
+  if (endpoint === undefined || !isPushServiceEndpoint(endpoint)) {
+    return json({ error: 'endpoint (an https push service URL) is required' }, 400, env);
+  }
+  const { results } = await env.DB.prepare(
+    'SELECT spot_id, min_wave_m, max_wind_kmh FROM alert_subscriptions WHERE endpoint = ?1'
+  )
+    .bind(endpoint)
+    .all();
+  const [row] = results;
+  if (
+    row === undefined ||
+    typeof row.spot_id !== 'string' ||
+    typeof row.min_wave_m !== 'number' ||
+    typeof row.max_wind_kmh !== 'number'
+  ) {
+    return json({ error: 'not found' }, 404, env);
+  }
+  return json(
+    { spot_id: row.spot_id, min_wave_m: row.min_wave_m, max_wind_kmh: row.max_wind_kmh },
+    200,
+    env
+  );
+}
+
 async function checkAndAlert(env: WorkerEnv): Promise<void> {
   const { results } = await env.DB.prepare(
     'SELECT endpoint, p256dh, auth_key, spot_id, min_wave_m, max_wind_kmh, last_alerted_at FROM alert_subscriptions'
@@ -228,6 +259,9 @@ async function checkAndAlert(env: WorkerEnv): Promise<void> {
           await env.DB.prepare('DELETE FROM alert_subscriptions WHERE endpoint = ?1')
             .bind(subscriber.endpoint)
             .run();
+        } else {
+          // Name the status and spot only: the endpoint and keys identify a device.
+          console.error('alert push failed', { status: status ?? 'none', spot: spot.id });
         }
       }
     }
@@ -255,6 +289,9 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
   }
   if (url.pathname === '/subscribe' && request.method === 'DELETE') {
     return handleUnsubscribe(request, env);
+  }
+  if (url.pathname === '/subscription' && request.method === 'POST') {
+    return handleSubscriptionLookup(request, env);
   }
   if (url.pathname === '/live' && request.method === 'GET') {
     return handleLive(url, env.CACHE, (promise) => ctx.waitUntil(promise));

@@ -379,6 +379,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
     ({ Given, And, When, Then }) => {
       const db = createTestDatabase();
       let sent: string[] = [];
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       Given(
         'two Donabate subscribers whose push service answers 410 for one and 500 for the other',
         () => {
@@ -401,6 +402,15 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
       And('the subscription answered 500 is kept', () => {
         expect(endpointsOf(db)).toEqual([`${FCM}/flaky`]);
         expect(subscriptions(db)[0]?.last_alerted_at).toBeNull();
+      });
+      And('the 500 failure is logged with its status and spot but not the endpoint', () => {
+        expect(errors).toHaveBeenCalledTimes(1);
+        expect(errors).toHaveBeenCalledWith('alert push failed', {
+          status: 500,
+          spot: 'donabate',
+        });
+        expect(JSON.stringify(errors.mock.calls)).not.toContain(FCM);
+        errors.mockRestore();
       });
     }
   );
@@ -516,4 +526,66 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
       });
     }
   );
+  Scenario('A browser reads back what is stored for its endpoint', ({ Given, When, Then, And }) => {
+    const db = createTestDatabase();
+    let response: Response | undefined;
+    Given('a Rossnowlagh subscriber asking for 0.8m waves and 20km/h wind', () => {
+      seed(db, `${FCM}/stored`, 'rossnowlagh', undefined, { minWaveM: 0.8, maxWindKmh: 20 });
+    });
+    When('https://www.tonnta.surf asks what is stored for that endpoint', async () => {
+      response = await call(workerEnv(db), 'POST', '/subscription', {
+        origin: WWW,
+        body: JSON.stringify({ endpoint: `${FCM}/stored` }),
+      });
+    });
+    Then('the worker answers 200 with Rossnowlagh and both limits', async () => {
+      expect(response?.status).toBe(200);
+      expect(await response?.json()).toEqual({
+        spot_id: 'rossnowlagh',
+        min_wave_m: 0.8,
+        max_wind_kmh: 20,
+      });
+    });
+    And('the response allows https://www.tonnta.surf', () => {
+      expect(response?.headers.get('Access-Control-Allow-Origin')).toBe(WWW);
+    });
+  });
+
+  Scenario('An endpoint that is not stored is not found', ({ Given, When, Then }) => {
+    const db = createTestDatabase();
+    let response: Response | undefined;
+    Given('no browser has subscribed to alerts', () => {
+      expect(subscriptions(db)).toEqual([]);
+    });
+    When('a browser asks what is stored for a push service endpoint', async () => {
+      response = await call(workerEnv(db), 'POST', '/subscription', {
+        body: JSON.stringify({ endpoint: `${FCM}/unknown` }),
+      });
+    });
+    Then('the worker answers 404 with an error body', async () => {
+      expect(response?.status).toBe(404);
+      expect(await response?.json()).toEqual({ error: 'not found' });
+    });
+  });
+
+  Scenario('A lookup without a push service endpoint is refused', ({ When, Then }) => {
+    const statuses: number[] = [];
+    When(
+      'a browser asks what is stored for a non push service endpoint and for no endpoint',
+      async () => {
+        const env = workerEnv(createTestDatabase());
+        for (const body of [
+          JSON.stringify({ endpoint: 'https://victim.example/hook' }),
+          JSON.stringify({}),
+          'not json',
+        ]) {
+          const response = await call(env, 'POST', '/subscription', { body });
+          statuses.push(response.status);
+        }
+      }
+    );
+    Then('each lookup is answered 400', () => {
+      expect(statuses).toEqual([400, 400, 400]);
+    });
+  });
 });

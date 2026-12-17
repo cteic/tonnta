@@ -126,6 +126,96 @@ export function buildSubscribePayload(
   };
 }
 
+/** The beach and limits the worker holds for this browser's push endpoint. */
+export interface StoredSubscription {
+  spotId: string;
+  thresholds: AlertThresholds;
+}
+
+/** The worker's `POST /subscription` answer, checked field by field. */
+export function parseStoredSubscription(body: unknown): StoredSubscription | undefined {
+  if (!isRecord(body)) return undefined;
+  const { spot_id: spotId, min_wave_m: minWaveM, max_wind_kmh: maxWindKmh } = body;
+  if (typeof spotId !== 'string' || spotId.length === 0) return undefined;
+  if (typeof minWaveM !== 'number' || !Number.isFinite(minWaveM)) return undefined;
+  if (typeof maxWindKmh !== 'number' || !Number.isFinite(maxWindKmh)) return undefined;
+  return { spotId, thresholds: { minWaveM, maxWindKmh } };
+}
+
+/**
+ * What the worker said about this browser's endpoint: stored, not stored
+ * (404), or unknown because the request or its answer failed.
+ */
+export type SubscriptionLookup =
+  { kind: 'found'; subscription: StoredSubscription } | { kind: 'missing' } | { kind: 'unknown' };
+
+export type FetchLike = (
+  input: string,
+  init: RequestInit
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+export async function lookupSubscription(
+  fetchImpl: FetchLike,
+  baseUrl: string,
+  endpoint: string
+): Promise<SubscriptionLookup> {
+  try {
+    const response = await fetchImpl(`${baseUrl}/subscription`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint }),
+    });
+    if (response.status === 404) return { kind: 'missing' };
+    if (!response.ok) return { kind: 'unknown' };
+    const subscription = parseStoredSubscription(await response.json());
+    return subscription === undefined ? { kind: 'unknown' } : { kind: 'found', subscription };
+  } catch {
+    return { kind: 'unknown' };
+  }
+}
+
+/**
+ * How the card reads a lookup on a spot's page: on for this beach, on for
+ * another beach, off, or not checked.
+ */
+export type RegisteredAlertStatus = 'on' | 'elsewhere' | 'off' | 'unchecked';
+
+export function registeredStatusFor(
+  lookup: SubscriptionLookup,
+  spotId: string
+): RegisteredAlertStatus {
+  if (lookup.kind === 'missing') return 'off';
+  if (lookup.kind === 'unknown') return 'unchecked';
+  return lookup.subscription.spotId === spotId ? 'on' : 'elsewhere';
+}
+
+/**
+ * The offered limits plus the one in use, so a stored limit the card does
+ * not offer, such as an older 0.4 m default, still shows as selected.
+ */
+export function limitOptions(offered: readonly number[], current: number): number[] {
+  return offered.includes(current)
+    ? [...offered]
+    : [...offered, current].sort((first, second) => first - second);
+}
+
+/** What the card says when this browser's alerts follow a different beach. */
+export function alertElsewhereCopy(
+  registeredSpotName: string,
+  thisSpotName: string,
+  thresholds: AlertThresholds
+): string {
+  return (
+    `Alerts are on for ${registeredSpotName}: waves of at least ` +
+    `${formatWaveLimit(thresholds.minWaveM)} and wind of at most ` +
+    `${formatWindLimit(thresholds.maxWindKmh)}. You can move them to ${thisSpotName} instead.`
+  );
+}
+
+/** What the card says when the worker could not be asked. */
+export const ALERT_CHECK_FAILED_COPY =
+  'Alerts are set up in this browser, but the alert settings could not be checked. You can still turn them off.';
+
 export type AlertSupport = 'supported' | 'ios-needs-install' | 'unsupported';
 
 /**

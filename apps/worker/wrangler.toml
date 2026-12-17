@@ -1,7 +1,9 @@
 name = "tonnta-worker"
 main = "src/index.ts"
 compatibility_date = "2024-11-01"
-compatibility_flags = ["nodejs_compat"]
+# web-push sends with node:https request. Before the 2025-08-15 date that needs
+# enable_nodejs_http_modules, or https.request throws "not implemented".
+compatibility_flags = ["nodejs_compat", "enable_nodejs_http_modules"]
 
 # Forecast/tide/buoy cache — create with `wrangler kv namespace create CACHE`
 # and paste the ids here before first deploy.

@@ -1,15 +1,26 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 
-import type { AlertSupport, AlertThresholds, SubscribePayload } from './alerts';
+import type {
+  AlertSupport,
+  AlertThresholds,
+  FetchLike,
+  RegisteredAlertStatus,
+  SubscribePayload,
+  SubscriptionLookup,
+} from './alerts';
 import {
+  alertElsewhereCopy,
   alertOffCopy,
   alertOnCopy,
   buildSubscribePayload,
   DEFAULT_ALERT_THRESHOLDS,
   detectAlertSupport,
   existingPushEndpoint,
+  limitOptions,
+  lookupSubscription,
   parseStoredAlertThresholds,
+  registeredStatusFor,
   serializeAlertThresholds,
   urlBase64ToUint8Array,
   WAVE_LIMIT_OPTIONS_M,
@@ -21,6 +32,22 @@ const feature = await loadFeature('./alerts.feature');
 /** Words and names that would turn the card into a verdict or advice. */
 const VERDICT_WORDS =
   /\b(go|good|great|epic|firing|pumping|worth|should|bring|recommend\w*|it'?s on|wakes? up|SUP|Foamie|Longboard)\b/i;
+
+const WORKER = 'https://worker.test';
+const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/abc';
+
+interface LookupCall {
+  input: string;
+  init: RequestInit;
+}
+
+/** A worker that answers `POST /subscription` with one status and body, recording each call. */
+function workerAnswering(status: number, body: unknown, calls: LookupCall[] = []): FetchLike {
+  return async (input, init) => {
+    calls.push({ input, init });
+    return { ok: status >= 200 && status < 300, status, json: async () => body };
+  };
+}
 
 const VALID_SUBSCRIPTION = {
   endpoint: 'https://push.example/sub/abc123',
@@ -229,6 +256,117 @@ describeFeature(feature, ({ Scenario }) => {
     And('the default limits are among the options', () => {
       expect(WAVE_LIMIT_OPTIONS_M).toContain(DEFAULT_ALERT_THRESHOLDS.minWaveM);
       expect(WIND_LIMIT_OPTIONS_KMH).toContain(DEFAULT_ALERT_THRESHOLDS.maxWindKmh);
+    });
+  });
+  Scenario('Alerts stored for this beach show the stored limits', ({ Given, When, Then, And }) => {
+    let fetchImpl: FetchLike = workerAnswering(500, undefined);
+    const calls: LookupCall[] = [];
+    let lookup: SubscriptionLookup = { kind: 'unknown' };
+    Given('the worker holds alerts for donabate at 0.4 m waves and 30 km/h wind', () => {
+      fetchImpl = workerAnswering(
+        200,
+        { spot_id: 'donabate', min_wave_m: 0.4, max_wind_kmh: 30 },
+        calls
+      );
+    });
+    When("the card on the donabate page checks this browser's alerts", async () => {
+      lookup = await lookupSubscription(fetchImpl, WORKER, ENDPOINT);
+    });
+    Then('the alerts read as on', () => {
+      expect(registeredStatusFor(lookup, 'donabate')).toBe('on');
+      expect(calls).toEqual([
+        {
+          input: `${WORKER}/subscription`,
+          init: {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: ENDPOINT }),
+          },
+        },
+      ]);
+    });
+    And('the limits are the stored 0.4 m and 30 km/h', () => {
+      expect(lookup).toEqual({
+        kind: 'found',
+        subscription: { spotId: 'donabate', thresholds: { minWaveM: 0.4, maxWindKmh: 30 } },
+      });
+    });
+    And('0.4 m is offered alongside the usual wave limits', () => {
+      expect(limitOptions(WAVE_LIMIT_OPTIONS_M, 0.4)).toEqual([0.3, 0.4, 0.5, 0.8, 1.0, 1.5]);
+      expect(limitOptions(WIND_LIMIT_OPTIONS_KMH, 30)).toEqual([...WIND_LIMIT_OPTIONS_KMH]);
+    });
+  });
+
+  Scenario(
+    'Alerts stored for another beach are named, not claimed for this one',
+    ({ Given, When, Then, And }) => {
+      let fetchImpl: FetchLike = workerAnswering(500, undefined);
+      let lookup: SubscriptionLookup = { kind: 'unknown' };
+      Given('the worker holds alerts for rossnowlagh at 0.8 m waves and 20 km/h wind', () => {
+        fetchImpl = workerAnswering(200, {
+          spot_id: 'rossnowlagh',
+          min_wave_m: 0.8,
+          max_wind_kmh: 20,
+        });
+      });
+      When("the card on the donabate page checks this browser's alerts", async () => {
+        lookup = await lookupSubscription(fetchImpl, WORKER, ENDPOINT);
+      });
+      Then('the alerts read as set for another beach', () => {
+        expect(registeredStatusFor(lookup, 'donabate')).toBe('elsewhere');
+      });
+      And('the copy names Rossnowlagh and offers to move them to Donabate', () => {
+        const copy = alertElsewhereCopy('Rossnowlagh', 'Donabate', {
+          minWaveM: 0.8,
+          maxWindKmh: 20,
+        });
+        expect(copy).toBe(
+          'Alerts are on for Rossnowlagh: waves of at least 0.8 m and wind of at most 20 km/h. ' +
+            'You can move them to Donabate instead.'
+        );
+        expect(copy).not.toMatch(VERDICT_WORDS);
+      });
+    }
+  );
+
+  Scenario(
+    'A browser subscription the worker does not hold reads as off',
+    ({ Given, When, Then }) => {
+      let fetchImpl: FetchLike = workerAnswering(500, undefined);
+      let lookup: SubscriptionLookup = { kind: 'unknown' };
+      Given('the worker holds no alerts for this browser', () => {
+        fetchImpl = workerAnswering(404, { error: 'not found' });
+      });
+      When("the card on the donabate page checks this browser's alerts", async () => {
+        lookup = await lookupSubscription(fetchImpl, WORKER, ENDPOINT);
+      });
+      Then('the alerts read as off', () => {
+        expect(lookup).toEqual({ kind: 'missing' });
+        expect(registeredStatusFor(lookup, 'donabate')).toBe('off');
+      });
+    }
+  );
+
+  Scenario('A failed check is neither on nor off', ({ Given, When, Then }) => {
+    let workers: FetchLike[] = [];
+    const statuses: RegisteredAlertStatus[] = [];
+    Given('the worker cannot be reached, answers 500, or answers a malformed body', () => {
+      workers = [
+        async () => {
+          throw new TypeError('Failed to fetch');
+        },
+        workerAnswering(500, { error: 'boom' }),
+        workerAnswering(200, { spot_id: 'donabate', min_wave_m: '0.5', max_wind_kmh: 25 }),
+      ];
+    });
+    When("the card on the donabate page checks this browser's alerts each time", async () => {
+      for (const worker of workers) {
+        const lookup = await lookupSubscription(worker, WORKER, ENDPOINT);
+        statuses.push(registeredStatusFor(lookup, 'donabate'));
+      }
+    });
+    Then('each check reads as not checked', () => {
+      expect(statuses).toEqual(['unchecked', 'unchecked', 'unchecked']);
     });
   });
 });

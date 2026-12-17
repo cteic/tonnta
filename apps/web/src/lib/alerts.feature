@@ -59,3 +59,26 @@ Feature: Alert subscription payloads
   Scenario: Every offered limit can be stored and read back
     Then each wave and wind option survives a save and a read
     And the default limits are among the options
+
+  Scenario: Alerts stored for this beach show the stored limits
+    Given the worker holds alerts for donabate at 0.4 m waves and 30 km/h wind
+    When the card on the donabate page checks this browser's alerts
+    Then the alerts read as on
+    And the limits are the stored 0.4 m and 30 km/h
+    And 0.4 m is offered alongside the usual wave limits
+
+  Scenario: Alerts stored for another beach are named, not claimed for this one
+    Given the worker holds alerts for rossnowlagh at 0.8 m waves and 20 km/h wind
+    When the card on the donabate page checks this browser's alerts
+    Then the alerts read as set for another beach
+    And the copy names Rossnowlagh and offers to move them to Donabate
+
+  Scenario: A browser subscription the worker does not hold reads as off
+    Given the worker holds no alerts for this browser
+    When the card on the donabate page checks this browser's alerts
+    Then the alerts read as off
+
+  Scenario: A failed check is neither on nor off
+    Given the worker cannot be reached, answers 500, or answers a malformed body
+    When the card on the donabate page checks this browser's alerts each time
+    Then each check reads as not checked

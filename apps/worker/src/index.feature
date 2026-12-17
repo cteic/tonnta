@@ -55,6 +55,7 @@ Feature: The worker entry point
     When the alert cron runs at noon
     Then the subscription answered 410 is deleted
     And the subscription answered 500 is kept
+    And the 500 failure is logged with its status and spot but not the endpoint
 
   Scenario Outline: Paused alerts send nothing and keep every subscription
     Given a Donabate subscriber never alerted
@@ -88,3 +89,18 @@ Feature: The worker entry point
     And Donabate has 0.6m waves this afternoon
     When the alert cron runs at noon
     Then no alert is sent
+
+  Scenario: A browser reads back what is stored for its endpoint
+    Given a Rossnowlagh subscriber asking for 0.8m waves and 20km/h wind
+    When https://www.tonnta.surf asks what is stored for that endpoint
+    Then the worker answers 200 with Rossnowlagh and both limits
+    And the response allows https://www.tonnta.surf
+
+  Scenario: An endpoint that is not stored is not found
+    Given no browser has subscribed to alerts
+    When a browser asks what is stored for a push service endpoint
+    Then the worker answers 404 with an error body
+
+  Scenario: A lookup without a push service endpoint is refused
+    When a browser asks what is stored for a non push service endpoint and for no endpoint
+    Then each lookup is answered 400
