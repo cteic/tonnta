@@ -8,6 +8,8 @@
  * (the launch look, kept pixel-identical).
  */
 
+import { createTheme, firstReadable, getScale, step, UI_CONTRAST, type Theme } from '@cteic/tokens';
+
 export type ThemeId = 'eiri' | 'cairt' | 'postaer' | 'dawn-v1';
 
 export type HeroKind = 'eiri' | 'cairt' | 'postaer' | 'legacy';
@@ -62,6 +64,94 @@ export interface AppTheme {
   tokens: ThemeTokens;
 }
 
+type FoundryRole =
+  | 'bg'
+  | 'nav'
+  | 'surface'
+  | 'border'
+  | 'text'
+  | 'textMuted'
+  | 'accent'
+  | 'accentContrast'
+  | 'positive'
+  | 'danger';
+
+/** Reads the tokens that have a Foundry colour role from a Foundry theme. */
+function foundryRoles(theme: Theme): Pick<ThemeTokens, FoundryRole> {
+  const { colors } = theme;
+  return {
+    bg: colors.bg,
+    nav: colors.bg,
+    surface: colors.surface,
+    border: colors.border,
+    text: colors.text,
+    textMuted: colors.textMuted,
+    accent: colors.primary,
+    accentContrast: colors.onPrimary,
+    positive: colors.successText,
+    danger: colors.danger,
+  };
+}
+
+const CAIRT_PAPER = '#EEF2EC';
+/** The card colour: white at 72% over the paper, flattened to one hex value. */
+const CAIRT_CARD = '#FAFBFA';
+const SAGE = getScale('sage', 'light');
+
+/**
+ * An Cairt as a Foundry theme. Positive green is one step darker than the
+ * launch #2E7D6B so it reads at 4.5:1 on the paper and on the success tint.
+ * The strong border, which Tonnta does not draw, takes the first sage step
+ * that reaches 3:1 on the paper.
+ */
+export const CAIRT_FOUNDRY_THEME: Theme = createTheme({
+  name: 'tonnta-cairt',
+  label: 'An Cairt',
+  mode: 'light',
+  neutral: 'sage',
+  accent: 'crimson',
+  overrides: {
+    bg: CAIRT_PAPER,
+    surface: CAIRT_CARD,
+    text: '#12333E',
+    textMuted: '#2E5561',
+    border: '#B9C9C2',
+    borderStrong: firstReadable(
+      [step(SAGE, 9), step(SAGE, 10), step(SAGE, 11)],
+      [CAIRT_PAPER, CAIRT_CARD],
+      UI_CONTRAST
+    ),
+    primary: '#B8266B',
+    onPrimary: '#FFFFFF',
+    successText: '#2D7A68',
+    danger: '#B3401F',
+    errorText: '#B3401F',
+  },
+});
+
+/**
+ * Éirí as a Foundry theme. Danger is a touch lighter than the launch #C4553B
+ * so dark text on a danger fill reaches 4.5:1.
+ */
+export const EIRI_FOUNDRY_THEME: Theme = createTheme({
+  name: 'tonnta-eiri',
+  label: 'Éirí',
+  mode: 'dark',
+  neutral: 'slate',
+  accent: 'amber',
+  overrides: {
+    bg: '#0B161E',
+    surface: '#10222B',
+    text: '#F2EDE4',
+    textMuted: '#D5D5C9',
+    border: '#1F3A46',
+    primary: '#E8A33D',
+    onPrimary: '#0C1B22',
+    successText: '#8FC1B5',
+    danger: '#C65C43',
+  },
+});
+
 /** The launch palette, unchanged — components migrated to tokens must render
  *  exactly these values under dawn-v1. */
 const DAWN_V1_TOKENS: ThemeTokens = {
@@ -91,12 +181,7 @@ const DAWN_V1_TOKENS: ThemeTokens = {
  *  the light; the hero itself is painted live by the solar engine. */
 const EIRI_TOKENS: ThemeTokens = {
   ...DAWN_V1_TOKENS,
-  bg: '#0B161E',
-  nav: '#0B161E',
-  surface: '#10222B',
-  border: '#1F3A46',
-  text: '#F2EDE4',
-  textMuted: '#D5D5C9',
+  ...foundryRoles(EIRI_FOUNDRY_THEME),
   textSoft: '#AEC0BD',
   heroGradient: 'linear-gradient(180deg, #10142E 0%, #16323B 55%, #1D3D44 100%)',
 };
@@ -104,25 +189,17 @@ const EIRI_TOKENS: ThemeTokens = {
 /** An Cairt: Admiralty-chart instrument. Light chart paper, sounding ink,
  *  hairline rules; notice magenta is spent only on GO and alerts. */
 const CAIRT_TOKENS: ThemeTokens = {
-  bg: '#EEF2EC',
-  nav: '#EEF2EC',
+  ...foundryRoles(CAIRT_FOUNDRY_THEME),
   surface: 'rgba(255,255,255,0.72)',
-  menuSurface: '#FAFBFA',
-  border: '#B9C9C2',
-  accentBorder: '#B8266B',
-  text: '#12333E',
-  textMuted: '#2E5561',
+  menuSurface: CAIRT_FOUNDRY_THEME.colors.surface,
+  accentBorder: CAIRT_FOUNDRY_THEME.colors.primary,
   textSoft: '#4D7280',
   textSubtle: '#5F7E89',
-  accent: '#B8266B',
-  accentContrast: '#FFFFFF',
   accentSoftBg: 'rgba(184,38,107,0.08)',
-  positive: '#2E7D6B',
-  danger: '#B3401F',
   dangerBorder: 'rgba(179,64,31,0.5)',
   dangerBg: 'rgba(179,64,31,0.07)',
-  toggleActiveBg: '#12333E',
-  toggleActiveText: '#EEF2EC',
+  toggleActiveBg: CAIRT_FOUNDRY_THEME.colors.text,
+  toggleActiveText: CAIRT_FOUNDRY_THEME.colors.bg,
   sea: { go: '#4D7280', maybe: '#9DB8C2', flat: '#B4C6C1', blown: '#77898E' },
   heroGradient: 'linear-gradient(180deg, #EEF2EC 0%, #E4EBE4 100%)',
 };
