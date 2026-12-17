@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   assessHour,
+  coastArt,
   FIRST_LIGHT_THUNDERSTORM_NOTICE,
   getSpot,
   headlineFor,
@@ -157,7 +158,8 @@ describe('Surf site screen', () => {
     expect(html).toContain('coast-buoy');
     expect(html).toContain('data-landmark="Donabate Martello tower"');
     expect(html).toContain('href="/map"');
-    expect(html).toContain('coast-lion');
+    const seal = html.match(/<g[^>]*class="coast-seal"[^>]*>(.*?)<\/g>/)?.[1] ?? '';
+    for (const { d } of coastArt('seal', true)) expect(seal).toContain(`d="${d}"`);
     expect(html).toContain('coast-porpoise');
     expect(html).not.toContain('Forecast · Overcast');
   });
