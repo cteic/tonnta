@@ -1,14 +1,14 @@
 import webPush from 'web-push';
 
-import { assessHour, fetchHourlyConditions, getSpot, isRecord } from '@tonnta/data';
+import { fetchHourlyConditions, getSpot, isRecord } from '@tonnta/data';
 import type { HourlyConditions, Spot } from '@tonnta/types';
 
 import {
-  alertHour,
+  alertMessage,
+  firstMatchingHour,
   isCoolingDown,
   isPushServiceEndpoint,
   parseUnsubscribeEndpoint,
-  upcomingAlertWindow,
 } from './alerts';
 import { handleConditions } from './conditions';
 import type { ConditionsCache } from './conditions';
@@ -36,10 +36,10 @@ export interface Env {
   /** Swell map data images, written by the scheduled encoder job. */
   SWELL_MAP?: R2Bucket;
   /**
-   * "on" sends the hourly GO push alerts. Anything else, or unset, pauses them
+   * "on" sends the hourly facts alerts. Anything else, or unset, pauses them
    * and keeps every subscription stored.
    */
-  GO_ALERTS?: string;
+  ALERTS?: string;
 }
 
 export interface WorkerStatement extends SqlStatement {
@@ -167,6 +167,37 @@ async function handleUnsubscribe(request: Request, env: WorkerEnv): Promise<Resp
   return json({ ok: true }, 200, env);
 }
 
+/**
+ * `POST /subscription` tells a browser what is stored for its push endpoint,
+ * so the card shows the beach and limits the worker will use. POST keeps the
+ * endpoint out of URLs and logs.
+ */
+async function handleSubscriptionLookup(request: Request, env: WorkerEnv): Promise<Response> {
+  const endpoint = parseUnsubscribeEndpoint(await request.json().catch(() => undefined));
+  if (endpoint === undefined || !isPushServiceEndpoint(endpoint)) {
+    return json({ error: 'endpoint (an https push service URL) is required' }, 400, env);
+  }
+  const { results } = await env.DB.prepare(
+    'SELECT spot_id, min_wave_m, max_wind_kmh FROM alert_subscriptions WHERE endpoint = ?1'
+  )
+    .bind(endpoint)
+    .all();
+  const [row] = results;
+  if (
+    row === undefined ||
+    typeof row.spot_id !== 'string' ||
+    typeof row.min_wave_m !== 'number' ||
+    typeof row.max_wind_kmh !== 'number'
+  ) {
+    return json({ error: 'not found' }, 404, env);
+  }
+  return json(
+    { spot_id: row.spot_id, min_wave_m: row.min_wave_m, max_wind_kmh: row.max_wind_kmh },
+    200,
+    env
+  );
+}
+
 async function checkAndAlert(env: WorkerEnv): Promise<void> {
   const { results } = await env.DB.prepare(
     'SELECT endpoint, p256dh, auth_key, spot_id, min_wave_m, max_wind_kmh, last_alerted_at FROM alert_subscriptions'
@@ -196,21 +227,14 @@ async function checkAndAlert(env: WorkerEnv): Promise<void> {
       // One spot's forecast failing must not cost every later spot its alerts.
       continue;
     }
-    const window = upcomingAlertWindow(hours, spot, now);
-    if (window === undefined) continue;
-    const firstHour = alertHour(window, now);
-    if (firstHour === undefined) continue;
-    const verdict = assessHour(firstHour, spot);
-
-    const title = `${spot.name}: it's on`;
-    const body =
-      `${firstHour.waveHeightM.toFixed(1)}m from ${new Date(firstHour.time).toLocaleTimeString('en-IE', { hour: 'numeric', minute: '2-digit', timeZone: spot.timezone })}` +
-      (verdict.board !== undefined ? ` — bring the ${verdict.board}` : '');
-
     for (const subscriber of subscribers) {
       if (isCoolingDown(subscriber.last_alerted_at, now)) continue;
-      if (firstHour.waveHeightM < subscriber.min_wave_m) continue;
-      if (firstHour.windSpeedKmh > subscriber.max_wind_kmh) continue;
+      const hour = firstMatchingHour(hours, spot, now, {
+        minWaveM: subscriber.min_wave_m,
+        maxWindKmh: subscriber.max_wind_kmh,
+      });
+      if (hour === undefined) continue;
+      const { title, body, url } = alertMessage(hour, spot);
 
       try {
         await webPush.sendNotification(
@@ -218,7 +242,7 @@ async function checkAndAlert(env: WorkerEnv): Promise<void> {
             endpoint: subscriber.endpoint,
             keys: { p256dh: subscriber.p256dh, auth: subscriber.auth_key },
           },
-          JSON.stringify({ title, body, url: '/' })
+          JSON.stringify({ title, body, url })
         );
         await env.DB.prepare(
           "UPDATE alert_subscriptions SET last_alerted_at = datetime('now') WHERE endpoint = ?1"
@@ -235,6 +259,9 @@ async function checkAndAlert(env: WorkerEnv): Promise<void> {
           await env.DB.prepare('DELETE FROM alert_subscriptions WHERE endpoint = ?1')
             .bind(subscriber.endpoint)
             .run();
+        } else {
+          // Name the status and spot only: the endpoint and keys identify a device.
+          console.error('alert push failed', { status: status ?? 'none', spot: spot.id });
         }
       }
     }
@@ -262,6 +289,9 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
   }
   if (url.pathname === '/subscribe' && request.method === 'DELETE') {
     return handleUnsubscribe(request, env);
+  }
+  if (url.pathname === '/subscription' && request.method === 'POST') {
+    return handleSubscriptionLookup(request, env);
   }
   if (url.pathname === '/live' && request.method === 'GET') {
     return handleLive(url, env.CACHE, (promise) => ctx.waitUntil(promise));
@@ -292,7 +322,7 @@ const worker = {
   },
 
   async scheduled(_event: unknown, env: WorkerEnv, ctx: WorkerContext): Promise<void> {
-    if (env.GO_ALERTS !== 'on') return;
+    if (env.ALERTS !== 'on') return;
     ctx.waitUntil(checkAndAlert(env));
   },
 } satisfies ExportedHandler<Env>;

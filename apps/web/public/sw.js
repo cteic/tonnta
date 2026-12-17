@@ -72,17 +72,27 @@ self.addEventListener('push', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var url = (event.notification.data && event.notification.data.url) || '/';
+  var path = (event.notification.data && event.notification.data.url) || '/';
+  var url = new URL(path, self.location.origin);
+  // Only open pages on this site, whatever the payload says.
+  if (url.origin !== self.location.origin) url = new URL('/', self.location.origin);
+  var href = url.href;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
       for (var i = 0; i < clientList.length; i++) {
         var c = clientList[i];
-        if (c.url.startsWith(self.location.origin) && 'focus' in c) {
-          c.postMessage({ type: 'NOTIFICATION_CLICK', url: url });
-          return c.focus();
+        if (c.url.startsWith(self.location.origin) && 'navigate' in c) {
+          return c
+            .navigate(href)
+            .then(function (navigated) {
+              return (navigated || c).focus();
+            })
+            .catch(function () {
+              return clients.openWindow(href);
+            });
         }
       }
-      return clients.openWindow(url);
+      return clients.openWindow(href);
     })
   );
 });
