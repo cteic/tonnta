@@ -21,6 +21,7 @@ import { Input, Text, XStack, YStack } from '@tonnta/ui';
 
 import { MapSwellLayer } from '@/components/map-swell-layer';
 import { Body, Heading, Screen } from '@/components/screen';
+import { SwellStatus } from '@/components/swell-status';
 import { E2E_BUILD } from '@/lib/e2e-clock';
 import { MAP_HEIGHT, MAP_WIDTH, markerTouchArea } from '@/lib/map-marker';
 import { updateSettings } from '@/lib/settings-store';
@@ -163,6 +164,7 @@ export default function MapScreen() {
           />
         ))}
       </YStack>
+      <SwellStatus unavailable={swell.state.status === 'unavailable'} />
       {ready && (
         <YStack gap="$4">
           <XStack gap="$4" alignItems="center" flexWrap="wrap">

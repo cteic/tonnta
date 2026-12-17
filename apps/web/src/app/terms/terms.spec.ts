@@ -2,12 +2,15 @@ import { createElement } from 'react';
 
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 
 import { DEFAULT_THEME_ID, ThemeProvider, THEMES } from '@tonnta/web-shell';
 import type { ThemeId } from '@tonnta/web-shell';
 
 import TermsPage from './page';
+
+// The beach menu needs the app router, which a static render does not have.
+vi.mock('@/components/spot-switcher', () => ({ SpotSwitcher: () => null }));
 
 const feature = await loadFeature('./terms.feature');
 

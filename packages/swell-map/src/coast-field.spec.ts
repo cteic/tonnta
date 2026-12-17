@@ -101,6 +101,36 @@ describe('The sea under the Ireland map', () => {
     expect(edge).toContain('M12.5 0');
   });
 
+  it.each([
+    ['top right and bottom left', [1, 2.5, 1, 1.8, 0.5, 1]],
+    ['top left and bottom right', [2.5, 1, 1, 0.5, 1.8, 1]],
+  ])('keeps lower water between tall corners at %s out of the band', (_, heightsM) => {
+    const field = fieldOf(heightsM.map((heightM) => sea(heightM, 8, 270)));
+    const band = seaBandShapes(field, manifest, box, 25).find(({ floorM }) => floorM === 1.5);
+    const polygons = (band?.path ?? '')
+      .split('M')
+      .filter(Boolean)
+      .map((part) =>
+        part
+          .replace('z', '')
+          .split('L')
+          .map((point) => point.split(' ').map(Number))
+      );
+    const covers = (px: number, py: number) =>
+      polygons.some((points) => {
+        let within = false;
+        points.forEach(([x = 0, y = 0], index) => {
+          const [toX = 0, toY = 0] = points[(index + 1) % points.length] ?? [];
+          if (y > py !== toY > py && px < ((toX - x) * (py - y)) / (toY - y) + x) within = !within;
+        });
+        return within;
+      });
+    expect(covers(12.5, 12.5)).toBe(false);
+    const firstIsTall = heightsM[0] === 2.5;
+    expect(covers(firstIsTall ? 1 : 24, 1)).toBe(true);
+    expect(covers(firstIsTall ? 24 : 1, 24)).toBe(true);
+  });
+
   it('turns crests to face the way the swell travels and leaves calm water bare', () => {
     const west = fieldOf(new Array(6).fill(sea(2, 12, 270)));
     const crests = coastCrests(west, manifest, box, 10);

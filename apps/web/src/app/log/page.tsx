@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
 import { DEFAULT_SPOT_ID, getSpot } from '@tonnta/data';
 
 import { SessionLogger } from '@/components/diary/session-logger';
+import { SitePage } from '@/components/site-page';
 import { indexingMetadata } from '@/lib/page-metadata';
 
 export const dynamic = 'force-dynamic';
@@ -29,20 +29,12 @@ export default async function LogPage({
       ? query.spot
       : DEFAULT_SPOT_ID;
   return (
-    <>
-      <nav style={{ maxWidth: 720, margin: '0 auto', padding: '28px 24px 0' }}>
-        <Link
-          href="/"
-          style={{ fontFamily: "'Clash Display', sans-serif", fontWeight: 600, fontSize: 22 }}
-        >
-          tonnta<span style={{ color: '#E8A33D' }}>.</span>
-        </Link>
-      </nav>
+    <SitePage>
       <main
         style={{
           maxWidth: 720,
           margin: '0 auto',
-          padding: '16px 24px 48px',
+          padding: '24px 16px 48px',
           display: 'grid',
           gap: 16,
         }}
@@ -57,6 +49,6 @@ export default async function LogPage({
         </header>
         <SessionLogger key={spotId} spotId={spotId} />
       </main>
-    </>
+    </SitePage>
   );
 }

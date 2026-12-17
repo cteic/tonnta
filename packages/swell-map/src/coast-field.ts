@@ -242,6 +242,15 @@ export function seaBandShapes(
             );
           }
         });
+        // Two opposite corners above the floor with lower water between them are
+        // two separate regions, not one.
+        const opposite = inside === 2 && values.map((value) => value >= floorM);
+        const middle = values.reduce((sum, value) => sum + Math.max(value, 0), 0) / 4;
+        if (opposite && opposite[0] === opposite[2] && middle < floorM) {
+          const ordered = opposite[0] ? [...points.slice(-1), ...points.slice(0, -1)] : points;
+          parts.push(`M${ordered.slice(0, 3).join('L')}z`, `M${ordered.slice(3).join('L')}z`);
+          continue;
+        }
         if (points.length >= 3) parts.push(`M${points.join('L')}z`);
       }
     }

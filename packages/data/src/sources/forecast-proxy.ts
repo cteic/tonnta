@@ -1,6 +1,7 @@
-import type { HourlyConditions, Spot, WindState } from '@tonnta/types';
+import type { HourlyConditions, Spot, SwellComponent, WindState } from '@tonnta/types';
 
 import { asFiniteNumber, isRecord } from '../guards';
+import { readSwellComponent } from '../swell-component';
 
 /**
  * The worker's `GET /forecast?spot=<id>` answer: the spot's Open-Meteo hours,
@@ -34,6 +35,11 @@ function isUtcTime(value: unknown): value is string {
   return (
     Number.isFinite(timeMs) && new Date(timeMs).toISOString().slice(0, 16) === value.slice(0, 16)
   );
+}
+
+function parseSwell(value: unknown): SwellComponent | undefined {
+  if (!isRecord(value)) return undefined;
+  return readSwellComponent(value.heightM, value.periodS, value.directionDeg);
 }
 
 /** One hour from the payload, or undefined when its time or a required number is not valid. */
@@ -71,6 +77,10 @@ export function parseHourlyConditions(value: unknown): HourlyConditions | undefi
   const weatherCode = asFiniteNumber(value.weatherCode);
   if (seaTempC !== undefined) hour.seaTempC = seaTempC;
   if (weatherCode !== undefined) hour.weatherCode = weatherCode;
+  const primarySwell = parseSwell(value.primarySwell);
+  const secondarySwell = parseSwell(value.secondarySwell);
+  if (primarySwell !== undefined) hour.primarySwell = primarySwell;
+  if (secondarySwell !== undefined) hour.secondarySwell = secondarySwell;
   return hour;
 }
 

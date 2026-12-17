@@ -12,17 +12,43 @@ function shape(fill: string, d: string): CoastPath {
   return { fill, d };
 }
 
-/** A sea lion's head in profile, nose to the right. Black all over, whiskers included. */
-const lion = [
+const coat = '#667983';
+const coatBack = '#4a5b65';
+const coatPale = '#d3dad6';
+const coatSpot = '#36464f';
+
+/**
+ * A grey seal's head in profile, nose to the right: long straight nose, no ear
+ * flaps, dark blotches on a grey coat, pale throat and a large dark eye.
+ */
+const seal = [
   shape(
-    '#000000',
-    'M-11 4 C-12 -6 -12 -16 -8 -23 C-5 -30 5 -32 10 -27 C13 -24 17 -22 18 -19 C19 -17 17 -15 14 -15 C13 -9 13 -2 14 4 Z'
+    coat,
+    'M-17 6C-17 -7 -15 -18 -8 -24C-3 -28 4 -28 9 -25C14 -22.5 19 -21 22.5 -18.5C25 -16.5 24.5 -12.5 21.5 -11.5C17 -10 13 -9.5 11 -6.5C11 -2 12 2 13 6Z'
   ),
-  shape('#000000', 'M-7 -25 L-12 -26 L-9 -21 Z'),
   shape(
-    '#000000',
-    'M14 -17 L24 -15 L14 -16 Z M14 -18 L24 -21 L14 -17.2 Z M13 -16 L21 -11 L13 -15 Z'
+    coatBack,
+    'M-17 6C-17 -7 -15 -18 -8 -24C-3 -28 4 -28 9 -25C3 -25.5 -3 -23 -6 -17C-9 -10 -9 -2 -8 6Z'
   ),
+  shape(
+    coatPale,
+    'M22.6 -13C18 -13 12 -13.5 8 -9.5C4 -5 3.5 1 4 6H13C12 2 11 -2 11 -6.5C13 -9.5 17 -10 21.5 -11.5Q22.4 -12 22.6 -13Z'
+  ),
+  shape(
+    coatSpot,
+    'M-5.2 -10a2.2 1.6 0 1 0 4.4 0a2.2 1.6 0 1 0 -4.4 0M-12.8 -5a1.8 2.4 0 1 0 3.6 0a1.8 2.4 0 1 0 -3.6 0M-1.6 -2a1.6 2 0 1 0 3.2 0a1.6 2 0 1 0 -3.2 0M-6.2 -1a1.2 1.5 0 1 0 2.4 0a1.2 1.5 0 1 0 -2.4 0M-10.5 -15a1.5 1.9 0 1 0 3 0a1.5 1.9 0 1 0 -3 0'
+  ),
+  shape(
+    '#10202a',
+    'M21.4 -19.4Q24 -18.6 23.8 -16.6Q22 -17 21.4 -19.4Z M22.8 -13.4Q18 -12.6 14 -14.4Q18 -13.8 22.8 -13.9Z'
+  ),
+  shape(
+    '#f4fbf8',
+    'M18 -15.5L27.5 -18L18 -15Z M18 -15L28.5 -14L18 -14.5Z M17.5 -14.5L26.5 -9.5L17.5 -14Z'
+  ),
+  shape(coatPale, 'M4.5 -19.4a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0'),
+  shape('#10202a', 'M5.799999999999999 -19.3a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0'),
+  shape('#ffffff', 'M8.700000000000001 -20.4a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0'),
 ];
 
 const porpoise = [
@@ -35,8 +61,8 @@ const porpoise = [
   shape(cream, 'M16 1a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'),
 ];
 
-export function coastArt(kind: 'buoy' | 'lion' | 'porpoise', night: boolean): CoastPath[] {
-  if (kind === 'lion') return lion;
+export function coastArt(kind: 'buoy' | 'seal' | 'porpoise', night: boolean): CoastPath[] {
+  if (kind === 'seal') return seal;
   if (kind === 'porpoise') return porpoise;
   return [
     shape(ink, 'M-14 2V-4H-12L-9 -20L-2 -23V-34H2V-23L9 -20L12 -4H14V2Z'),
