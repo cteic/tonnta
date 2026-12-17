@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { isForecastFresh, surfNotices } from '@tonnta/data';
 import type { DarkHeroProps, PublicSpotConditions } from '@tonnta/web-conditions';
 import {
@@ -136,14 +138,17 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
           <p style={{ margin: 0, fontSize: 13, color: tokens.textSoft }}>
             These are regional sea estimates, not measured breaking waves at {spot.name}. This is
             information, not advice: you decide whether to surf.{' '}
-            <a href="/about" style={{ color: tokens.accent }}>
+            <Link href="/about" style={{ color: tokens.accent }}>
               About this information
-            </a>
+            </Link>
           </p>
           <section style={{ padding: 16, border: `1px solid ${tokens.border}`, borderRadius: 12 }}>
-            <a href={`/log?spot=${encodeURIComponent(spot.id)}`} style={{ color: tokens.accent }}>
+            <Link
+              href={`/log?spot=${encodeURIComponent(spot.id)}`}
+              style={{ color: tokens.accent }}
+            >
               Been to the beach? Add a quick check
-            </a>
+            </Link>
             <p style={{ margin: '8px 0 0', fontSize: 12, color: tokens.textSubtle }}>
               Save what you saw and whether it was good enough for you. Private on this device. No
               automatic forecast changes.

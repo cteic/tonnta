@@ -3,6 +3,8 @@
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { useRef, useState } from 'react';
 
+import Link from 'next/link';
+
 import { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
 import {
@@ -390,8 +392,9 @@ export function SurfMap() {
                 {current.name}
               </h2>
               {current.spotId ? (
-                <a
+                <Link
                   href={spotPath(current.spotId)}
+                  prefetch={false}
                   style={{
                     display: 'inline-block',
                     background: t.accent,
@@ -402,7 +405,7 @@ export function SurfMap() {
                   }}
                 >
                   View forecast →
-                </a>
+                </Link>
               ) : (
                 <span>
                   Map only ·{' '}
