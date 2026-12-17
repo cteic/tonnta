@@ -20,7 +20,15 @@ export function SiteHeader({ spot, onMap = false }: SiteHeaderProps) {
     theme: { tokens },
   } = useAppTheme();
   return (
-    <div style={{ background: tokens.nav, viewTransitionName: 'site-header' }}>
+    <div
+      style={{
+        background: tokens.nav,
+        viewTransitionName: 'site-header',
+        // A view transition name makes the header its own layer, so its menus must sit above the page.
+        position: 'relative',
+        zIndex: 50,
+      }}
+    >
       <nav
         aria-label="Tonnta"
         style={{
