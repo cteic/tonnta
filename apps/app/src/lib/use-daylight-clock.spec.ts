@@ -15,6 +15,12 @@ describe('Native advice expiry scheduling', () => {
     expect(clockUpdateDelay(1_000, [3_600_000])).toBe(60_000);
   });
 
+  it('wakes as the next forecast hour starts', () => {
+    const at = Date.parse('2026-12-16T12:59:40Z');
+    expect(clockUpdateDelay(at, [])).toBe(20_000);
+    expect(clockUpdateDelay(at + 20_000, [])).toBe(60_000);
+  });
+
   it('samples after an inclusive sunset boundary without delaying notice expiry', () => {
     expect(clockUpdateDelay(1_000, [], [1_000])).toBe(1);
     expect(clockUpdateDelay(999, [], [1_000])).toBe(2);
