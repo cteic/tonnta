@@ -69,6 +69,13 @@ describe('createFixtureFetch', () => {
     expect(tides.map((tide) => tide.kind)).toContain('high');
   });
 
+  it('starts before now when past tides are asked for', async () => {
+    const tides = await fetchTideEvents('Skerries', 7, fixtureFetch, 13);
+
+    expect(Date.parse(tides[0]?.time ?? '')).toBeLessThan(NOW);
+    expect(Date.parse(tides[1]?.time ?? '')).toBeGreaterThan(NOW);
+  });
+
   it('sends every other request to the real fetch unchanged', async () => {
     const real = vi.fn<typeof fetch>(() => Promise.resolve(new Response('ok')));
     const init = { method: 'POST', body: '{}' };

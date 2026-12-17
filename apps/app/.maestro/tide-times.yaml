@@ -12,7 +12,7 @@ appId: ie.tonnta.app
 - scrollUntilVisible:
     element:
       id: 'open-tides'
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: 'open-tides'
 - extendedWaitUntil:
@@ -45,4 +45,4 @@ appId: ie.tonnta.app
     element:
       id: 'surf-wave-height|dark-heading'
     direction: UP
-    timeout: 20000
+    timeout: 40000

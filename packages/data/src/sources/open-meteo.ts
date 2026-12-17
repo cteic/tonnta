@@ -1,4 +1,4 @@
-import type { HourlyConditions, Spot } from '@tonnta/types';
+import type { HourlyConditions, Spot, SwellComponent } from '@tonnta/types';
 
 import {
   asFiniteNumber,
@@ -7,6 +7,7 @@ import {
   isRecord,
   isStringArray,
 } from '../guards';
+import { readSwellComponent } from '../swell-component';
 import { classifyWind } from '../verdict';
 
 /**
@@ -59,14 +60,40 @@ function seriesValue(data: HourlySeries, key: string, index: number): number | u
   return asFiniteNumber(data.series.get(key)?.[index]);
 }
 
+const COMBINED_FIELDS = ['wave_height', 'wave_period', 'wave_direction', 'sea_surface_temperature'];
+
+function swellFields(prefix: string): string[] {
+  return ['height', 'period', 'direction'].map((field) => `${prefix}_wave_${field}`);
+}
+
+/** Reads one swell train by hour. A series that does not line up with the hours is ignored. */
+function swellReader(
+  payload: unknown,
+  prefix: string,
+  count: number
+): (index: number) => SwellComponent | undefined {
+  const hourly = isRecord(payload) && isRecord(payload.hourly) ? payload.hourly : {};
+  const [height, period, direction] = swellFields(prefix).map((key): readonly unknown[] => {
+    const values: unknown = hourly[key];
+    return Array.isArray(values) && values.length === count ? values : [];
+  });
+  return (index) => readSwellComponent(height?.[index], period?.[index], direction?.[index]);
+}
+
+export interface HourlyConditionsOptions {
+  /** Also ask for the primary and secondary swell trains. */
+  includeSwells?: boolean;
+}
+
 export async function fetchHourlyConditions(
   spot: Spot,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  { includeSwells = false }: HourlyConditionsOptions = {}
 ): Promise<HourlyConditions[]> {
   const marineParams = new URLSearchParams({
     latitude: String(spot.latitude),
     longitude: String(spot.longitude),
-    hourly: 'wave_height,wave_period,wave_direction,sea_surface_temperature',
+    hourly: COMBINED_FIELDS.join(','),
     timezone: 'UTC',
     forecast_days: '7',
   });
@@ -79,8 +106,22 @@ export async function fetchHourlyConditions(
     forecast_days: '7',
   });
 
+  async function fetchMarine(): Promise<Response> {
+    if (includeSwells) {
+      const withSwells = new URLSearchParams(marineParams);
+      withSwells.set(
+        'hourly',
+        [...COMBINED_FIELDS, ...swellFields('swell'), ...swellFields('secondary_swell')].join(',')
+      );
+      const response = await fetchImpl(`${MARINE_URL}?${withSwells}`);
+      // A 400 means the swell fields were refused. Any other failure is reported as it is.
+      if (response.status !== 400) return response;
+    }
+    return fetchImpl(`${MARINE_URL}?${marineParams}`);
+  }
+
   const [marineRes, windRes] = await Promise.all([
-    fetchImpl(`${MARINE_URL}?${marineParams}`),
+    fetchMarine(),
     fetchImpl(`${FORECAST_URL}?${windParams}`),
   ]);
   if (!marineRes.ok) {
@@ -90,12 +131,10 @@ export async function fetchHourlyConditions(
     throw new Error(`Open-Meteo forecast: HTTP ${windRes.status}`);
   }
 
-  const marine = parseHourly(await marineRes.json(), [
-    'wave_height',
-    'wave_period',
-    'wave_direction',
-    'sea_surface_temperature',
-  ]);
+  const marinePayload: unknown = await marineRes.json();
+  const marine = parseHourly(marinePayload, COMBINED_FIELDS);
+  const primarySwellAt = swellReader(marinePayload, 'swell', marine.time.length);
+  const secondarySwellAt = swellReader(marinePayload, 'secondary_swell', marine.time.length);
   const windPayload: unknown = await windRes.json();
   const wind = parseHourly(windPayload, ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m']);
   const weatherCodes = optionalSeries(windPayload, 'weather_code');
@@ -150,6 +189,12 @@ export async function fetchHourlyConditions(
     const weatherCode = weatherCodes?.[windIndex];
     if (typeof weatherCode === 'number' && Number.isFinite(weatherCode)) {
       hour.weatherCode = weatherCode;
+    }
+    if (includeSwells) {
+      const primarySwell = primarySwellAt(i);
+      const secondarySwell = secondarySwellAt(i);
+      if (primarySwell !== undefined) hour.primarySwell = primarySwell;
+      if (secondarySwell !== undefined) hour.secondarySwell = secondarySwell;
     }
     hours.push(hour);
   }
