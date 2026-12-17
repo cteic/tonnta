@@ -9,8 +9,8 @@ Feature: Reading the weather for the water
   Scenario: Sky follows the available forecast
     Then cloud, fog, precipitation and thunderstorms have distinct skies and unknown codes have no label
 
-  Scenario: Sea lion silhouette
-    Then every sea lion path is black by day and night
+  Scenario: Grey seal
+    Then the seal has a grey coat and a white glint in its eye by day and night
 
   Scenario: The weather veil is shared by web and native
     Then clear and partly cloudy skies have no veil, rain shares the overcast veil and night keeps its shape in a darker colour
