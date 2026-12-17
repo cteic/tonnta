@@ -76,12 +76,12 @@ describeFeature(feature, ({ Scenario }) => {
       }
     );
   });
-  Scenario('Sea lion silhouette', ({ Then }) => {
-    Then('every sea lion path is black by day and night', () => {
+  Scenario('Grey seal', ({ Then }) => {
+    Then('the seal has a grey coat and a white glint in its eye by day and night', () => {
       for (const night of [true, false]) {
-        expect(new Set(coastArt('lion', night).map((path) => path.fill))).toEqual(
-          new Set(['#000000'])
-        );
+        const fills = coastArt('seal', night).map((path) => path.fill);
+        expect(fills[0]).toBe('#667983');
+        expect(fills.at(-1)).toBe('#ffffff');
       }
     });
   });

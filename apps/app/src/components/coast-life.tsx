@@ -10,7 +10,7 @@ import type { HourlyConditions } from '@tonnta/types';
 
 const rhythms = {
   buoy: { duration: 0, delay: 0, period: 0 },
-  lion: { duration: 4100, delay: 6000, period: 32000 },
+  seal: { duration: 4100, delay: 6000, period: 32000 },
   porpoise: { duration: 1600, delay: 17000, period: 45000 },
 };
 
@@ -68,7 +68,7 @@ function movement(
       },
     ];
   }
-  if (kind === 'lion') {
+  if (kind === 'seal') {
     const inputRange = [0, 0.2, 0.35, 0.6, 0.8, 1];
     return [
       { translateY: progress.interpolate({ inputRange, outputRange: [38, 1, 4, 0, 3, 38] }) },
@@ -111,7 +111,7 @@ interface FigureProps {
   still: boolean;
 }
 
-const positions = { buoy: '75%', lion: '24%', porpoise: '45%' } satisfies Record<
+const positions = { buoy: '75%', seal: '24%', porpoise: '45%' } satisfies Record<
   Kind,
   `${number}%`
 >;
@@ -153,7 +153,7 @@ export function CoastLife({ hour, night, still, storm }: CoastLifeProps) {
         <Figure hour={hour} kind="buoy" night={night} still={still} />
         {still || storm ? null : (
           <>
-            <Figure kind="lion" night={night} still={still} />
+            <Figure kind="seal" night={night} still={still} />
             <Figure kind="porpoise" night={night} still={still} />
           </>
         )}

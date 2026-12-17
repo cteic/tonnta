@@ -18,6 +18,7 @@ import { useAppTheme } from '@tonnta/web-shell';
 import type { SpotConditions } from './conditions';
 import { ConditionsChart } from './conditions-chart';
 import { compassPoint, formatDayDate, formatDayName, formatHour } from './format';
+import { HourlyWaves } from './hourly-waves';
 
 function cardStyle(tokens: ThemeTokens): React.CSSProperties {
   return {
@@ -43,8 +44,10 @@ const MONO: React.CSSProperties = {
   fontFamily: "'Spline Sans Mono', monospace",
 };
 
+const NO_TIDES: TideEvent[] = [];
+
 interface DayStripProps {
-  conditions: Pick<SpotConditions, 'hours' | 'spot' | 'loadedAt' | 'evaluatedAt'>;
+  conditions: Pick<SpotConditions, 'hours' | 'tideSeries' | 'spot' | 'loadedAt' | 'evaluatedAt'>;
 }
 
 export function DayStrip({ conditions }: DayStripProps) {
@@ -53,7 +56,7 @@ export function DayStrip({ conditions }: DayStripProps) {
   } = useAppTheme();
   const [selected, setSelected] = useState<string>();
   const panelId = useId();
-  const { hours, spot, loadedAt, evaluatedAt = loadedAt } = conditions;
+  const { hours, tideSeries = NO_TIDES, spot, loadedAt, evaluatedAt = loadedAt } = conditions;
   const forecast = surfForecastAt(hours, spot, loadedAt, evaluatedAt);
   if (forecast.status === 'stale' || !forecast.days.some((day) => day.maxWaveHeightM !== undefined))
     return <p>Daily forecast: {UNKNOWN}</p>;
@@ -66,6 +69,7 @@ export function DayStrip({ conditions }: DayStripProps) {
   const timezone = spot.timezone;
   return (
     <>
+      <HourlyWaves hours={hours} tides={tideSeries} timezone={timezone} now={evaluatedAt} />
       <section style={{ containerType: 'inline-size' }}>
         <h2 style={{ ...eyebrowStyle(tokens), color: tokens.textSoft, marginBottom: 8 }}>
           An tseachtain · The week ahead
