@@ -16,6 +16,7 @@ import {
   buildSubscribePayload,
   DEFAULT_ALERT_THRESHOLDS,
   detectAlertSupport,
+  disableAlertSubscription,
   formatWaveLimit,
   formatWindLimit,
   limitOptions,
@@ -277,13 +278,11 @@ export function AlertCard({ spotId, spotName }: AlertCardProps) {
       const registration = await readyServiceWorker();
       const subscription = await registration.pushManager.getSubscription();
       if (subscription !== null) {
-        const endpoint = subscription.endpoint;
-        await subscription.unsubscribe();
-        await fetch(`${ALERTS_URL}/subscribe`, {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ endpoint, p256dh: 'x', auth_key: 'x' }),
-        });
+        await disableAlertSubscription(
+          (input, init) => fetch(input, init),
+          ALERTS_URL,
+          subscription
+        );
       }
       setRegistered(undefined);
       setStatus('off');

@@ -16,6 +16,7 @@ import {
   buildSubscribePayload,
   DEFAULT_ALERT_THRESHOLDS,
   detectAlertSupport,
+  disableAlertSubscription,
   existingPushEndpoint,
   limitOptions,
   lookupSubscription,
@@ -367,6 +368,72 @@ describeFeature(feature, ({ Scenario }) => {
     });
     Then('each check reads as not checked', () => {
       expect(statuses).toEqual(['unchecked', 'unchecked', 'unchecked']);
+    });
+  });
+  Scenario(
+    'Turning alerts off can be retried after a failed delete',
+    ({ Given, When, Then, And }) => {
+      const events: string[] = [];
+      const calls: LookupCall[] = [];
+      const subscription = {
+        endpoint: ENDPOINT,
+        async unsubscribe() {
+          events.push('browser unsubscribe');
+          return true;
+        },
+      };
+      let fetchImpl: FetchLike;
+      Given('the worker rejects the first delete and accepts the retry', () => {
+        fetchImpl = (input, init) => {
+          const status = calls.length === 0 ? 503 : 200;
+          events.push(`worker ${status}`);
+          return workerAnswering(status, undefined, calls)(input, init);
+        };
+      });
+      When('the first opt-out fails', async () => {
+        await expect(disableAlertSubscription(fetchImpl, WORKER, subscription)).rejects.toThrow(
+          'unsubscribe failed: 503'
+        );
+      });
+      Then('the browser keeps its subscription', () => {
+        expect(events).toEqual(['worker 503']);
+      });
+      And('retry deletes the same endpoint before browser cleanup', async () => {
+        await disableAlertSubscription(fetchImpl, WORKER, subscription);
+        expect(events).toEqual(['worker 503', 'worker 200', 'browser unsubscribe']);
+        const request: LookupCall = {
+          input: `${WORKER}/subscribe`,
+          init: {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: ENDPOINT }),
+          },
+        };
+        expect(calls).toEqual([request, request]);
+      });
+    }
+  );
+
+  Scenario('Browser cleanup failure does not undo a successful delete', ({ Given, When, Then }) => {
+    let cleanupCalls = 0;
+    const subscription = {
+      endpoint: ENDPOINT,
+      async unsubscribe() {
+        cleanupCalls += 1;
+        throw new DOMException('Browser cleanup failed', 'AbortError');
+      },
+    };
+    let fetchImpl: FetchLike;
+    Given('the worker has no remaining alert for the endpoint', () => {
+      fetchImpl = workerAnswering(200, {});
+    });
+    When('I turn the alerts off', async () => {
+      await expect(disableAlertSubscription(fetchImpl, WORKER, subscription)).resolves.toBe(
+        undefined
+      );
+    });
+    Then('browser cleanup was attempted without reporting alerts are still enabled', () => {
+      expect(cleanupCalls).toBe(1);
     });
   });
 });

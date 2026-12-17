@@ -82,3 +82,14 @@ Feature: Alert subscription payloads
     Given the worker cannot be reached, answers 500, or answers a malformed body
     When the card on the donabate page checks this browser's alerts each time
     Then each check reads as not checked
+
+  Scenario: Turning alerts off can be retried after a failed delete
+    Given the worker rejects the first delete and accepts the retry
+    When the first opt-out fails
+    Then the browser keeps its subscription
+    And retry deletes the same endpoint before browser cleanup
+
+  Scenario: Browser cleanup failure does not undo a successful delete
+    Given the worker has no remaining alert for the endpoint
+    When I turn the alerts off
+    Then browser cleanup was attempted without reporting alerts are still enabled

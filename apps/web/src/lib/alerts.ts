@@ -154,6 +154,24 @@ export type FetchLike = (
   init: RequestInit
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
+/** Remove the worker record before discarding the browser's retry endpoint. */
+export async function disableAlertSubscription(
+  fetchImpl: FetchLike,
+  baseUrl: string,
+  subscription: Pick<PushSubscription, 'endpoint' | 'unsubscribe'>
+): Promise<void> {
+  const response = await fetchImpl(`${baseUrl}/subscribe`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint: subscription.endpoint }),
+  });
+  if (!response.ok) {
+    throw new Error(`unsubscribe failed: ${response.status}`);
+  }
+  // With the worker record gone, local cleanup cannot change whether alerts are on.
+  await subscription.unsubscribe().catch(() => false);
+}
+
 export async function lookupSubscription(
   fetchImpl: FetchLike,
   baseUrl: string,
