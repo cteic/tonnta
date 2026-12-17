@@ -8,8 +8,16 @@
   "expo": {
     "install": {
       "exclude": [
+        "@expo/ui",
         "@types/react",
+        "expo",
+        "expo-background-task",
+        "expo-router",
+        "expo-task-manager",
+        "expo-updates",
+        "expo-widgets",
         "react-native-web",
+        "react-native-worklets",
         "typescript"
       ]
     }
