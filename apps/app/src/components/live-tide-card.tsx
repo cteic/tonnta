@@ -61,7 +61,7 @@ function StatusDot({ live }: StatusDotProps) {
         width={8}
         height={8}
         borderRadius={4}
-        backgroundColor={live ? '$accent' : '$colorMuted'}
+        backgroundColor={live ? 'accent' : 'colorMuted'}
       />
     </Animated.View>
   );
@@ -90,24 +90,24 @@ export function LiveTideCard({ spotId }: LiveTideCardProps) {
 
   return (
     <YStack
-      gap="$4"
-      padding="$10"
-      borderRadius="$6"
-      backgroundColor="$surfaceRaised"
+      gap="4"
+      padding="10"
+      borderRadius="6"
+      backgroundColor="surfaceRaised"
       testID="live-tide"
     >
-      <YStack gap="$2">
+      <YStack gap="2">
         <Eyebrow>{`Tide · ${spot.tideGaugeId} gauge`}</Eyebrow>
         <XStack
           alignItems="center"
-          gap="$2"
+          gap="2"
           accessibilityRole="text"
           accessibilityLabel={`Tide stream ${STATUS_LABEL[status].replace('…', '').toLowerCase()}`}
           accessibilityLiveRegion="polite"
           testID="live-status"
         >
           <StatusDot live={status === 'live'} />
-          <Text fontFamily="$body" fontSize="$2" fontWeight="600" color="$colorMuted">
+          <Text fontFamily="body" fontSize="2" fontWeight="600" color="colorMuted">
             {statusLine(status, lastActivityAt, now)}
           </Text>
         </XStack>
@@ -117,19 +117,19 @@ export function LiveTideCard({ spotId }: LiveTideCardProps) {
         <Body muted>Waiting for the gauge…</Body>
       ) : (
         <>
-          <XStack alignItems="flex-end" gap="$5" flexWrap="wrap">
+          <XStack alignItems="flex-end" gap="5" flexWrap="wrap">
             <Text
-              fontFamily="$display"
-              fontSize="$7"
-              lineHeight="$7"
+              fontFamily="display"
+              fontSize="7"
+              lineHeight="7"
               fontWeight="700"
               letterSpacing={-1}
-              color="$color"
+              color="color"
             >
               {formatLevel(latest.levelM)}
             </Text>
             {state.trend !== null ? (
-              <Text fontFamily="$body" fontSize="$5" fontWeight="600" color="$accent">
+              <Text fontFamily="body" fontSize="5" fontWeight="600" color="accent">
                 {TREND_LABEL[state.trend]}
               </Text>
             ) : null}
@@ -142,12 +142,12 @@ export function LiveTideCard({ spotId }: LiveTideCardProps) {
                 flex={1}
                 height={Math.max(3, ((reading.levelM - min) / range) * SPARK_HEIGHT)}
                 borderRadius={2}
-                backgroundColor={index === state.readings.length - 1 ? '$accent' : '$colorMuted'}
+                backgroundColor={index === state.readings.length - 1 ? 'accent' : 'colorMuted'}
                 opacity={index === state.readings.length - 1 ? 1 : 0.5}
               />
             ))}
           </XStack>
-          <Text fontFamily="$body" fontSize="$2" color="$colorMuted">
+          <Text fontFamily="body" fontSize="2" color="colorMuted">
             {`Reading at ${formatHour(latest.time, spot.timezone)} · the gauge reports every 5 minutes`}
           </Text>
         </>

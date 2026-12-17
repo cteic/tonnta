@@ -32,9 +32,9 @@ const SWIM_LABEL: Record<SwimVerdictResult['verdict'], { english: string; irish:
 };
 
 const SWIM_SEA_TOKEN: Record<SwimVerdictResult['verdict'], string> = {
-  great: '$seaFlat',
-  ok: '$seaClean',
-  no: '$seaBlown',
+  great: 'seaFlat',
+  ok: 'seaClean',
+  no: 'seaBlown',
 };
 
 /** Thermometer scale, °C. Irish waters run about 8 to 19. */
@@ -99,23 +99,23 @@ export function SeaTempCard({ seaTempC }: SeaTempCardProps) {
   const colour = BAND_COLOUR[band.band];
   return (
     <XStack
-      gap="$6"
+      gap="6"
       alignItems="center"
-      padding="$7"
-      borderRadius="$5"
+      padding="7"
+      borderRadius="5"
       borderWidth={1}
       borderColor={colour}
-      backgroundColor="$surfaceRaised"
+      backgroundColor="surfaceRaised"
       testID="sea-temp"
     >
       <Thermometer seaTempC={seaTempC} colour={colour} />
-      <YStack flex={1} gap="$2">
-        <Text fontFamily="$display" fontSize="$7" lineHeight="$7" fontWeight="700" color="$color">
+      <YStack flex={1} gap="2">
+        <Text fontFamily="display" fontSize="7" lineHeight="7" fontWeight="700" color="color">
           {`${seaTempC.toFixed(1)}°C`}
         </Text>
         <Text
-          fontFamily="$body"
-          fontSize="$2"
+          fontFamily="body"
+          fontSize="2"
           fontWeight="600"
           letterSpacing={1.2}
           textTransform="uppercase"
@@ -142,34 +142,34 @@ function SwimHero({ swim, hour, waterQuality }: SwimHeroProps) {
       : SWIM_LABEL[swim.verdict];
   return (
     <YStack
-      gap="$4"
-      padding="$10"
-      borderRadius="$6"
+      gap="4"
+      padding="10"
+      borderRadius="6"
       backgroundColor={
-        swim.withheld === 'water-quality-unknown' ? '$surfaceRaised' : SWIM_SEA_TOKEN[swim.verdict]
+        swim.withheld === 'water-quality-unknown' ? 'surfaceRaised' : SWIM_SEA_TOKEN[swim.verdict]
       }
     >
       <Eyebrow>{label.irish}</Eyebrow>
       <Text
         accessibilityRole="header"
         testID="verdict-heading"
-        fontFamily="$display"
-        fontSize="$7"
-        lineHeight="$7"
+        fontFamily="display"
+        fontSize="7"
+        lineHeight="7"
         fontWeight="700"
         letterSpacing={-1.5}
-        color={swim.verdict === 'great' ? '$accent' : '$color'}
+        color={swim.verdict === 'great' ? 'accent' : 'color'}
       >
         {label.english}
       </Text>
       {hour !== undefined ? (
-        <Text fontFamily="$mono" fontSize="$5" lineHeight="$5" color="$color">
+        <Text fontFamily="mono" fontSize="5" lineHeight="5" color="color">
           {`${hour.waveHeightM.toFixed(1)}m sea · ${Math.round(hour.windSpeedKmh)}km/h wind`}
         </Text>
       ) : null}
       <Body>{swim.reason}</Body>
       {waterQuality?.restrictionInPlace === true ? (
-        <YStack padding="$5" borderRadius="$4" backgroundColor="$surfaceRaised">
+        <YStack padding="5" borderRadius="4" backgroundColor="surfaceRaised">
           <Body>{`Bathing restriction in place at ${waterQuality.beachName}. EPA notice.`}</Body>
         </YStack>
       ) : null}
@@ -185,7 +185,7 @@ interface SwimWindowsProps {
 
 function SwimWindows({ windows, spot, waterQualityStatus }: SwimWindowsProps) {
   return (
-    <YStack gap="$4">
+    <YStack gap="4">
       <Eyebrow>Weather windows</Eyebrow>
       <Body muted>
         These windows describe modeled weather, not future water quality. Check current bathing
@@ -199,12 +199,12 @@ function SwimWindows({ windows, spot, waterQualityStatus }: SwimWindowsProps) {
         </Body>
       ) : (
         windows.map((window) => (
-          <YStack key={window.start} gap="$1">
+          <YStack key={window.start} gap="1">
             <Text
-              fontFamily="$display"
-              fontSize="$4"
+              fontFamily="display"
+              fontSize="4"
               fontWeight="600"
-              color={window.nearHighTide ? '$accent' : '$color'}
+              color={window.nearHighTide ? 'accent' : 'color'}
             >
               {`${formatDayName(window.start, spot.timezone)} ${formatHourRange(window.start, window.end, spot.timezone)}`}
             </Text>
