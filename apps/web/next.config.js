@@ -28,6 +28,7 @@ const nextConfig = {
     'tamagui',
     '@tamagui/core',
     '@tamagui/web',
+    '@tamagui/animations-css',
     '@tamagui/animations-react-native',
     '@tamagui/shorthands',
     '@tamagui/themes',

@@ -36,19 +36,19 @@ export function BuoyCard({ spotId, state }: BuoyCardProps) {
     );
   } else {
     body = (
-      <YStack gap="$3">
-        <XStack gap="$2" flexWrap="wrap">
+      <YStack gap="3">
+        <XStack gap="2" flexWrap="wrap">
           {facts.facts.map((fact) => (
             <YStack
               key={fact.label}
               flex={1}
               minWidth={120}
-              gap="$1"
+              gap="1"
               accessible
               accessibilityLabel={`${fact.label}: ${fact.value}`}
             >
               <Eyebrow>{fact.label}</Eyebrow>
-              <Text fontFamily="$display" fontSize="$4" fontWeight="600" color="$color">
+              <Text fontFamily="display" fontSize="4" fontWeight="600" color="color">
                 {fact.value}
               </Text>
             </YStack>
@@ -68,14 +68,14 @@ export function BuoyCard({ spotId, state }: BuoyCardProps) {
   }
 
   return (
-    <YStack gap="$4" padding="$10" borderRadius="$6" backgroundColor="$surfaceRaised">
+    <YStack gap="4" padding="10" borderRadius="6" backgroundColor="surfaceRaised">
       <Text
         accessibilityRole="header"
         testID="buoy-heading"
-        fontFamily="$display"
-        fontSize="$5"
+        fontFamily="display"
+        fontSize="5"
         fontWeight="600"
-        color="$color"
+        color="color"
       >
         {`Offshore buoy${stationId === undefined ? '' : ` ${stationId}`}`}
       </Text>

@@ -40,7 +40,7 @@ function firstLightPreview(
 export function DarkHero({ spot, mode, sunrise, firstLightTime, swim }: DarkHeroProps) {
   const preview = firstLightPreview(mode, swim);
   return (
-    <YStack gap="$4" padding="$10" borderRadius="$6" backgroundColor="#070F14" testID="dark-hero">
+    <YStack gap="4" padding="10" borderRadius="6" backgroundColor="#070F14" testID="dark-hero">
       <XStack justifyContent="space-between" alignItems="flex-start">
         <Eyebrow>Dorcha · Dark</Eyebrow>
         <Svg width={44} height={44} viewBox="0 0 120 120" accessibilityElementsHidden>
@@ -51,12 +51,12 @@ export function DarkHero({ spot, mode, sunrise, firstLightTime, swim }: DarkHero
       <Text
         accessibilityRole="header"
         testID="verdict-heading"
-        fontFamily="$display"
-        fontSize="$7"
-        lineHeight="$7"
+        fontFamily="display"
+        fontSize="7"
+        lineHeight="7"
         fontWeight="700"
         letterSpacing={-1.5}
-        color="$color"
+        color="color"
       >
         Out of the water
       </Text>
@@ -66,8 +66,8 @@ export function DarkHero({ spot, mode, sunrise, firstLightTime, swim }: DarkHero
         }`}
       </Body>
       {preview !== undefined && firstLightTime !== undefined ? (
-        <YStack padding="$6" borderRadius="$4" backgroundColor="$surfaceRaised" gap="$2">
-          <Text fontFamily="$body" fontSize="$3" fontWeight="700" color="$color">
+        <YStack padding="6" borderRadius="4" backgroundColor="surfaceRaised" gap="2">
+          <Text fontFamily="body" fontSize="3" fontWeight="700" color="color">
             {`First light, ${firstLightLabel(firstLightTime, sunrise, spot.timezone)}`}
           </Text>
           <Body muted>{preview}</Body>
