@@ -72,7 +72,6 @@ export default function MapScreen() {
       </Pressable>
       <Heading>Surf map</Heading>
       <Input
-        unstyled
         value={query}
         onChangeText={(value) => {
           setQuery(value);
@@ -80,14 +79,16 @@ export default function MapScreen() {
         }}
         accessibilityLabel="Search Irish surf spots"
         placeholder="Search beaches or regions"
-        placeholderTextColor="$colorMuted"
+        placeholderTextColor="colorMuted"
         padding={14}
         fontSize={16}
         borderRadius={12}
         borderWidth={0}
-        color="$color"
-        backgroundColor="$surfaceRaised"
-        focusVisibleStyle={{ outlineWidth: 2, outlineStyle: 'solid', outlineColor: '$accent' }}
+        color="color"
+        backgroundColor="surfaceRaised"
+        outlineWidth="focus-visible:2px"
+        outlineStyle="focus-visible:solid"
+        outlineColor="focus-visible:accent"
       />
       <Pressable
         accessibilityRole="checkbox"
@@ -100,7 +101,7 @@ export default function MapScreen() {
         <Body>{only ? '☑ Tonnta forecasts only' : '☐ Tonnta forecasts only'}</Body>
       </Pressable>
       <YStack
-        borderRadius="$6"
+        borderRadius="6"
         overflow="hidden"
         backgroundColor="#102833"
         width="100%"
@@ -166,8 +167,8 @@ export default function MapScreen() {
       </YStack>
       <SwellStatus unavailable={swell.state.status === 'unavailable'} />
       {ready && (
-        <YStack gap="$4">
-          <XStack gap="$4" alignItems="center" flexWrap="wrap">
+        <YStack gap="4">
+          <XStack gap="4" alignItems="center" flexWrap="wrap">
             {ready.manifest.tiles.map((name) => (
               <Pressable
                 key={name}
@@ -184,9 +185,9 @@ export default function MapScreen() {
                   backgroundColor={swell.tile === name ? '#d0eee6' : 'transparent'}
                 >
                   <Text
-                    fontFamily="$body"
-                    fontSize="$4"
-                    color={swell.tile === name ? '#0c2530' : '$color'}
+                    fontFamily="body"
+                    fontSize="4"
+                    color={swell.tile === name ? '#0c2530' : 'color'}
                   >
                     {SWELL_LABELS[name]}
                   </Text>
@@ -194,7 +195,7 @@ export default function MapScreen() {
               </Pressable>
             ))}
           </XStack>
-          <XStack gap="$5" alignItems="center" justifyContent="space-between">
+          <XStack gap="5" alignItems="center" justifyContent="space-between">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Earlier forecast time"
@@ -203,7 +204,7 @@ export default function MapScreen() {
             >
               <Body muted={ready.frameIndex === 0}>← Earlier</Body>
             </Pressable>
-            <Text fontFamily="$body" color="$color" fontSize="$5" fontWeight="600">
+            <Text fontFamily="body" color="color" fontSize="5" fontWeight="600">
               {swellFrameLabel(ready.frame)}
             </Text>
             <Pressable
@@ -217,10 +218,10 @@ export default function MapScreen() {
           </XStack>
           {ready.load === 'loading' && <Body>Loading this forecast time.</Body>}
           {ready.load === 'failed' && (
-            <XStack gap="$4" alignItems="center" flexWrap="wrap">
+            <XStack gap="4" alignItems="center" flexWrap="wrap">
               <Body>This forecast time could not be loaded.</Body>
               <Pressable accessibilityRole="button" onPress={swell.retryFrame}>
-                <Text fontFamily="$body" fontSize="$4" fontWeight="600" color="$accent">
+                <Text fontFamily="body" fontSize="4" fontWeight="600" color="accent">
                   Retry
                 </Text>
               </Pressable>
@@ -250,8 +251,8 @@ export default function MapScreen() {
           key={beach.name + beach.region}
           onPress={() => openBeach(beach)}
         >
-          <YStack padding="$5" backgroundColor="$surfaceRaised" borderRadius="$4">
-            <Text fontFamily="$body" color="$color" fontSize="$5" fontWeight="600">
+          <YStack padding="5" backgroundColor="surfaceRaised" borderRadius="4">
+            <Text fontFamily="body" color="color" fontSize="5" fontWeight="600">
               {beach.name}
             </Text>
             <Body muted>

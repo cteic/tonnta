@@ -26,7 +26,7 @@ describe('Native swimming safety presentation', () => {
 
   it('distinguishes withheld advice from hazardous weather and guards incoming verdicts', () => {
     expect(swimView).toMatch(
-      /swim.withheld === 'water-quality-unknown'\s*\? '\$surfaceRaised'\s*: SWIM_SEA_TOKEN\[swim.verdict\]/
+      /swim.withheld === 'water-quality-unknown'\s*\? 'surfaceRaised'\s*: SWIM_SEA_TOKEN\[swim.verdict\]/
     );
     expect(swimView).toContain("waterQualityStatus: suppliedWaterQualityStatus = 'unchecked'");
     expect(swimView).toMatch(
