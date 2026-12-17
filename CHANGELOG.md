@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.4.0](https://github.com/cteic/tonnta/compare/v0.3.0...v0.4.0) (2026-12-17)
+
+
+### Features
+
+* draw the hero animal as an Irish grey seal ([c6f4ec5](https://github.com/cteic/tonnta/commit/c6f4ec568dc4875736af2bd9798ab764ca87cf9b))
+* send surf alerts that state the forecast, not a verdict ([9b2d533](https://github.com/cteic/tonnta/commit/9b2d533c56eab50f3ad7bc421bdd66023d7258b8))
+* send surf alerts that state the forecast, not a verdict ([6e0de24](https://github.com/cteic/tonnta/commit/6e0de243e0bb2fed812e06e733d4e85c9188b844))
+* show every forecast hour as waves drawn to height ([ebb2b33](https://github.com/cteic/tonnta/commit/ebb2b334f812e6ae5af3b948aeeabc63383546a7))
+
+
+### Bug Fixes
+
+* **app:** announce a missing swell layer to screen readers ([79fafc7](https://github.com/cteic/tonnta/commit/79fafc7d39277cf295322419d10318787810f665))
+* **app:** say when swell is missing and drop each forecast hour as it ends ([e9f76f9](https://github.com/cteic/tonnta/commit/e9f76f99edd2cb7a0fdce1f521510ce186e1c705))
+* **app:** say when swell is missing and drop each forecast hour as it ends ([191a837](https://github.com/cteic/tonnta/commit/191a837c1b9768f320d489acd023b4885c7be09a))
+* **ci:** route scheduled swell runs to main ([4121140](https://github.com/cteic/tonnta/commit/41211406d84d0eade3c5e39730970da02966ee18))
+* **ci:** route scheduled swell runs to main ([604a077](https://github.com/cteic/tonnta/commit/604a0776fc4ee8fa9b6bc959f7da57e803592da1))
+* name OD Malin as the tide datum and move tide rules into data ([6f2c1f8](https://github.com/cteic/tonnta/commit/6f2c1f87471d66429d428a59c2fe4d85cb9159e6))
+* show the stored alert settings and let push sends reach the network ([375943b](https://github.com/cteic/tonnta/commit/375943b5aa8d66c7e33ffa1e7525c30d8bcb50cb))
+* **web:** keep alert opt-out retryable ([c18d96e](https://github.com/cteic/tonnta/commit/c18d96e2b4030b3eb43cb8e9f1db972cbf709ed6))
+* **web:** keep internal forecast links in the router ([6726038](https://github.com/cteic/tonnta/commit/6726038f828bd223c07559c617bd70c1485d1fdc))
+* **web:** keep one header on every page and fade between them ([7110762](https://github.com/cteic/tonnta/commit/7110762a75d4b7012a9fa811f3502351b55dda06))
+* **web:** keep one header on every page and fade between them ([6f74f1b](https://github.com/cteic/tonnta/commit/6f74f1b86df86e8e549db4fe4c34b17a517a0265))
+* **web:** let the site draw its own typed footer links ([d7ebe04](https://github.com/cteic/tonnta/commit/d7ebe047d784f11ce677fe3bca9d72a5185c9c6c))
+* **web:** put the map on the same 720px column as the header ([647e57d](https://github.com/cteic/tonnta/commit/647e57d4fe73cc586e2998404398300459584054))
+* **worker:** open the beach's own page from an alert ([532a2ea](https://github.com/cteic/tonnta/commit/532a2ea1b4349ae3e1c1fa7b4d88024990b73873))
+
 ## [0.3.0](https://github.com/cteic/tonnta/compare/v0.2.0...v0.3.0) (2026-12-16)
 
 

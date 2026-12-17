@@ -38,28 +38,29 @@ Feature: The worker entry point
 
   Scenario: One spot's failing forecast does not stop the alerts for another
     Given a Rossnowlagh subscriber stored before a Donabate subscriber
-    And the Rossnowlagh forecast fails and Donabate has a GO window this afternoon
+    And the Rossnowlagh forecast fails and Donabate has 0.6m waves this afternoon
     When the alert cron runs at noon
     Then only the Donabate subscriber is sent an alert
     And the Donabate subscriber is marked as alerted
 
   Scenario: A subscriber still cooling down is not alerted again
     Given a Donabate subscriber alerted 13 hours ago and one never alerted
-    And Donabate has a GO window this afternoon
+    And Donabate has 0.6m waves this afternoon
     When the alert cron runs at noon
     Then only the subscriber never alerted is sent an alert
 
   Scenario: A subscription the push service has dropped is deleted
     Given two Donabate subscribers whose push service answers 410 for one and 500 for the other
-    And Donabate has a GO window this afternoon
+    And Donabate has 0.6m waves this afternoon
     When the alert cron runs at noon
     Then the subscription answered 410 is deleted
     And the subscription answered 500 is kept
+    And the 500 failure is logged with its status and spot but not the endpoint
 
   Scenario Outline: Paused alerts send nothing and keep every subscription
     Given a Donabate subscriber never alerted
-    And Donabate has a GO window this afternoon
-    When the alert cron runs at noon with GO alerts set to <setting>
+    And Donabate has 0.6m waves this afternoon
+    When the alert cron runs at noon with alerts set to <setting>
     Then no alert is sent
     And the subscription is kept and not marked as alerted
 
@@ -67,3 +68,39 @@ Feature: The worker entry point
       | setting |
       | off     |
       | unset   |
+
+  Scenario: The alert sent states the forecast hour and no verdict
+    Given a Donabate subscriber never alerted
+    And Donabate has 0.6m waves this afternoon
+    When the alert cron runs at noon
+    Then the alert names Donabate and the first afternoon hour in local time
+    And the alert states the waves and wind and says it is not advice
+    And the alert has no verdict, recommendation or board
+
+  Scenario: Each subscriber's own limits decide the alert
+    Given a Donabate subscriber asking for 0.5m waves and one asking for 0.8m waves
+    And Donabate has 0.6m waves this afternoon
+    When the alert cron runs at noon
+    Then only the subscriber asking for 0.5m waves is sent an alert
+    And the subscriber asking for 0.8m waves is not marked as alerted
+
+  Scenario: A subscriber whose wind limit the forecast exceeds is not alerted
+    Given a Donabate subscriber asking for wind of at most 10km/h
+    And Donabate has 0.6m waves this afternoon
+    When the alert cron runs at noon
+    Then no alert is sent
+
+  Scenario: A browser reads back what is stored for its endpoint
+    Given a Rossnowlagh subscriber asking for 0.8m waves and 20km/h wind
+    When https://www.tonnta.surf asks what is stored for that endpoint
+    Then the worker answers 200 with Rossnowlagh and both limits
+    And the response allows https://www.tonnta.surf
+
+  Scenario: An endpoint that is not stored is not found
+    Given no browser has subscribed to alerts
+    When a browser asks what is stored for a push service endpoint
+    Then the worker answers 404 with an error body
+
+  Scenario: A lookup without a push service endpoint is refused
+    When a browser asks what is stored for a non push service endpoint and for no endpoint
+    Then each lookup is answered 400

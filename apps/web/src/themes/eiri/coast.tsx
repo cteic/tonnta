@@ -79,7 +79,7 @@ export function WeatherSky({ weather, night }: CoastProps) {
 }
 
 interface FigureProps {
-  kind: 'lion' | 'buoy' | 'porpoise';
+  kind: 'seal' | 'buoy' | 'porpoise';
   night: boolean;
   motion?: React.CSSProperties;
 }
@@ -128,7 +128,7 @@ export function Coast({
         </svg>
         {weather?.sky !== 'storm' && (
           <svg x="0" y="1" width="250" height="80" viewBox="-90 -75 250 80" overflow="hidden">
-            <Figure kind="lion" night={night} />
+            <Figure kind="seal" night={night} />
             <Figure kind="porpoise" night={night} />
             <path className="coast-wake" fill="#cdf8fa" d="M-26 1Q0 5 25 0Q16 7 -26 1" />
             <path

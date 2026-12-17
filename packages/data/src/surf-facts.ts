@@ -156,6 +156,20 @@ export function nextTideAfter(tides: TideEvent[], nowMs: number): TideEvent | un
   return tides.find((tide) => Date.parse(tide.time) > nowMs);
 }
 
+const DAY_MS = 86_400_000;
+
+/** How much tide the hourly strip asks for: one full tide back, then the week ahead. */
+export const TIDE_SERIES_PAST_HOURS = 13;
+export const TIDE_SERIES_DAYS = 7;
+
+/** The tides still to come in the next `days`, from a series that may start in the past. */
+export function upcomingTides(series: readonly TideEvent[], nowMs: number, days = 3): TideEvent[] {
+  return series.filter((tide) => {
+    const timeMs = Date.parse(tide.time);
+    return timeMs >= nowMs && timeMs <= nowMs + days * DAY_MS;
+  });
+}
+
 /** The board tag text, or undefined when the engine gives no board. */
 export function boardTag(board: Board | undefined): string | undefined {
   return board === undefined ? undefined : BOARD_LABEL[board];

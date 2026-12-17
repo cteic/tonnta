@@ -89,6 +89,9 @@ importers:
       '@tonnta/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@tonnta/feature-hourly-waves':
+        specifier: workspace:*
+        version: link:../../packages/feature-hourly-waves
       '@tonnta/feature-map-swell':
         specifier: workspace:*
         version: link:../../packages/feature-map-swell
@@ -428,6 +431,31 @@ importers:
         specifier: ^5.0.0
         version: 5.2.0(eslint@9.39.4(jiti@2.6.1)(supports-color@10.2.2))
 
+  packages/feature-hourly-waves:
+    dependencies:
+      '@tonnta/data':
+        specifier: workspace:*
+        version: link:../data
+      '@tonnta/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      '@tonnta/tsconfig-config':
+        specifier: workspace:*
+        version: link:../tsconfig-config
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.17
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.6
+        version: 3.2.6(@types/node@22.20.0)(jiti@2.6.1)(lightningcss@1.33.0)(supports-color@10.2.2)(terser@5.48.0)(yaml@2.9.1)
+
   packages/feature-map-swell:
     dependencies:
       '@tonnta/data':
@@ -521,6 +549,9 @@ importers:
       '@tonnta/data':
         specifier: workspace:*
         version: link:../data
+      '@tonnta/feature-hourly-waves':
+        specifier: workspace:*
+        version: link:../feature-hourly-waves
       '@tonnta/types':
         specifier: workspace:*
         version: link:../types

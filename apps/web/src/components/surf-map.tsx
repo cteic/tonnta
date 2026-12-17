@@ -3,6 +3,8 @@
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { useRef, useState } from 'react';
 
+import Link from 'next/link';
+
 import { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
 import {
@@ -72,15 +74,12 @@ export function SurfMap() {
     markSeaPoint(next);
   }
   return (
-    <main style={{ maxWidth: 1000, margin: 'auto', padding: '24px 18px' }}>
-      <a href="/" style={{ color: t.textSoft }}>
-        ← Tonnta
-      </a>
+    <main style={{ maxWidth: 720, margin: '0 auto', padding: '24px 16px' }}>
       <h1
         style={{
           font: "600 clamp(38px, 7vw, 64px)/1 'Clash Display',sans-serif",
           letterSpacing: '-.03em',
-          margin: '28px 0 18px',
+          margin: '0 0 18px',
         }}
       >
         Ireland <span style={{ color: t.accent }}>·</span> Surf map
@@ -131,7 +130,7 @@ export function SurfMap() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 340px),1fr))',
+          gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 320px),1fr))',
           gap: 18,
         }}
       >
@@ -393,8 +392,9 @@ export function SurfMap() {
                 {current.name}
               </h2>
               {current.spotId ? (
-                <a
+                <Link
                   href={spotPath(current.spotId)}
+                  prefetch={false}
                   style={{
                     display: 'inline-block',
                     background: t.accent,
@@ -405,7 +405,7 @@ export function SurfMap() {
                   }}
                 >
                   View forecast →
-                </a>
+                </Link>
               ) : (
                 <span>
                   Map only ·{' '}

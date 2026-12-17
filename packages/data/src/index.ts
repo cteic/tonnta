@@ -39,6 +39,9 @@ export {
   buoyChip,
   tideChip,
   nextTideAfter,
+  TIDE_SERIES_DAYS,
+  TIDE_SERIES_PAST_HOURS,
+  upcomingTides,
   surfFactsLine,
   surfHourFacts,
 } from './surf-facts';
@@ -116,6 +119,7 @@ export {
 export type { BathingSeasonState } from './bathing-waters';
 export { irishGridToWgs84 } from './irish-grid';
 export { fetchHourlyConditions } from './sources/open-meteo';
+export type { HourlyConditionsOptions } from './sources/open-meteo';
 export {
   FORECAST_PROXY_TIMEOUT_MS,
   fetchForecastFromWorker,
@@ -152,3 +156,6 @@ export type { PlacedStar, TwinkleLevels } from './eiri-stars';
 export { beachLandmark } from './beach-landmark';
 export { groupBreaks, IRELAND_MAP_BOX, irelandCoast, mapPoint, searchBreaks } from './ireland-map';
 export type { MapBreak } from './ireland-map';
+export { estimateWaveEnergyKj } from './wave-energy';
+export { buildTideCurve, tideLevelAt, tideTrendAt } from './tide-curve';
+export type { TideCurve, TideMark } from './tide-curve';
