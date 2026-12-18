@@ -1,0 +1,30 @@
+# A short recording for pull requests: open the spot picker and choose a new
+# spot. The PR screenshots workflow turns the video into a GIF.
+appId: ie.tonnta.app
+---
+- clearState
+- openLink: 'tonnta://?sky=day'
+- runFlow: ../common/dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- waitForAnimationToEnd
+- startRecording: spot-pick
+- tapOn:
+    id: 'open-spots'
+- extendedWaitUntil:
+    visible:
+      id: 'spot-donabate'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'spot-lahinch'
+    timeout: 10000
+- tapOn:
+    id: 'spot-lahinch'
+- extendedWaitUntil:
+    visible: '.*Lahinch.*'
+    timeout: 10000
+- waitForAnimationToEnd
+- stopRecording

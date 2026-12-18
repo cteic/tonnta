@@ -1,0 +1,53 @@
+name: PR screenshots
+
+# Posts before and after screenshots of the Android app on every PR that
+# changes UI. Each side builds a release APK, installs it on an emulator and
+# runs the Maestro flows in apps/app/.maestro/screenshots through
+# apps/app/scripts/pr-screenshots.sh: Home, Tides, Spots and Settings in the
+# Dawn and Day themes, plus a recording of choosing a spot. Two release builds
+# take most of the time. Free on this public repository.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+# One run per PR. An older run's publish step must not land after a newer
+# run's and replace its images.
+concurrency:
+  group: pr-screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/pr-screenshots.yml@6cec890584ff0181c62870ee018598509f515945 # foundry dev, PR #180
+    with:
+      node-version: '22'
+      timeout-minutes: 120
+      android-emulator: true
+      android-api-level: 35
+      emulator-cores: 4
+      emulator-ram-size: 4096M
+      maestro: true
+      ui-paths: >-
+        apps/app/* packages/*
+        .github/workflows/pr-screenshots.yml
+      # A commit without the screenshot flows, such as the base of the PR that
+      # adds them, stops before the build. The release build embeds the JS
+      # bundle, so no Metro server is needed. EXPO_PUBLIC_E2E=1 lets the flows
+      # pin the sky's clock; store builds never set it.
+      command: >-
+        test -f apps/app/scripts/pr-screenshots.sh &&
+        export TAMAGUI_TARGET=native EXPO_PUBLIC_E2E=1 &&
+        pnpm install --frozen-lockfile &&
+        cd apps/app &&
+        pnpm exec expo prebuild --platform android --no-install &&
+        (cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64) &&
+        (adb uninstall ie.tonnta.app || true) &&
+        adb install android/app/build/outputs/apk/release/app-release.apk &&
+        sleep 60 &&
+        bash scripts/pr-screenshots.sh
