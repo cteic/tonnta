@@ -1,0 +1,61 @@
+# Screenshots for pull requests, in the Day theme (light). The PR screenshots
+# workflow runs this folder; the E2E job runs only the flows one level up.
+# Needs a build made with EXPO_PUBLIC_E2E=1, where the day link pins the sky
+# so every run draws the same sky.
+appId: ie.tonnta.app
+---
+- clearState
+- openLink: 'tonnta://?sky=day'
+- runFlow: ../common/dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- tapOn:
+    id: 'open-settings'
+- extendedWaitUntil:
+    visible:
+      id: 'theme-dawn'
+    timeout: 10000
+- tapOn:
+    id: 'theme-day'
+- assertVisible:
+    id: 'theme-day'
+    selected: true
+- waitForAnimationToEnd
+- takeScreenshot: settings-day
+- tapOn:
+    id: 'settings-back'
+- extendedWaitUntil:
+    visible:
+      id: 'open-spots'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: home-day
+- tapOn:
+    id: 'open-spots'
+- extendedWaitUntil:
+    visible:
+      id: 'spot-donabate'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: spots-day
+- tapOn:
+    id: 'spot-donabate'
+- extendedWaitUntil:
+    visible:
+      id: 'surf-wave-height|dark-heading'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'open-tides'
+    timeout: 40000
+- tapOn:
+    id: 'open-tides'
+- extendedWaitUntil:
+    visible: 'TODAY|Today'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: tides-day
+- runFlow: ../common/dismiss-system-dialogs.yaml
+- assertNotVisible: 'Render Error'
