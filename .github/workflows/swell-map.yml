@@ -30,8 +30,8 @@ env:
 
 jobs:
   route-schedule:
-    # GitHub schedules start on the default branch (dev). Production only
-    # accepts main, so forward the schedule without accessing that environment.
+    # GitHub schedules start on the default branch (dev). The swell-data environment
+    # only accepts main, so forward the schedule without accessing that environment.
     if: github.event_name == 'schedule' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -62,11 +62,11 @@ jobs:
 
   publish:
     needs: test
-    # A forwarded run still needs the existing production approval and secrets.
+    # swell-data holds only the R2 key for the swell-map bucket, so it needs no approval.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: production
+    environment: swell-data
     defaults:
       run:
         working-directory: scripts/swell-map
@@ -91,7 +91,7 @@ jobs:
           REQUESTED: ${{ inputs.run }}
         run: |
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ]; then
-            echo "::notice::R2 credentials are not set in the production environment; skipping."
+            echo "::notice::R2 credentials are not set in the swell-data environment; skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
