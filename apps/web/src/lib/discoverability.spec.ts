@@ -12,7 +12,8 @@ import {
   buildRobotsTxt,
   buildSitemapEntries,
 } from './discoverability';
-import { isProductionHost, PRODUCTION_ORIGIN } from './site';
+import { isProductionHost, PRODUCTION_ORIGIN, SITE_DESCRIPTION, SITE_TAGLINE } from './site';
+import { SURF_SPOTS } from './spot-links';
 
 const feature = await loadFeature('./discoverability.feature');
 
@@ -310,6 +311,23 @@ describeFeature(feature, ({ Scenario }) => {
     Then('neither contains an em dash', () => {
       expect(robots).not.toContain('\u2014');
       expect(siteGuide).not.toContain('\u2014');
+    });
+  });
+
+  Scenario('The site description counts the spots the registry holds', ({ Given, Then, And }) => {
+    let others = 0;
+
+    Given('the Irish spots in the registry', () => {
+      others = SURF_SPOTS.length - 1;
+      expect(others).toBeGreaterThan(0);
+    });
+    Then('the site description and the site guide name Donabate and that many other spots', () => {
+      const phrase = `Donabate and ${others} other Irish surf spots`;
+      expect(SITE_DESCRIPTION).toContain(phrase);
+      expect(readSiteGuide()).toContain(`and ${others} other Irish surf spots`);
+    });
+    And('the tagline does not name one beach', () => {
+      expect(SITE_TAGLINE).toBe('Irish surf conditions, at a glance.');
     });
   });
 });

@@ -12,7 +12,7 @@ import '../../public/tamagui.css';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME}: surf conditions for Donabate`,
+    default: `${SITE_NAME}: Irish surf conditions`,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
