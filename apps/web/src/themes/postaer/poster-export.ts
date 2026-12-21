@@ -104,7 +104,7 @@ export async function sharePoster(
   const nav = navigator;
   if (typeof nav.canShare === 'function' && nav.canShare({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: 'Tonnta — today at the beach' });
+      await nav.share({ files: [file], title: 'Tonnta: today at the beach' });
       return 'shared';
     } catch (error) {
       if (isAbortError(error)) {

@@ -1,14 +1,36 @@
 # Tonnta
 
-> Tonnta (Irish for "waves") shows surf conditions for Donabate beach in North County Dublin, Ireland: wave height and period, wind speed, gusts and direction, tides, buoy readings and sea temperature, refreshed every 15 minutes. The website gives facts, not advice, and leaves the decision to the surfer.
+> Tonnta (Irish for "waves") shows surf conditions for Donabate beach in North County Dublin and 13 other Irish surf spots: wave height and period, wind speed, gusts and direction, tides, buoy readings and sea temperature, refreshed every 15 minutes. The website gives facts, not advice, and leaves the decision to the surfer.
 
-Donabate beach sits at 53.487°N, -6.107°E and faces ENE (70°), so westerly and south-westerly wind blows offshore and clean while north-easterly through south-easterly wind blows onshore and messy. A board tag (SUP, foamie or longboard) is a rough guide to kit only. Snámh mode reads the same sea for swimmers, including EPA bathing-water notices. Data comes from Open-Meteo marine models, Marine Institute buoy and tide observations, Met Éireann and the EPA.
+Donabate beach sits at 53.487°N, -6.107°E and faces ENE (70°), so westerly and south-westerly wind blows offshore and clean while north-easterly through south-easterly wind blows onshore and messy. A board tag (SUP, foamie or longboard) is a rough guide to kit only. Tonnta also shows the same facts for other Irish surf spots, each on its own page. Sea swimming has its own site at https://snamh.app. Data comes from Open-Meteo marine models, Marine Institute buoy and tide observations, Met Éireann and the EPA. The swell map uses the NOAA GFS-Wave model.
 
 ## Pages
 
 - [Today's conditions](https://tonnta.surf/): current waves and wind, board tag, seven-day outlook, live buoy readings and tide times for Donabate
+- [Ireland surf map](https://tonnta.surf/map): a map of Irish surf spots, with a link to each spot page
+- [Swell map](https://tonnta.surf/swell): open-ocean swell across the North-East Atlantic for the next 16 days, each swell with its own height, period and direction. It shows open-ocean swell, not beach surf
 - [About this information](https://tonnta.surf/about): where each data source comes from and what the board tag means
-- [Session log](https://tonnta.surf/log): log a surf or swim session against the conditions it happened in
+- [Beach check log](https://tonnta.surf/log): record what you saw at the beach, with an optional personal surf rating. Kept on your own device
+- [Privacy policy](https://tonnta.surf/privacy): what Tonnta stores, where it goes and how to delete it
+- [Terms of service](https://tonnta.surf/terms): what Tonnta is and what it is not
+
+## Spot pages
+
+Each spot page shows the same facts as the home page for that spot. The URL is `https://tonnta.surf/s/<spot_id>`, and the same `spot_id` works in the MCP tool.
+
+- [Rossnowlagh, County Donegal](https://tonnta.surf/s/rossnowlagh)
+- [Strandhill, County Sligo](https://tonnta.surf/s/strandhill)
+- [Streedagh, County Sligo](https://tonnta.surf/s/streedagh)
+- [Easkey Left, County Sligo](https://tonnta.surf/s/easkey-left)
+- [Mullaghmore Head, County Sligo](https://tonnta.surf/s/mullaghmore-head)
+- [Keel, Achill, County Mayo](https://tonnta.surf/s/keel-achill)
+- [Lahinch, County Clare](https://tonnta.surf/s/lahinch)
+- [Inch, County Kerry](https://tonnta.surf/s/inch-kerry)
+- [Brandon Bay (Fermoyle), County Kerry](https://tonnta.surf/s/brandon-bay)
+- [Inchydoney, County Cork](https://tonnta.surf/s/inchydoney)
+- [Garrettstown, County Cork](https://tonnta.surf/s/garrettstown)
+- [Brittas Bay, County Wicklow](https://tonnta.surf/s/brittas-bay)
+- [Magheramore, County Wicklow](https://tonnta.surf/s/magheramore)
 
 ## For agents
 

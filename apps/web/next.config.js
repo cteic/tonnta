@@ -38,6 +38,8 @@ const nextConfig = {
   // Swimming moved to its own site. Keep in step with SWIM_ORIGIN in src/lib/spot-links.ts.
   async redirects() {
     return [
+      // /s has no index page. The map lists every spot.
+      { source: '/s', destination: '/map', statusCode: 301 },
       { source: '/swim', destination: 'https://snamh.app/', statusCode: 301 },
       { source: '/swim/s/:spotId', destination: 'https://snamh.app/s/:spotId', statusCode: 301 },
     ];

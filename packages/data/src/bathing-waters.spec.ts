@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { bathingWaterSlug } from './bathing-water-slug';
+import { correctIrishSpelling } from './bathing-water-spelling';
 import {
   BATHING_WATERS,
   bathingSeasonOn,
@@ -41,6 +42,15 @@ describe('Bathing water registry', () => {
     expect(counties).toEqual([...counties].sort((a, b) => a.localeCompare(b)));
     expect(counties).toContain('Dublin');
     expect(bathingWatersByCounty().flatMap((group) => group.waters)).toHaveLength(154);
+  });
+
+  it('spells Dún Laoghaire with its fada and keeps the old link', () => {
+    expect(correctIrishSpelling('Dun Laoghaire Baths')).toBe('Dún Laoghaire Baths');
+    expect(JSON.stringify(BATHING_WATERS)).not.toContain('Dun Laoghaire');
+    const baths = getBathingWater('dun-laoghaire-baths');
+    expect(baths?.name).toBe('Dún Laoghaire Baths');
+    expect(baths?.localAuthority).toBe('Dún Laoghaire Rathdown County Council');
+    expect(bathingWaterSlug(baths?.name ?? '')).toBe('dun-laoghaire-baths');
   });
 
   it('builds ASCII slugs from Irish names', () => {

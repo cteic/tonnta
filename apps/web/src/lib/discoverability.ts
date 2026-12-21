@@ -2,6 +2,7 @@ import type { Metadata, MetadataRoute } from 'next';
 
 import { DEFAULT_SPOT_ID } from '@tonnta/data';
 
+import { SITE_NAME } from './site';
 import { SURF_SPOTS } from './spot-links';
 
 /**
@@ -43,6 +44,7 @@ interface PublicPath {
 const FIXED_PATHS: readonly PublicPath[] = [
   { path: '/', priority: 1, changeFrequency: 'hourly' },
   { path: '/map', priority: 0.7, changeFrequency: 'monthly' },
+  { path: '/swell', priority: 0.6, changeFrequency: 'hourly' },
   { path: '/log', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/about', priority: 0.4, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'monthly' },
@@ -88,7 +90,7 @@ export function buildRobotsTxt({ siteUrl, indexable }: RobotsOptions): string {
 
   if (!indexable) {
     return [
-      '# Not the live site — a preview or local build of tonnta.surf.',
+      '# Not the live site: a preview or local build of tonnta.surf.',
       '# Nothing served from this host should be indexed or reused.',
       'User-agent: *',
       'Disallow: /',
@@ -103,9 +105,9 @@ export function buildRobotsTxt({ siteUrl, indexable }: RobotsOptions): string {
   ]);
 
   return [
-    '# Tonnta — surf conditions for Donabate, Co. Dublin.',
+    '# Tonnta: surf conditions for Donabate, Co. Dublin.',
     '#',
-    '# Content Signals Policy — https://developers.cloudflare.com/ai-crawl-control/',
+    '# Content Signals Policy: https://developers.cloudflare.com/ai-crawl-control/',
     '#   search:   search engines building an index and showing links/excerpts',
     '#   ai-input: real-time use in generative AI answers (e.g. RAG)',
     '#   ai-train: use as training or fine-tuning data',
@@ -118,12 +120,12 @@ export function buildRobotsTxt({ siteUrl, indexable }: RobotsOptions): string {
     'Allow: /',
     ...DISALLOWED_PATHS.map((path) => `Disallow: ${path}`),
     '',
-    '# Agent-facing endpoints — crawl these, they are the whole point:',
+    '# Agent-facing endpoints. Crawl these, they are the whole point:',
     `#   MCP (JSON-RPC 2.0 over POST): ${origin}/mcp`,
     `#   Site guide for LLMs:          ${origin}/llms.txt`,
     '',
-    '# Crawlers that cite, link and ground answers — ClaudeBot, Google-Extended,',
-    '# GPTBot, OAI-SearchBot, PerplexityBot — are allowed ON PURPOSE, under the',
+    '# Crawlers that cite, link and ground answers (ClaudeBot, Google-Extended,',
+    '# GPTBot, OAI-SearchBot, PerplexityBot) are allowed ON PURPOSE, under the',
     '# User-agent: * group above. Do not add Disallow groups for them: blocking',
     '# them costs us the citations, and ai-train=no already covers the training.',
     '',
@@ -168,5 +170,58 @@ export function buildRobotsMetadata(indexable: boolean): Metadata['robots'] {
       'max-snippet': -1,
       'max-video-preview': -1,
     },
+  };
+}
+
+/**
+ * The share image drawn by `app/opengraph-image.tsx`. A page that sets its own
+ * `openGraph` loses the image Next attaches from that file, so it is named here.
+ */
+export const SHARE_IMAGE_PATH = '/opengraph-image';
+export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 } as const;
+
+export interface PageMetadataOptions {
+  /** Page title without the site name; the root layout template appends it. */
+  title: string;
+  description: string;
+  /** Path this page is canonical at, starting with `/`. */
+  path: string;
+}
+
+type ShareMetadata = Pick<
+  Metadata,
+  'title' | 'description' | 'alternates' | 'openGraph' | 'twitter'
+>;
+
+/**
+ * Title, description, canonical and share tags for one page.
+ *
+ * Next replaces the root layout's `openGraph` and `twitter` objects whole
+ * when a page sets them, and leaves them untouched when it does not. A page
+ * that sets only `title` therefore shares with the home page's title,
+ * description and URL. It also drops the share image. Every public page goes through here so the share
+ * card names the page it came from.
+ */
+export function buildPageMetadata({
+  title,
+  description,
+  path,
+}: PageMetadataOptions): ShareMetadata {
+  const shareTitle = `${title} · ${SITE_NAME}`;
+  const images = [{ url: SHARE_IMAGE_PATH, ...SHARE_IMAGE_SIZE, alt: shareTitle }];
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title: shareTitle,
+      description,
+      type: 'website',
+      locale: 'en_IE',
+      url: path,
+      siteName: SITE_NAME,
+      images,
+    },
+    twitter: { card: 'summary_large_image', title: shareTitle, description, images },
   };
 }

@@ -224,4 +224,31 @@ describeFeature(feature, ({ Scenario }) => {
       });
     }
   );
+
+  Scenario('No spot name uses an em dash', ({ Given, Then }) => {
+    Given('every spot in the registry', () => {
+      expect(SPOTS.length).toBeGreaterThan(0);
+    });
+    Then('no spot name or Irish name contains an em dash', () => {
+      const offenders = SPOTS.filter((spot) =>
+        `${spot.name} ${spot.irishName ?? ''}`.includes('\u2014')
+      ).map((spot) => spot.id);
+      expect(offenders).toEqual([]);
+    });
+  });
+
+  Scenario('Strandhill and Mullaghmore Head carry Irish names', ({ Given, Then, And }) => {
+    Given('the spot registry', () => {
+      expect(SPOTS.length).toBeGreaterThan(0);
+    });
+    Then('Strandhill is "Cnoc na Trá" in Irish', () => {
+      expect(requireSpot('strandhill').irishName).toBe('Cnoc na Trá');
+    });
+    And('Mullaghmore Head is "Ceann an Mhullaigh Mhóir" in Irish', () => {
+      expect(requireSpot('mullaghmore-head').irishName).toBe('Ceann an Mhullaigh Mhóir');
+    });
+    And('Streedagh has no Irish name', () => {
+      expect(requireSpot('streedagh').irishName).toBeUndefined();
+    });
+  });
 });

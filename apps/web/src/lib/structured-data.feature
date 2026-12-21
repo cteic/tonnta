@@ -27,3 +27,9 @@ Feature: JSON-LD structured data
   Scenario: No FAQ markup is invented
     When I build the site graph
     Then no node claims to be an FAQPage
+
+  Scenario: A spot page describes its own place
+    When I build the spot graph for Lahinch
+    Then it holds one Place addressed at the Lahinch spot page
+    And the Place geo matches the Lahinch registry coordinates
+    And the Place sits in County Clare, Ireland

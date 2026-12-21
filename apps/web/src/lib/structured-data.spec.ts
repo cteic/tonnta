@@ -6,7 +6,13 @@ import type { Spot } from '@tonnta/types';
 
 import { SITE_URL } from './site';
 import type { StructuredDataGraph } from './structured-data';
-import { buildHomeGraph, buildSiteGraph, ORGANIZATION_ID, PLACE_ID } from './structured-data';
+import {
+  buildHomeGraph,
+  buildSiteGraph,
+  buildSpotGraph,
+  ORGANIZATION_ID,
+  PLACE_ID,
+} from './structured-data';
 
 const feature = await loadFeature('./structured-data.feature');
 
@@ -152,6 +158,38 @@ describeFeature(feature, ({ Scenario }) => {
     });
     Then('no node claims to be an FAQPage', () => {
       expect(serialised).not.toContain('FAQPage');
+    });
+  });
+  Scenario('A spot page describes its own place', ({ When, Then, And }) => {
+    let place: Record<string, unknown> = {};
+    const lahinch = getSpot('lahinch');
+
+    When('I build the spot graph for Lahinch', () => {
+      if (lahinch === undefined) {
+        throw new Error('the spot registry no longer has lahinch');
+      }
+      const graph = buildSpotGraph(lahinch);
+      expect(graph['@graph']).toHaveLength(1);
+      place = nodeOfType(graph, 'Place');
+    });
+    Then('it holds one Place addressed at the Lahinch spot page', () => {
+      expect(place.url).toBe(`${SITE_URL}/s/lahinch`);
+      expect(place['@id']).toBe(`${SITE_URL}/s/lahinch#place`);
+      expect(place['@id']).not.toBe(PLACE_ID);
+    });
+    And('the Place geo matches the Lahinch registry coordinates', () => {
+      expect(place.geo).toEqual({
+        '@type': 'GeoCoordinates',
+        latitude: lahinch?.latitude,
+        longitude: lahinch?.longitude,
+      });
+    });
+    And('the Place sits in County Clare, Ireland', () => {
+      expect(place.containedInPlace).toEqual({
+        '@type': 'AdministrativeArea',
+        name: 'County Clare',
+        containedInPlace: { '@type': 'Country', name: 'Ireland' },
+      });
     });
   });
 });

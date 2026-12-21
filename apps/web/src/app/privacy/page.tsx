@@ -1,17 +1,15 @@
 import type { Metadata } from 'next';
 
 import { LegalPage, LegalSection as Section } from '@/components/legal-page';
-import { indexingMetadata } from '@/lib/page-metadata';
-
-const BASE_METADATA: Metadata = {
-  title: 'Privacy policy',
-  description:
-    'What Tonnta stores, where it goes and how to delete it. No accounts, no ads, nothing sold.',
-  alternates: { canonical: '/privacy' },
-};
+import { pageMetadata } from '@/lib/page-metadata';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { ...BASE_METADATA, ...(await indexingMetadata()) };
+  return pageMetadata({
+    title: 'Privacy policy',
+    description:
+      'What Tonnta stores, where it goes and how to delete it. No accounts, no ads, nothing sold.',
+    path: '/privacy',
+  });
 }
 
 const UPDATED = '12 December 2026';

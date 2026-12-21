@@ -29,7 +29,7 @@ Feature: Crawler-facing artefacts
   Scenario: The sitemap lists every public route
     Given the production origin
     When I build the sitemap entries
-    Then it lists the home page, the map, the session log, the about page, the privacy policy and the terms as absolute URLs
+    Then it lists the home page, the map, the swell map, the session log, the about page, the privacy policy and the terms as absolute URLs
     And it lists a spot route for every Irish spot except the default one
     And the home page is the highest priority entry
 
@@ -42,3 +42,22 @@ Feature: Crawler-facing artefacts
     When I build the robots meta for each
     Then the production host is indexed and followed
     And the preview host is neither indexed nor followed
+
+  Scenario: Each page shares under its own title, description and address
+    Given the about page title, description and path
+    When I build the page metadata
+    Then the canonical address and the share address are both the about path
+    And the share card carries the about title and description, not the home page ones
+
+  Scenario: The site guide for LLMs names every public page
+    Given the sitemap entries and the site guide for LLMs
+    Then the site guide links every sitemap address
+
+  Scenario: Crawler-facing text carries no em dash
+    Given the production robots.txt body and the site guide for LLMs
+    Then neither contains an em dash
+
+  Scenario: The site description counts the spots the registry holds
+    Given the Irish spots in the registry
+    Then the site description and the site guide name Donabate and that many other spots
+    And the tagline does not name one beach

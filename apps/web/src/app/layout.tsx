@@ -12,7 +12,7 @@ import '../../public/tamagui.css';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — surf conditions for Donabate`,
+    default: `${SITE_NAME}: Irish surf conditions`,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   keywords: ['surf', 'Donabate', 'Ireland', 'waves', 'forecast', 'SUP', 'longboard'],
   alternates: { canonical: '/' },
   openGraph: {
-    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
     type: 'website',
     locale: 'en_IE',
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
   },
 };
