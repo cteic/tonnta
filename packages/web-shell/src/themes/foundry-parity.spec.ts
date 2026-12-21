@@ -57,7 +57,7 @@ describe('Foundry-backed themes', () => {
     expect(getTheme('eiri').tokens).toEqual({ ...LEGACY_EIRI, danger: '#C65C43' });
   });
 
-  it('keeps every An Cairt token except the contrast fix to positive', () => {
+  it('keeps every An Chairt token except the contrast fix to positive', () => {
     expect(getTheme('cairt').tokens).toEqual({ ...LEGACY_CAIRT, positive: '#2D7A68' });
   });
 
@@ -65,7 +65,7 @@ describe('Foundry-backed themes', () => {
     expect(auditTheme(EIRI_FOUNDRY_THEME)).toEqual([]);
   });
 
-  it('passes the Foundry contrast audit for An Cairt', () => {
+  it('passes the Foundry contrast audit for An Chairt', () => {
     expect(auditTheme(CAIRT_FOUNDRY_THEME)).toEqual([]);
   });
 });

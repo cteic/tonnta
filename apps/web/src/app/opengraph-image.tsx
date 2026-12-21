@@ -3,7 +3,7 @@ import { ImageResponse } from 'next/og';
 import { SITE_TAGLINE } from '@/lib/site';
 
 export const alt =
-  'Tonnta: surf conditions for Donabate, Co. Dublin. Waves, wind, tides and buoy readings.';
+  'Tonnta: Irish surf conditions, at a glance. Waves, wind, tides and buoy readings.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -68,7 +68,7 @@ export default function OpengraphImage() {
             color: SEA_GLASS,
           }}
         >
-          Donabate · Co. Dublin
+          Donabate · 13 more Irish spots
         </div>
         <div
           style={{

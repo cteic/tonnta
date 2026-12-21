@@ -56,3 +56,8 @@ Feature: Crawler-facing artefacts
   Scenario: Crawler-facing text carries no em dash
     Given the production robots.txt body and the site guide for LLMs
     Then neither contains an em dash
+
+  Scenario: The site description counts the spots the registry holds
+    Given the Irish spots in the registry
+    Then the site description and the site guide name Donabate and that many other spots
+    And the tagline does not name one beach

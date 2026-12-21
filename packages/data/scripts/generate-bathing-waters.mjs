@@ -6,6 +6,7 @@
 import { writeFileSync } from 'node:fs';
 
 import { bathingWaterSlug } from '../src/bathing-water-slug.ts';
+import { correctIrishSpelling } from '../src/bathing-water-spelling.ts';
 import { irishGridToWgs84 } from '../src/irish-grid.ts';
 
 const SOURCE = 'https://data.epa.ie/bw/api/v1/locations?per_page=500';
@@ -35,9 +36,9 @@ const waters = identified
     return {
       id: row.beach_id,
       slug,
-      name: row.beach_name.trim(),
+      name: correctIrishSpelling(row.beach_name.trim()),
       county: row.county_name,
-      localAuthority: row.local_authority_name,
+      localAuthority: correctIrishSpelling(row.local_authority_name),
       latitude: round(latitude),
       longitude: round(longitude),
     };
