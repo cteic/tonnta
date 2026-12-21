@@ -240,7 +240,7 @@ export const SPOTS: readonly Spot[] = [
   },
   {
     id: 'corralejo',
-    name: 'Corralejo — Flag Beach',
+    name: 'Corralejo, Flag Beach',
     region: 'Fuerteventura',
     country: 'ES',
     latitude: 28.712,

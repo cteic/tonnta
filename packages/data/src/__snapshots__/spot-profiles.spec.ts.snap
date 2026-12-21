@@ -444,7 +444,7 @@ exports[`versioned surf spot profile baseline > pins every scoring input and map
     "id": "corralejo",
     "latitude": 28.712,
     "longitude": -13.833,
-    "name": "Corralejo — Flag Beach",
+    "name": "Corralejo, Flag Beach",
     "provenance": {
       "calibration": "provisional",
       "evidence": "docs/surf-spot-profiles.md#corralejo",
