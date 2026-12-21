@@ -20,3 +20,7 @@ apps/web/next-env.d.ts
 
 # Written by release-please, which uses * bullets that Prettier rewrites.
 CHANGELOG.md
+
+# Written by pnpm. Prettier fails on its longest keys and rewrites the rest in
+# a second style, so leave it exactly as pnpm writes it.
+pnpm-lock.yaml
