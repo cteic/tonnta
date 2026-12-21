@@ -48,6 +48,7 @@ export const SPOTS: readonly Spot[] = [
     // Faces west-northwest; rocks in the lineup and swimming is banned. No EPA bathing water.
     id: 'strandhill',
     name: 'Strandhill',
+    irishName: 'Cnoc na Trá',
     region: 'County Sligo',
     country: 'IE',
     latitude: 54.271,
@@ -196,6 +197,7 @@ export const SPOTS: readonly Spot[] = [
     // Big-wave reef for experts only, usually towed in. Beach thresholds do not fit it, so it shows facts only.
     id: 'mullaghmore-head',
     name: 'Mullaghmore Head',
+    irishName: 'Ceann an Mhullaigh Mhóir',
     region: 'County Sligo',
     country: 'IE',
     latitude: 54.472,
