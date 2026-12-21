@@ -167,9 +167,9 @@ describeFeature(feature, ({ Scenario }) => {
       expect(spotTitle(appSpot('donabate'))).toBe('Domhnach Bat · Donabate');
     });
     And('a spot with no Irish name reads as its English name', () => {
-      const strandhill = getSpot('strandhill');
-      if (strandhill === undefined) throw new Error('Strandhill missing');
-      expect(spotTitle(strandhill)).toBe('Strandhill');
+      const streedagh = getSpot('streedagh');
+      if (streedagh === undefined) throw new Error('Streedagh missing');
+      expect(spotTitle(streedagh)).toBe('Streedagh');
     });
   });
 
@@ -179,9 +179,9 @@ describeFeature(feature, ({ Scenario }) => {
       expect(spotPlace(donabate)).toBe(`Domhnach Bat · ${donabate.region}`);
     });
     And('a spot with no Irish name shows its region alone', () => {
-      const strandhill = getSpot('strandhill');
-      if (strandhill === undefined) throw new Error('Strandhill missing');
-      expect(spotPlace(strandhill)).toBe(strandhill.region);
+      const streedagh = getSpot('streedagh');
+      if (streedagh === undefined) throw new Error('Streedagh missing');
+      expect(spotPlace(streedagh)).toBe(streedagh.region);
     });
   });
 });
