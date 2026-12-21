@@ -39,3 +39,9 @@ Feature: Spot registry and per-spot thresholds
   Scenario: No spot name uses an em dash
     Given every spot in the registry
     Then no spot name or Irish name contains an em dash
+
+  Scenario: Strandhill and Mullaghmore Head carry Irish names
+    Given the spot registry
+    Then Strandhill is "Cnoc na Trá" in Irish
+    And Mullaghmore Head is "Ceann an Mhullaigh Mhóir" in Irish
+    And Streedagh has no Irish name
