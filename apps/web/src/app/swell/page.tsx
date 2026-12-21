@@ -2,16 +2,15 @@ import type { Metadata } from 'next';
 
 import { SitePage } from '@/components/site-page';
 import { SwellMapView } from '@/components/swell-map-view';
-import { indexingMetadata } from '@/lib/page-metadata';
+import { pageMetadata } from '@/lib/page-metadata';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {
+  return pageMetadata({
     title: 'Swell map',
     description:
       'Open-ocean swell across the North-East Atlantic for the next 16 days: each swell with its own height, period and direction.',
-    alternates: { canonical: '/swell' },
-    ...(await indexingMetadata()),
-  };
+    path: '/swell',
+  });
 }
 
 export default function SwellPage() {

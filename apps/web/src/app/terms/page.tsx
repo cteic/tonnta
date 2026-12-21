@@ -2,16 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { LegalPage, LegalSection } from '@/components/legal-page';
-import { indexingMetadata } from '@/lib/page-metadata';
-
-const BASE_METADATA: Metadata = {
-  title: 'Terms of service',
-  description: 'The terms for using the Tonnta website and app: what Tonnta is and what it is not.',
-  alternates: { canonical: '/terms' },
-};
+import { pageMetadata } from '@/lib/page-metadata';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { ...BASE_METADATA, ...(await indexingMetadata()) };
+  return pageMetadata({
+    title: 'Terms of service',
+    description:
+      'The terms for using the Tonnta website and app: what Tonnta is and what it is not.',
+    path: '/terms',
+  });
 }
 
 const UPDATED = '11 December 2026';
