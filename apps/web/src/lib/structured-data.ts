@@ -152,7 +152,7 @@ export function buildOrganization(): OrganizationSchema {
     name: SITE_NAME,
     url: `${SITE_URL}/`,
     logo: `${SITE_URL}/icon`,
-    description: `${SITE_NAME} — ${SITE_TAGLINE} ${SITE_DESCRIPTION}`,
+    description: `${SITE_NAME}: ${SITE_TAGLINE} ${SITE_DESCRIPTION}`,
     areaServed: { '@id': PLACE_ID },
   };
 }
@@ -162,7 +162,7 @@ export function buildWebSite(): WebSiteSchema {
     '@type': 'WebSite',
     '@id': WEBSITE_ID,
     name: SITE_NAME,
-    alternateName: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    alternateName: `${SITE_NAME}: ${SITE_TAGLINE}`,
     url: `${SITE_URL}/`,
     description: SITE_DESCRIPTION,
     inLanguage: 'en-IE',
@@ -283,6 +283,37 @@ export function buildDataset(spot: Spot, now: Date): DatasetSchema {
   };
 }
 
+const COUNTRY_NAMES: Record<Spot['country'], string> = { IE: 'Ireland', ES: 'Spain' };
+
+/**
+ * One spot page described as a place. Only facts the registry holds: name,
+ * region, country and coordinates. The default spot is left to the home graph.
+ */
+export function buildSpotPlace(spot: Spot): PlaceSchema {
+  const country = COUNTRY_NAMES[spot.country];
+  const place: PlaceSchema = {
+    '@type': 'Place',
+    '@id': `${SITE_URL}/s/${spot.id}#place`,
+    name: spot.name,
+    description: `Surf spot at ${spot.name}, ${spot.region}, ${country}.`,
+    url: `${SITE_URL}/s/${spot.id}`,
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: spot.latitude,
+      longitude: spot.longitude,
+    },
+    containedInPlace: {
+      '@type': 'AdministrativeArea',
+      name: spot.region,
+      containedInPlace: { '@type': 'Country', name: country },
+    },
+  };
+  if (spot.irishName !== undefined) {
+    place.alternateName = spot.irishName;
+  }
+  return place;
+}
+
 /** Site-wide identity — rendered once, in the root layout. */
 export function buildSiteGraph(): StructuredDataGraph {
   return {
@@ -296,5 +327,13 @@ export function buildHomeGraph(spot: Spot, now: Date): StructuredDataGraph {
   return {
     '@context': SCHEMA_CONTEXT,
     '@graph': [buildWebApplication(), buildPlace(spot), buildDataset(spot, now)],
+  };
+}
+
+/** Spot-page graph: the place this page reports on. */
+export function buildSpotGraph(spot: Spot): StructuredDataGraph {
+  return {
+    '@context': SCHEMA_CONTEXT,
+    '@graph': [buildSpotPlace(spot)],
   };
 }
