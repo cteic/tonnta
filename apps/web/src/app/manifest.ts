@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: SITE_NAME,
     short_name: SITE_NAME,
-    description: `${SITE_NAME} — ${SITE_TAGLINE} ${SITE_DESCRIPTION}`,
+    description: `${SITE_NAME}: ${SITE_TAGLINE} ${SITE_DESCRIPTION}`,
     start_url: '/',
     display: 'standalone',
     background_color: '#0C1B22',

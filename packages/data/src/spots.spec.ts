@@ -224,4 +224,16 @@ describeFeature(feature, ({ Scenario }) => {
       });
     }
   );
+
+  Scenario('No spot name uses an em dash', ({ Given, Then }) => {
+    Given('every spot in the registry', () => {
+      expect(SPOTS.length).toBeGreaterThan(0);
+    });
+    Then('no spot name or Irish name contains an em dash', () => {
+      const offenders = SPOTS.filter((spot) =>
+        `${spot.name} ${spot.irishName ?? ''}`.includes('\u2014')
+      ).map((spot) => spot.id);
+      expect(offenders).toEqual([]);
+    });
+  });
 });

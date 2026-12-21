@@ -75,9 +75,7 @@ async function callSurfEndpoint(args: unknown, signal?: AbortSignal): Promise<To
     return body.result;
   }
   return {
-    content: [
-      { type: 'text', text: 'Tonnta could not read the sea just now — try again shortly.' },
-    ],
+    content: [{ type: 'text', text: 'Tonnta could not read the sea just now. Try again shortly.' }],
   };
 }
 

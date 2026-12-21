@@ -350,7 +350,7 @@ async function callTool(
       isError: false,
     });
   } catch {
-    return toolError(id, 'The sea data is unavailable right now — try again in a few minutes.');
+    return toolError(id, 'The sea data is unavailable right now. Try again in a few minutes.');
   }
 }
 
