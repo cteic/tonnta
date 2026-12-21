@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 
-import { buildRobotsMetadata } from '@/lib/discoverability';
+import { buildPageMetadata, buildRobotsMetadata } from '@/lib/discoverability';
+import type { PageMetadataOptions } from '@/lib/discoverability';
 import { isProductionHost } from '@/lib/site';
 
 /**
@@ -17,4 +18,9 @@ import { isProductionHost } from '@/lib/site';
 export async function indexingMetadata(): Promise<Pick<Metadata, 'robots'>> {
   const requestHeaders = await headers();
   return { robots: buildRobotsMetadata(isProductionHost(requestHeaders.get('host'))) };
+}
+
+/** Share tags for one public page plus the indexing directives for this host. */
+export async function pageMetadata(options: PageMetadataOptions): Promise<Metadata> {
+  return { ...buildPageMetadata(options), ...(await indexingMetadata()) };
 }
