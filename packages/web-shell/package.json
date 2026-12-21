@@ -15,7 +15,7 @@
     "test:unit": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@cteic/tokens": "^1.0.0",
+    "@cteic/tokens": "^1.2.0",
     "@tonnta/data": "workspace:*",
     "@tonnta/ui": "workspace:*",
     "tamagui": "3.3.3"
