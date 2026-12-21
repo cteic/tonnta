@@ -148,7 +148,7 @@ export async function loadSpotConditions(
 
   const hours = hoursResult.status === 'fulfilled' ? hoursResult.value : [];
   if (hoursResult.status === 'rejected') {
-    warnings.push('The wave forecast is unavailable right now — showing what we have.');
+    warnings.push('The wave forecast is unavailable right now. Showing what we have.');
   }
   const tideSeries = tidesResult.status === 'fulfilled' ? tidesResult.value : [];
   if (tidesResult.status === 'rejected') {
@@ -185,7 +185,7 @@ export async function loadSpotConditions(
   const swimNow: SwimVerdictResult = applySwimWaterQuality(
     currentHour !== undefined
       ? assessSwimHour(currentHour, tides)
-      : { verdict: 'no', reason: 'No forecast data — check back shortly.', nearHighTide: false },
+      : { verdict: 'no', reason: 'No forecast data. Check back shortly.', nearHighTide: false },
     waterQuality,
     waterQualityStatus
   );

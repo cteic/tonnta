@@ -6,10 +6,19 @@ import { expect } from 'vitest';
 
 import { DEFAULT_SPOT_ID, SPOTS } from '@tonnta/data';
 
-import { buildRobotsMetadata, buildRobotsTxt, buildSitemapEntries } from './discoverability';
+import {
+  buildPageMetadata,
+  buildRobotsMetadata,
+  buildRobotsTxt,
+  buildSitemapEntries,
+} from './discoverability';
 import { isProductionHost, PRODUCTION_ORIGIN } from './site';
 
 const feature = await loadFeature('./discoverability.feature');
+
+function readSiteGuide(): string {
+  return readFileSync(new URL('../../public/llms.txt', import.meta.url), 'utf8');
+}
 
 const TRAINING_ONLY = [
   'CCBot',
@@ -180,11 +189,12 @@ describeFeature(feature, ({ Scenario }) => {
       entries = buildSitemapEntries(origin, lastModified);
     });
     Then(
-      'it lists the home page, the map, the session log, the about page, the privacy policy and the terms as absolute URLs',
+      'it lists the home page, the map, the swell map, the session log, the about page, the privacy policy and the terms as absolute URLs',
       () => {
-        expect(entries.slice(0, 6).map((entry) => entry.url)).toEqual([
+        expect(entries.slice(0, 7).map((entry) => entry.url)).toEqual([
           `${origin}/`,
           `${origin}/map`,
+          `${origin}/swell`,
           `${origin}/log`,
           `${origin}/about`,
           `${origin}/privacy`,
@@ -241,6 +251,65 @@ describeFeature(feature, ({ Scenario }) => {
     });
     And('the preview host is neither indexed nor followed', () => {
       expect(directives[1]).toEqual({ index: false, follow: false });
+    });
+  });
+  Scenario(
+    'Each page shares under its own title, description and address',
+    ({ Given, When, Then, And }) => {
+      const page = {
+        title: 'About this information',
+        description: 'Where Tonnta gets its surf data.',
+        path: '/about',
+      };
+      let metadata: Metadata = {};
+
+      Given('the about page title, description and path', () => {
+        expect(page.path).toBe('/about');
+      });
+      When('I build the page metadata', () => {
+        metadata = buildPageMetadata(page);
+      });
+      Then('the canonical address and the share address are both the about path', () => {
+        expect(metadata.alternates?.canonical).toBe('/about');
+        expect(metadata.openGraph?.url).toBe('/about');
+      });
+      And('the share card carries the about title and description, not the home page ones', () => {
+        expect(metadata.title).toBe('About this information');
+        expect(metadata.openGraph?.title).toBe('About this information · Tonnta');
+        expect(metadata.openGraph?.description).toBe(page.description);
+        expect(metadata.twitter?.title).toBe('About this information · Tonnta');
+        expect(metadata.twitter?.description).toBe(page.description);
+        expect(JSON.stringify(metadata.openGraph?.images)).toContain('/opengraph-image');
+        expect(JSON.stringify(metadata.twitter?.images)).toContain('/opengraph-image');
+      });
+    }
+  );
+
+  Scenario('The site guide for LLMs names every public page', ({ Given, Then }) => {
+    let urls: string[] = [];
+    let siteGuide = '';
+
+    Given('the sitemap entries and the site guide for LLMs', () => {
+      urls = buildSitemapEntries(PRODUCTION_ORIGIN, new Date()).map((entry) => entry.url);
+      siteGuide = readSiteGuide();
+    });
+    Then('the site guide links every sitemap address', () => {
+      const missing = urls.filter((url) => !siteGuide.includes(`(${url})`));
+      expect(missing).toEqual([]);
+    });
+  });
+
+  Scenario('Crawler-facing text carries no em dash', ({ Given, Then }) => {
+    let robots = '';
+    let siteGuide = '';
+
+    Given('the production robots.txt body and the site guide for LLMs', () => {
+      robots = buildRobotsTxt({ siteUrl: PRODUCTION_ORIGIN, indexable: true });
+      siteGuide = readSiteGuide();
+    });
+    Then('neither contains an em dash', () => {
+      expect(robots).not.toContain('\u2014');
+      expect(siteGuide).not.toContain('\u2014');
     });
   });
 });

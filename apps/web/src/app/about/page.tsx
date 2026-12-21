@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { SitePage } from '@/components/site-page';
-import { indexingMetadata } from '@/lib/page-metadata';
+import { pageMetadata } from '@/lib/page-metadata';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {
+  return pageMetadata({
     title: 'About this information',
     description:
       'Where Tonnta gets its surf data, what the board tag means, and why it is information, not advice.',
-    alternates: { canonical: '/about' },
-    ...(await indexingMetadata()),
-  };
+    path: '/about',
+  });
 }
 
 interface SourceRow {
@@ -81,6 +81,10 @@ export default function AboutPage() {
               </li>
             ))}
           </ul>
+          <p>
+            The <Link href="/swell">swell map</Link> shows the NOAA GFS-Wave swell for the next 16
+            days.
+          </p>
           <p>
             Tide heights are in metres relative to OD Malin. Offshore, cross-shore and onshore
             describe the wind direction against the way the beach faces.

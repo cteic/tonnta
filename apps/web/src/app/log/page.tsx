@@ -4,18 +4,17 @@ import { DEFAULT_SPOT_ID, getSpot } from '@tonnta/data';
 
 import { SessionLogger } from '@/components/diary/session-logger';
 import { SitePage } from '@/components/site-page';
-import { indexingMetadata } from '@/lib/page-metadata';
+import { pageMetadata } from '@/lib/page-metadata';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {
+  return pageMetadata({
     title: 'Beach check log',
     description:
       'Record what you actually saw at the beach, with an optional personal surf rating. Kept on your own device.',
-    alternates: { canonical: '/log' },
-    ...(await indexingMetadata()),
-  };
+    path: '/log',
+  });
 }
 
 export default async function LogPage({

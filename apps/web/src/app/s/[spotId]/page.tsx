@@ -2,9 +2,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { DEFAULT_SPOT_ID, getSpot } from '@tonnta/data';
+import { JsonLd } from '@tonnta/web-shell';
 
 import { SpotScreen } from '@/components/spot-screen';
-import { indexingMetadata } from '@/lib/page-metadata';
+import { indexingMetadata, pageMetadata } from '@/lib/page-metadata';
+import { spotPath } from '@/lib/spot-links';
+import { buildSpotGraph } from '@/lib/structured-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,23 +22,27 @@ interface SpotPageProps {
  */
 export async function generateMetadata({ params }: SpotPageProps): Promise<Metadata> {
   const { spotId } = await params;
-  const indexing = await indexingMetadata();
   const spot = getSpot(spotId);
   if (spot === undefined) {
-    return indexing;
+    return indexingMetadata();
   }
-  return {
-    ...indexing,
+  return pageMetadata({
     title: `${spot.name} surf conditions`,
     description: `Live surf conditions for ${spot.name}, ${spot.region}: wave height, wind, tides and buoy readings.`,
-    alternates: { canonical: spot.id === DEFAULT_SPOT_ID ? '/' : `/s/${spot.id}` },
-  };
+    path: spotPath(spot.id),
+  });
 }
 
 export default async function SpotPage({ params }: SpotPageProps) {
   const { spotId } = await params;
-  if (getSpot(spotId) === undefined) {
+  const spot = getSpot(spotId);
+  if (spot === undefined) {
     notFound();
   }
-  return <SpotScreen spotId={spotId} />;
+  return (
+    <>
+      <SpotScreen spotId={spotId} />
+      {spot.id === DEFAULT_SPOT_ID ? null : <JsonLd data={buildSpotGraph(spot)} />}
+    </>
+  );
 }
