@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.1](https://github.com/cteic/tonnta/compare/v0.5.0...v0.5.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **data:** correct two Irish spellings in the look picker and EPA data ([d32b665](https://github.com/cteic/tonnta/commit/d32b665130c5c4320a3c8513ad8d1230eac59457))
+* **web:** add a page metadata helper and list the swell map for crawlers ([70d877d](https://github.com/cteic/tonnta/commit/70d877d542965bb375b893b823443d92c0aae142))
+* **web:** describe all 14 Irish spots and add an Apple touch icon ([876848c](https://github.com/cteic/tonnta/commit/876848c89677bafdcd8c0e1bdac6efa4ad45cd2a))
+* **web:** describe each spot page as a place and share it by name ([33314de](https://github.com/cteic/tonnta/commit/33314de359642a664bc705da48de9f066ed61e3a))
+* **web:** give each page its own share tags ([6a6c7ca](https://github.com/cteic/tonnta/commit/6a6c7ca7932ef940040f305cd89182ecda8605d1))
+* **web:** site audit: per-page share tags, crawler files and Irish text ([3d0e338](https://github.com/cteic/tonnta/commit/3d0e33867108db50b45c7d22408b006075dd07cb))
+* **web:** use plain punctuation in titles, messages and one spot name ([72cfd2c](https://github.com/cteic/tonnta/commit/72cfd2c4059e1e22fdffa0c0573c4ce5885d393a))
+
 ## [0.5.0](https://github.com/cteic/tonnta/compare/v0.4.0...v0.5.0) (2026-12-17)
 
 
