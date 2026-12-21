@@ -241,8 +241,8 @@ describeFeature(feature, ({ Scenario }) => {
     Given('the spot registry', () => {
       expect(SPOTS.length).toBeGreaterThan(0);
     });
-    Then('Strandhill is "Cnoc na Trá" in Irish', () => {
-      expect(requireSpot('strandhill').irishName).toBe('Cnoc na Trá');
+    Then('Strandhill is "An Leathros" in Irish', () => {
+      expect(requireSpot('strandhill').irishName).toBe('An Leathros');
     });
     And('Mullaghmore Head is "Ceann an Mhullaigh Mhóir" in Irish', () => {
       expect(requireSpot('mullaghmore-head').irishName).toBe('Ceann an Mhullaigh Mhóir');

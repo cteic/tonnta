@@ -42,6 +42,6 @@ Feature: Spot registry and per-spot thresholds
 
   Scenario: Strandhill and Mullaghmore Head carry Irish names
     Given the spot registry
-    Then Strandhill is "Cnoc na Trá" in Irish
+    Then Strandhill is "An Leathros" in Irish
     And Mullaghmore Head is "Ceann an Mhullaigh Mhóir" in Irish
     And Streedagh has no Irish name
