@@ -1,18 +1,14 @@
 import { withTamagui } from '@tamagui/next-plugin';
 
+import { contentSecurityPolicy } from './src/lib/content-security-policy.js';
+
+// The browser calls no API from this site: every source is read on the server.
+const CSP = contentSecurityPolicy({
+  development: process.env.NODE_ENV === 'development',
+  connectOrigins: [],
+});
+
 /** @type {import('next').NextConfig} */
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://*.workers.dev https://cloudflareinsights.com http://localhost:* ws://localhost:*",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "worker-src 'self'",
-].join('; ');
 
 const nextConfig = {
   transpilePackages: [
