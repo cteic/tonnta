@@ -36,6 +36,35 @@ Feature: The worker entry point
     And no subscription is stored
     And an unsubscribe without an endpoint is answered 400
 
+  Scenario: A subscription with an oversized endpoint or key is refused
+    Given no browser has subscribed to alerts
+    When a browser subscribes with an oversized endpoint, an oversized p256dh, an oversized auth_key and an empty key
+    Then each request is answered 400
+    And no subscription is stored
+
+  Scenario: Limits outside the allowed range are stored at the nearest allowed value
+    Given no browser has subscribed to alerts
+    When a browser subscribes asking for 9999m waves and wind of at most -5km/h
+    Then the subscribe is answered 200
+    And the subscription is stored with 5m waves and 5km/h wind
+    When the same browser subscribes asking for -1m waves and a wind limit too large for a number
+    Then the subscription is stored with 0.1m waves and 100km/h wind
+
+  Scenario: One address that subscribes too often is refused
+    Given no browser has subscribed to alerts
+    When one address sends 21 subscribe requests inside an hour
+    Then the first 20 are answered 200 and the last is answered 429
+    And 20 subscriptions are stored
+    And a subscribe from another address is still answered 200
+
+  Scenario: The alert cron reads subscriptions a page at a time
+    Given more Donabate subscribers than two pages hold
+    And Donabate has 0.6m waves this afternoon
+    When the alert cron runs at noon
+    Then every subscriber is sent one alert
+    And no query returned more than one page of subscriptions
+    And the Donabate forecast was fetched once
+
   Scenario: One spot's failing forecast does not stop the alerts for another
     Given a Rossnowlagh subscriber stored before a Donabate subscriber
     And the Rossnowlagh forecast fails and Donabate has 0.6m waves this afternoon

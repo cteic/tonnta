@@ -2,7 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect, vi } from 'vitest';
 
 import type { WorkerContext, WorkerEnv } from './index';
-import worker from './index';
+import worker, { ALERT_PAGE_SIZE } from './index';
 import { createTestDatabase } from './testing/sqlite-d1';
 import type { TestDatabase } from './testing/sqlite-d1';
 
@@ -36,6 +36,21 @@ function workerEnv(db: TestDatabase, alerts: string | null = 'on'): WorkerEnv {
   };
 }
 
+/** A worker env whose cache keeps what it is given, as KV does, so the per-IP limiter counts. */
+function workerEnvWithStoringCache(db: TestDatabase): WorkerEnv {
+  const store = new Map<string, string>();
+  return {
+    ...workerEnv(db),
+    CACHE: {
+      get: (key: string) => Promise.resolve(store.get(key) ?? null),
+      put: (key: string, value: string) => {
+        store.set(key, value);
+        return Promise.resolve();
+      },
+    },
+  };
+}
+
 /** Collects what the handler hands to `waitUntil`, so a test can await it. */
 function testContext(): { ctx: WorkerContext; settled: () => Promise<unknown> } {
   const pending: Promise<unknown>[] = [];
@@ -50,16 +65,18 @@ function testContext(): { ctx: WorkerContext; settled: () => Promise<unknown> } 
 interface CallOptions {
   origin?: string;
   body?: string;
+  ip?: string;
 }
 
 async function call(
   env: WorkerEnv,
   method: string,
   path: string,
-  { origin, body }: CallOptions = {}
+  { origin, body, ip }: CallOptions = {}
 ): Promise<Response> {
   const headers = new Headers();
   if (origin !== undefined) headers.set('Origin', origin);
+  if (ip !== undefined) headers.set('CF-Connecting-IP', ip);
   const request = new Request(`https://worker.test${path}`, {
     method,
     headers,
@@ -322,6 +339,166 @@ describeFeature(feature, ({ Scenario, ScenarioOutline, AfterEachScenario }) => {
         body: JSON.stringify({ p256dh: 'k' }),
       });
       expect(response.status).toBe(400);
+    });
+  });
+
+  Scenario(
+    'A subscription with an oversized endpoint or key is refused',
+    ({ Given, When, Then, And }) => {
+      const db = createTestDatabase();
+      const env = workerEnv(db);
+      const statuses: number[] = [];
+      Given('no browser has subscribed to alerts', () => {
+        expect(subscriptions(db)).toEqual([]);
+      });
+      When(
+        'a browser subscribes with an oversized endpoint, an oversized p256dh, an oversized auth_key and an empty key',
+        async () => {
+          const bodies = [
+            { endpoint: `${FCM}/${'e'.repeat(2048)}`, p256dh: 'k', auth_key: 'a' },
+            { endpoint: `${FCM}/a`, p256dh: 'k'.repeat(97), auth_key: 'a' },
+            { endpoint: `${FCM}/a`, p256dh: 'k', auth_key: 'a'.repeat(33) },
+            { endpoint: `${FCM}/a`, p256dh: '', auth_key: 'a' },
+          ];
+          for (const body of bodies) {
+            const response = await call(env, 'POST', '/subscribe', { body: JSON.stringify(body) });
+            statuses.push(response.status);
+          }
+        }
+      );
+      Then('each request is answered 400', () => {
+        expect(statuses).toEqual([400, 400, 400, 400]);
+      });
+      And('no subscription is stored', () => {
+        expect(subscriptions(db)).toEqual([]);
+      });
+    }
+  );
+
+  Scenario(
+    'Limits outside the allowed range are stored at the nearest allowed value',
+    ({ Given, When, Then, And }) => {
+      const db = createTestDatabase();
+      const env = workerEnv(db);
+      const endpoint = `${FCM}/limits`;
+      let subscribed: Response | undefined;
+      Given('no browser has subscribed to alerts', () => {
+        expect(subscriptions(db)).toEqual([]);
+      });
+      When('a browser subscribes asking for 9999m waves and wind of at most -5km/h', async () => {
+        subscribed = await call(env, 'POST', '/subscribe', {
+          body: JSON.stringify({
+            endpoint,
+            p256dh: 'p256dh',
+            auth_key: 'auth',
+            min_wave_m: 9999,
+            max_wind_kmh: -5,
+          }),
+        });
+      });
+      Then('the subscribe is answered 200', () => {
+        expect(subscribed?.status).toBe(200);
+      });
+      And('the subscription is stored with 5m waves and 5km/h wind', () => {
+        expect(subscriptions(db)).toMatchObject([{ endpoint, min_wave_m: 5, max_wind_kmh: 5 }]);
+      });
+      When(
+        'the same browser subscribes asking for -1m waves and a wind limit too large for a number',
+        async () => {
+          // JSON.parse reads 1e999 as Infinity, so the body is written by hand.
+          subscribed = await call(env, 'POST', '/subscribe', {
+            body: `{"endpoint":"${endpoint}","p256dh":"p256dh","auth_key":"auth","min_wave_m":-1,"max_wind_kmh":1e999}`,
+          });
+        }
+      );
+      Then('the subscription is stored with 0.1m waves and 100km/h wind', () => {
+        expect(subscribed?.status).toBe(200);
+        expect(subscriptions(db)).toMatchObject([{ endpoint, min_wave_m: 0.1, max_wind_kmh: 100 }]);
+      });
+    }
+  );
+
+  Scenario('One address that subscribes too often is refused', ({ Given, When, Then, And }) => {
+    const db = createTestDatabase();
+    const env = workerEnvWithStoringCache(db);
+    const statuses: number[] = [];
+    function subscribeFrom(ip: string, name: string): Promise<Response> {
+      return call(env, 'POST', '/subscribe', {
+        ip,
+        body: JSON.stringify({ endpoint: `${FCM}/${name}`, p256dh: 'p256dh', auth_key: 'auth' }),
+      });
+    }
+    Given('no browser has subscribed to alerts', () => {
+      expect(subscriptions(db)).toEqual([]);
+    });
+    When('one address sends 21 subscribe requests inside an hour', async () => {
+      for (let index = 0; index < 21; index += 1) {
+        const response = await subscribeFrom('203.0.113.7', `flood-${index}`);
+        statuses.push(response.status);
+      }
+    });
+    Then('the first 20 are answered 200 and the last is answered 429', () => {
+      expect(statuses.slice(0, 20)).toEqual(Array.from({ length: 20 }, () => 200));
+      expect(statuses[20]).toBe(429);
+    });
+    And('20 subscriptions are stored', () => {
+      expect(subscriptions(db)).toHaveLength(20);
+    });
+    And('a subscribe from another address is still answered 200', async () => {
+      const response = await subscribeFrom('203.0.113.8', 'neighbour');
+      expect(response.status).toBe(200);
+    });
+  });
+
+  Scenario('The alert cron reads subscriptions a page at a time', ({ Given, And, When, Then }) => {
+    const db = createTestDatabase();
+    const total = ALERT_PAGE_SIZE * 2 + 1;
+    const pageSizes: number[] = [];
+    let forecast = openMeteo({ rossnowlaghDown: false });
+    let sent: string[] = [];
+    Given('more Donabate subscribers than two pages hold', () => {
+      for (let index = 0; index < total; index += 1) {
+        seed(db, `${FCM}/page-${String(index).padStart(4, '0')}`, 'donabate');
+      }
+    });
+    And('Donabate has 0.6m waves this afternoon', () => {
+      forecast = openMeteo({ rossnowlaghDown: false });
+      vi.stubGlobal('fetch', forecast);
+      sent = pushServiceAnswering({});
+    });
+    When('the alert cron runs at noon', async () => {
+      atNoonOnThe4th();
+      const counting: TestDatabase = {
+        ...db,
+        prepare: (query) => {
+          const prepared = db.prepare(query);
+          const count = (statement: ReturnType<TestDatabase['prepare']>) => ({
+            ...statement,
+            bind: (...values: unknown[]) => count(statement.bind(...values)),
+            all: async () => {
+              const result = await statement.all();
+              pageSizes.push(result.results.length);
+              return result;
+            },
+          });
+          return count(prepared);
+        },
+      };
+      await runCron(workerEnv(counting));
+    });
+    Then('every subscriber is sent one alert', () => {
+      expect(sent).toHaveLength(total);
+      expect(new Set(sent).size).toBe(total);
+      expect(subscriptions(db).every((row) => row.last_alerted_at !== null)).toBe(true);
+    });
+    And('no query returned more than one page of subscriptions', () => {
+      expect(pageSizes).toEqual([ALERT_PAGE_SIZE, ALERT_PAGE_SIZE, 1]);
+    });
+    And('the Donabate forecast was fetched once', () => {
+      const marineCalls = forecast.mock.calls.filter(
+        ([input]) => requestUrl(input).hostname === 'marine-api.open-meteo.com'
+      );
+      expect(marineCalls).toHaveLength(1);
     });
   });
 
