@@ -237,15 +237,15 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('Strandhill and Mullaghmore Head carry Irish names', ({ Given, Then, And }) => {
+  Scenario('Only validated Irish names are carried', ({ Given, Then, And }) => {
     Given('the spot registry', () => {
       expect(SPOTS.length).toBeGreaterThan(0);
     });
-    Then('Strandhill is "Cnoc na Trá" in Irish', () => {
-      expect(requireSpot('strandhill').irishName).toBe('Cnoc na Trá');
-    });
-    And('Mullaghmore Head is "Ceann an Mhullaigh Mhóir" in Irish', () => {
+    Then('Mullaghmore Head is "Ceann an Mhullaigh Mhóir" in Irish', () => {
       expect(requireSpot('mullaghmore-head').irishName).toBe('Ceann an Mhullaigh Mhóir');
+    });
+    And('Strandhill has no Irish name', () => {
+      expect(requireSpot('strandhill').irishName).toBeUndefined();
     });
     And('Streedagh has no Irish name', () => {
       expect(requireSpot('streedagh').irishName).toBeUndefined();
