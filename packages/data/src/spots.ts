@@ -48,7 +48,6 @@ export const SPOTS: readonly Spot[] = [
     // Faces west-northwest; rocks in the lineup and swimming is banned. No EPA bathing water.
     id: 'strandhill',
     name: 'Strandhill',
-    irishName: 'An Leathros',
     region: 'County Sligo',
     country: 'IE',
     latitude: 54.271,
