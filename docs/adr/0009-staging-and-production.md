@@ -1,6 +1,6 @@
 # 0009. Separate staging and production web deploys
 
-- Status: Accepted
+- Status: Superseded. Only a push to `main` deploys now: no workflow deploys staging or a PR preview.
 - Date: 2026-10-21
 
 ## Context
