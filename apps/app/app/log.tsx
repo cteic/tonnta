@@ -11,7 +11,7 @@ export default function LogScreen() {
     <PlaceholderScreen
       eyebrow="Dialann · diary"
       title="Loga"
-      description="Your session diary — what you rode, what the sea was doing, and how it went."
+      description="Your session diary: what you rode, what the sea was doing, and how it went."
     />
   );
 }

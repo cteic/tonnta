@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
-  "description": "Tonnta universal app — web, iOS and Android from one Expo Router codebase",
+  "description": "Tonnta universal app: web, iOS and Android from one Expo Router codebase",
   "main": "expo-router/entry",
   "expo": {
     "install": {

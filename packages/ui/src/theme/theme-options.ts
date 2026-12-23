@@ -11,7 +11,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
   {
     name: 'dawn',
     label: 'Dawn',
-    description: 'Dark harbour water before first light — the default.',
+    description: 'Dark harbour water before first light. The default.',
     swatch: ['#0C1B22', '#122630', '#E8A33D'],
   },
   {

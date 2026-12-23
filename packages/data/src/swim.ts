@@ -103,7 +103,7 @@ export function assessSwimHour(
 
   return {
     verdict: 'no',
-    reason: `${Math.round(windSpeedKmh)}km/h wind and ${waveHeightM.toFixed(1)}m of sea — not a day for swimming.`,
+    reason: `${Math.round(windSpeedKmh)}km/h wind and ${waveHeightM.toFixed(1)}m of sea. Not a day for swimming.`,
     nearHighTide,
   };
 }
@@ -121,7 +121,7 @@ export function applyWaterQuality(
   }
   return {
     verdict: 'no',
-    reason: `A bathing restriction is in place at ${alert.beachName} — stay out until the council lifts it.`,
+    reason: `A bathing restriction is in place at ${alert.beachName}. Stay out until the council lifts it.`,
     nearHighTide: result.nearHighTide,
   };
 }

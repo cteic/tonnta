@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local wrangler runs. Never commit .dev.vars: wrangler
+# reads local secrets from it.
+NEXTJS_ENV=development

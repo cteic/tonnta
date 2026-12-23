@@ -20,10 +20,10 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <title>Tonnta — surf conditions for Donabate</title>
+        <title>Tonnta: surf conditions for Donabate</title>
         <meta
           name="description"
-          content="Live surf conditions, verdict and board call for Donabate — waves, wind, tides and alerts."
+          content="Live surf conditions, verdict and board call for Donabate: waves, wind, tides and alerts."
         />
         <meta name="theme-color" content={colors.harbour} />
         <ScrollViewStyleReset />
