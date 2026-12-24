@@ -20,15 +20,18 @@
     "dev:worker": "turbo run dev --filter=@tonnta/worker",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,css,yaml,yml}\" --ignore-path node_modules/@cteic/prettier-config/prettierignore --ignore-path .gitignore --ignore-path .prettierignore",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,css,yaml,yml}\" --ignore-path node_modules/@cteic/prettier-config/prettierignore --ignore-path .gitignore --ignore-path .prettierignore",
-    "lint": "turbo run lint && eslint scripts/conditions-contract.spec.ts vitest.contract.config.ts",
+    "lint": "turbo run lint && eslint scripts/conditions-contract.spec.ts vitest.contract.config.ts scripts/forecast-accuracy",
     "lint:fix": "turbo run lint:fix",
     "typecheck": "turbo run typecheck",
     "test": "pnpm run test:unit",
-    "test:unit": "turbo run test:unit && pnpm run test:contract",
+    "test:unit": "turbo run test:unit && pnpm run test:contract && pnpm run test:accuracy",
     "clean": "git clean -dfX",
     "prepare": "husky",
     "check:all": "turbo run check:all",
-    "test:contract": "tsc --noEmit --project tsconfig.contract.json && vitest run --config vitest.contract.config.ts"
+    "test:contract": "tsc --noEmit --project tsconfig.contract.json && vitest run --config vitest.contract.config.ts",
+    "test:accuracy": "tsc --noEmit --project scripts/forecast-accuracy/tsconfig.json && vitest run --config scripts/forecast-accuracy/vitest.config.ts",
+    "accuracy:collect": "node --experimental-strip-types scripts/forecast-accuracy/collect.ts",
+    "accuracy:report": "node --experimental-strip-types scripts/forecast-accuracy/report-cli.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.0",

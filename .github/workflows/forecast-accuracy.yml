@@ -1,0 +1,79 @@
+name: Forecast accuracy
+
+# Saves what each forecast source said, four times a day, and scores the
+# earlier forecasts against the Marine Institute buoy readings that have
+# arrived since. It measures; it changes no threshold and no model choice.
+# See docs/SURF-ACCURACY.md.
+
+on:
+  schedule:
+    - cron: '7 0,6,12,18 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/forecast-accuracy/**'
+      - '.github/workflows/forecast-accuracy.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: forecast-accuracy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Save a snapshot and check worker parity
+    runs-on: ubuntu-latest
+    # A parity retry waits 16 minutes for the worker cache to expire.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The scripts import only Node built-ins and repo source, so nothing is installed.
+      - name: Collect
+        run: node --experimental-strip-types scripts/forecast-accuracy/collect.ts --out out
+      - name: Keep the snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forecast-accuracy-snapshot-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          retention-days: 90
+          if-no-files-found: error
+
+  report:
+    name: Score every snapshot so far
+    needs: collect
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download every snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p snapshots
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | select(.name | startswith("forecast-accuracy-snapshot-")) | .id' |
+            while read -r id; do
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "snapshot-$id.zip"
+              unzip -q -o "snapshot-$id.zip" -d "snapshots/$id"
+            done
+          find snapshots -name 'snapshot-*.json' | wc -l
+      - name: Score
+        run: |
+          node --experimental-strip-types scripts/forecast-accuracy/report-cli.ts --in snapshots --out report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forecast-accuracy-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: report.md
+          retention-days: 90
