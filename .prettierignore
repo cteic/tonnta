@@ -24,3 +24,6 @@ CHANGELOG.md
 # Written by pnpm. Prettier fails on its longest keys and rewrites the rest in
 # a second style, so leave it exactly as pnpm writes it.
 pnpm-lock.yaml
+
+# A test fixture that copies exact attribute quoting from a third-party page.
+scripts/forecast-accuracy/fixtures/

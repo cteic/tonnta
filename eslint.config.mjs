@@ -12,4 +12,14 @@ export default [
       },
     },
   },
+  {
+    files: ['scripts/forecast-accuracy/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: './scripts/forecast-accuracy/tsconfig.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
 ];
