@@ -25,9 +25,10 @@ import {
   surfChips,
   tideChip,
 } from '@tonnta/data';
-import type { MoonPhase, SolarScene } from '@tonnta/data';
+import type { MoonPhase, SolarScene, SurfChip } from '@tonnta/data';
 import type { Board, BuoyObservation, HourlyConditions, TideEvent } from '@tonnta/types';
 import { boardTag, SeaBands, surfHourFacts } from '@tonnta/web-conditions';
+import type { ThemeTokens } from '@tonnta/web-shell';
 import { useAppTheme } from '@tonnta/web-shell';
 
 import { Coast, WeatherSky } from './coast';
@@ -211,6 +212,266 @@ function GlassChip({ value, label }: { value: string; label: string }) {
   );
 }
 
+interface SceneProps {
+  scene: SolarScene;
+}
+
+interface SkyDiscProps extends SceneProps {
+  veiled: boolean;
+}
+
+/** The sun or the moon, lifted above the horizon by its altitude. */
+function SkyDisc({ scene, veiled }: SkyDiscProps) {
+  const moonlit = scene.disc === 'moon';
+  return (
+    <div
+      aria-hidden
+      data-testid="eiri-disc"
+      data-disc={scene.disc}
+      style={{
+        position: 'absolute',
+        left: scene.phase === 'day' ? '76%' : '50%',
+        bottom: discLiftPx(scene),
+        visibility: moonlit && discTopPx(scene) <= 0 ? 'hidden' : undefined,
+        width: DISC_DIAMETER_PX[scene.disc],
+        height: DISC_DIAMETER_PX[scene.disc],
+        transform: 'translateX(-50%)',
+        borderRadius: '50%',
+        background: scene.disc === 'sun' ? '#FFE3AD' : 'transparent',
+        filter: scene.disc === 'sun' ? 'blur(0.5px)' : undefined,
+        boxShadow:
+          scene.disc === 'sun'
+            ? `0 0 ${24 + scene.glow * 30}px ${6 + scene.glow * 8}px rgba(255, 210, 140, ${
+                0.3 + scene.glow * 0.4
+              })`
+            : `0 0 18px 4px rgba(220, 228, 240, ${0.1 + scene.moon.illumination * 0.3})`,
+        opacity: (scene.phase === 'day' ? 0.55 : 1) * (veiled ? 0.25 : 1),
+      }}
+    >
+      {scene.disc === 'moon' ? <MoonFace moon={scene.moon} /> : null}
+    </div>
+  );
+}
+
+interface LandmarkProps extends SkyDiscProps {
+  landmark: NonNullable<ReturnType<typeof beachLandmark>>;
+}
+
+function Landmark({ landmark, scene, veiled }: LandmarkProps) {
+  const moonlit = scene.disc === 'moon';
+  return (
+    <svg
+      aria-hidden
+      data-landmark={landmark.name}
+      viewBox="0 0 180 52"
+      style={{
+        position: 'absolute',
+        bottom: 0,
+        [landmark.side]: 0,
+        width: 'min(39%, 195px)',
+        display: 'block',
+        opacity: veiled ? 0.58 : 0.87,
+      }}
+    >
+      <path d={landmark.path} fillRule="evenodd" fill={moonlit ? '#040c16' : scene.water} />
+    </svg>
+  );
+}
+
+/** A wash behind the words, for skies the text would not read on. */
+function TextBackdrop({ backdrop }: { backdrop: ReturnType<typeof skyTextBackdrop> }) {
+  return (
+    <div
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        opacity: backdrop.opacity,
+        background: `linear-gradient(${backdrop.colour} calc(100% - 70px), transparent calc(100% - 12px))`,
+      }}
+    />
+  );
+}
+
+/** The horizon: a fade into the water at night, a lit line with its glow by day. */
+function Horizon({ scene }: SceneProps) {
+  const moonlit = scene.disc === 'moon';
+  return moonlit ? (
+    <div
+      aria-hidden
+      data-testid="night-horizon"
+      style={{
+        position: 'absolute',
+        inset: 'auto 0 0',
+        height: HORIZON_FADE_PX,
+        background: `linear-gradient(transparent, ${scene.water} 90%)`,
+      }}
+    />
+  ) : (
+    <div
+      aria-hidden
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 1,
+        zIndex: 1,
+        background: 'rgba(255, 236, 200, 0.9)',
+        boxShadow: `0 0 ${18 + scene.glow * 26}px ${2 + scene.glow * 6}px rgba(232, 163, 61, ${
+          0.15 + scene.glow * 0.45
+        })`,
+        opacity: 0.35 + scene.glow * 0.65,
+      }}
+    />
+  );
+}
+
+interface DayWordsProps extends SceneProps {
+  spotName: string;
+  facts: ReturnType<typeof surfHourFacts>;
+  tag: string | undefined;
+  tokens: ThemeTokens;
+}
+
+function DayWords({ scene, spotName, facts, tag, tokens }: DayWordsProps) {
+  return (
+    <div className="tonnta-surface-in" style={{ textAlign: 'center', marginTop: 10 }}>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 12,
+          fontWeight: 600,
+          letterSpacing: '0.3em',
+          textTransform: 'uppercase',
+          color: scene.phase === 'day' ? scene.text : '#FFE0AA',
+        }}
+      >
+        Tonnta · Waves now
+      </p>
+      <h1
+        style={{
+          margin: '2px 0 0',
+          fontFamily: "'Clash Display', sans-serif",
+          fontWeight: 600,
+          fontSize: 'clamp(60px, 20vw, 76px)',
+          lineHeight: 1,
+          letterSpacing: '-0.015em',
+          color: scene.text,
+          textShadow: `0 0 60px rgba(232, 163, 61, ${(0.2 + scene.glow * 0.25).toFixed(2)})`,
+        }}
+      >
+        <span className="tonnta-visually-hidden">{spotName} surf conditions: waves </span>
+        {facts.waveHeight}
+      </h1>
+      <p
+        style={{
+          margin: '10px auto 0',
+          maxWidth: 300,
+          fontFamily: "'Spline Sans Mono', monospace",
+          fontSize: 13,
+          lineHeight: 1.5,
+          color: scene.textMuted,
+        }}
+      >
+        period {facts.wavePeriod} · gusts {facts.windGust} · sea {facts.seaTemp}
+      </p>
+      {tag !== undefined ? (
+        <p style={{ margin: '16px 0 0', fontSize: 12, color: scene.textMuted }}>
+          Board{' '}
+          <em
+            style={{
+              fontStyle: 'normal',
+              marginLeft: 6,
+              background: tokens.accent,
+              color: tokens.accentContrast,
+              fontFamily: "'Clash Display', sans-serif",
+              fontWeight: 600,
+              fontSize: 14,
+              padding: '8px 18px',
+              borderRadius: 999,
+            }}
+          >
+            {tag}
+          </em>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+interface SkyLabelsProps extends SceneProps {
+  weather: ReturnType<typeof forecastWeather>;
+}
+
+function SkyLabels({ scene, weather }: SkyLabelsProps) {
+  const moonlit = scene.disc === 'moon';
+  return (
+    <div style={{ marginTop: 12 }}>
+      {' '}
+      {weather && (
+        <div className="coast-label" style={{ color: scene.text }}>
+          Forecast · {weather.label}
+        </div>
+      )}
+      {moonlit && (
+        <div className="coast-label" style={{ color: scene.text }}>
+          {moonPhaseLabel(scene.moon)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface WaterFactsProps {
+  hour: HourlyConditions | undefined;
+  facts: ReturnType<typeof surfHourFacts>;
+  /** The buoy and next-tide chips, each missing when there is no reading. */
+  extraChips: (SurfChip | undefined)[];
+}
+
+function WaterFacts({ hour, facts, extraChips }: WaterFactsProps) {
+  return (
+    <div
+      style={{
+        position: 'relative',
+        zIndex: 2,
+        maxWidth: 720,
+        margin: '0 auto',
+        padding: '12px 12px 0',
+      }}
+    >
+      {hour !== undefined ? (
+        <p
+          style={{
+            margin: '0 0 12px',
+            textAlign: 'center',
+            fontFamily: "'Spline Sans Mono', monospace",
+            fontSize: 11,
+            letterSpacing: '0.06em',
+            color: WATER_TEXT,
+          }}
+        >
+          wind {facts.windSpeed} {facts.windDirection} · {facts.windState}
+        </p>
+      ) : null}
+      <div className="coast-chips">
+        {hour === undefined
+          ? null
+          : surfChips(hour).map((chip) => (
+              <GlassChip key={chip.label} value={chip.value} label={chip.label} />
+            ))}
+        {extraChips.map((chip) =>
+          chip === undefined ? null : (
+            <GlassChip key={chip.label} value={chip.value} label={chip.label} />
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function EiriHero({
   board,
   spotName,
@@ -260,90 +521,12 @@ export function EiriHero({
       >
         {!veiled && <NightStars scene={scene} />}
         {/* sun / moon */}
-        <div
-          aria-hidden
-          data-testid="eiri-disc"
-          data-disc={scene.disc}
-          style={{
-            position: 'absolute',
-            left: scene.phase === 'day' ? '76%' : '50%',
-            bottom: discLiftPx(scene),
-            visibility: moonlit && discTopPx(scene) <= 0 ? 'hidden' : undefined,
-            width: DISC_DIAMETER_PX[scene.disc],
-            height: DISC_DIAMETER_PX[scene.disc],
-            transform: 'translateX(-50%)',
-            borderRadius: '50%',
-            background: scene.disc === 'sun' ? '#FFE3AD' : 'transparent',
-            filter: scene.disc === 'sun' ? 'blur(0.5px)' : undefined,
-            boxShadow:
-              scene.disc === 'sun'
-                ? `0 0 ${24 + scene.glow * 30}px ${6 + scene.glow * 8}px rgba(255, 210, 140, ${
-                    0.3 + scene.glow * 0.4
-                  })`
-                : `0 0 18px 4px rgba(220, 228, 240, ${0.1 + scene.moon.illumination * 0.3})`,
-            opacity: (scene.phase === 'day' ? 0.55 : 1) * (veiled ? 0.25 : 1),
-          }}
-        >
-          {scene.disc === 'moon' ? <MoonFace moon={scene.moon} /> : null}
-        </div>
-        {landmark && (
-          <svg
-            aria-hidden
-            data-landmark={landmark.name}
-            viewBox="0 0 180 52"
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              [landmark.side]: 0,
-              width: 'min(39%, 195px)',
-              display: 'block',
-              opacity: veiled ? 0.58 : 0.87,
-            }}
-          >
-            <path d={landmark.path} fillRule="evenodd" fill={moonlit ? '#040c16' : scene.water} />
-          </svg>
-        )}
+        <SkyDisc scene={scene} veiled={veiled} />
+        {landmark && <Landmark landmark={landmark} scene={scene} veiled={veiled} />}
         <WeatherSky weather={weather} night={moonlit} />
-        <div
-          aria-hidden
-          style={{
-            position: 'absolute',
-            inset: 0,
-            pointerEvents: 'none',
-            opacity: backdrop.opacity,
-            background: `linear-gradient(${backdrop.colour} calc(100% - 70px), transparent calc(100% - 12px))`,
-          }}
-        />
+        <TextBackdrop backdrop={backdrop} />
         {/* horizon line + glow */}
-        {moonlit ? (
-          <div
-            aria-hidden
-            data-testid="night-horizon"
-            style={{
-              position: 'absolute',
-              inset: 'auto 0 0',
-              height: HORIZON_FADE_PX,
-              background: `linear-gradient(transparent, ${scene.water} 90%)`,
-            }}
-          />
-        ) : (
-          <div
-            aria-hidden
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 1,
-              zIndex: 1,
-              background: 'rgba(255, 236, 200, 0.9)',
-              boxShadow: `0 0 ${18 + scene.glow * 26}px ${2 + scene.glow * 6}px rgba(232, 163, 61, ${
-                0.15 + scene.glow * 0.45
-              })`,
-              opacity: 0.35 + scene.glow * 0.65,
-            }}
-          />
-        )}
+        <Horizon scene={scene} />
 
         <div
           style={{
@@ -360,121 +543,24 @@ export function EiriHero({
               {night}
             </div>
           ) : (
-            <div className="tonnta-surface-in" style={{ textAlign: 'center', marginTop: 10 }}>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  letterSpacing: '0.3em',
-                  textTransform: 'uppercase',
-                  color: scene.phase === 'day' ? scene.text : '#FFE0AA',
-                }}
-              >
-                Tonnta · Waves now
-              </p>
-              <h1
-                style={{
-                  margin: '2px 0 0',
-                  fontFamily: "'Clash Display', sans-serif",
-                  fontWeight: 600,
-                  fontSize: 'clamp(60px, 20vw, 76px)',
-                  lineHeight: 1,
-                  letterSpacing: '-0.015em',
-                  color: scene.text,
-                  textShadow: `0 0 60px rgba(232, 163, 61, ${(0.2 + scene.glow * 0.25).toFixed(2)})`,
-                }}
-              >
-                <span className="tonnta-visually-hidden">{spotName} surf conditions: waves </span>
-                {facts.waveHeight}
-              </h1>
-              <p
-                style={{
-                  margin: '10px auto 0',
-                  maxWidth: 300,
-                  fontFamily: "'Spline Sans Mono', monospace",
-                  fontSize: 13,
-                  lineHeight: 1.5,
-                  color: scene.textMuted,
-                }}
-              >
-                period {facts.wavePeriod} · gusts {facts.windGust} · sea {facts.seaTemp}
-              </p>
-              {tag !== undefined ? (
-                <p style={{ margin: '16px 0 0', fontSize: 12, color: scene.textMuted }}>
-                  Board{' '}
-                  <em
-                    style={{
-                      fontStyle: 'normal',
-                      marginLeft: 6,
-                      background: theme.tokens.accent,
-                      color: theme.tokens.accentContrast,
-                      fontFamily: "'Clash Display', sans-serif",
-                      fontWeight: 600,
-                      fontSize: 14,
-                      padding: '8px 18px',
-                      borderRadius: 999,
-                    }}
-                  >
-                    {tag}
-                  </em>
-                </p>
-              ) : null}
-            </div>
+            <DayWords
+              scene={scene}
+              spotName={spotName}
+              facts={facts}
+              tag={tag}
+              tokens={theme.tokens}
+            />
           )}
-          <div style={{ marginTop: 12 }}>
-            {' '}
-            {weather && (
-              <div className="coast-label" style={{ color: scene.text }}>
-                Forecast · {weather.label}
-              </div>
-            )}
-            {moonlit && (
-              <div className="coast-label" style={{ color: scene.text }}>
-                {moonPhaseLabel(scene.moon)}
-              </div>
-            )}
-          </div>
+          <SkyLabels scene={scene} weather={weather} />
         </div>
       </div>
 
       {night !== undefined ? null : (
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 2,
-            maxWidth: 720,
-            margin: '0 auto',
-            padding: '12px 12px 0',
-          }}
-        >
-          {hour !== undefined ? (
-            <p
-              style={{
-                margin: '0 0 12px',
-                textAlign: 'center',
-                fontFamily: "'Spline Sans Mono', monospace",
-                fontSize: 11,
-                letterSpacing: '0.06em',
-                color: WATER_TEXT,
-              }}
-            >
-              wind {facts.windSpeed} {facts.windDirection} · {facts.windState}
-            </p>
-          ) : null}
-          <div className="coast-chips">
-            {hour === undefined
-              ? null
-              : surfChips(hour).map((chip) => (
-                  <GlassChip key={chip.label} value={chip.value} label={chip.label} />
-                ))}
-            {[buoyChip(buoy, now), tideChip(nextTideAfter(tides, now), timezone)].map((chip) =>
-              chip === undefined ? null : (
-                <GlassChip key={chip.label} value={chip.value} label={chip.label} />
-              )
-            )}
-          </div>
-        </div>
+        <WaterFacts
+          hour={hour}
+          facts={facts}
+          extraChips={[buoyChip(buoy, now), tideChip(nextTideAfter(tides, now), timezone)]}
+        />
       )}
 
       <div aria-hidden className="coast-bands" style={{ height: COAST_HEIGHT }}>

@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing } from 'react-native';
 
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BUOY_WATER, buoyMotion, coastArt } from '@tonnta/data';
 import type { WaterMark } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
+import { YStack } from '@tonnta/ui';
 
 const rhythms = {
   buoy: { duration: 0, delay: 0, period: 0 },
@@ -119,6 +120,16 @@ const positions = { buoy: '75%', seal: '24%', porpoise: '45%' } satisfies Record
 function Figure({ kind, night, still, hour }: FigureProps) {
   const motion = buoyMotion(hour);
   const progress = useCycle(kind, still, motion.duration);
+  return <FigureArt kind={kind} night={night} transform={movement(kind, progress, motion)} />;
+}
+
+interface FigureArtProps {
+  kind: Kind;
+  night: boolean;
+  transform: ReturnType<typeof movement>;
+}
+
+function FigureArt({ kind, night, transform }: FigureArtProps) {
   return (
     <Animated.View
       testID={`coast-${kind}`}
@@ -127,7 +138,7 @@ function Figure({ kind, night, still, hour }: FigureProps) {
         left: positions[kind],
         marginLeft: -32,
         bottom: -48,
-        transform: movement(kind, progress, motion),
+        transform,
       }}
     >
       <Svg width={64} height={96} viewBox="-32 -48 64 96">
@@ -149,7 +160,7 @@ export function CoastLife({ hour, night, still, storm }: CoastLifeProps) {
   return (
     <>
       <WaterMarks marks={BUOY_WATER.slice(0, 1)} />
-      <View style={styles.waterline}>
+      <YStack position="absolute" left={0} right={0} bottom={35} height={94} overflow="hidden">
         <Figure hour={hour} kind="buoy" night={night} still={still} />
         {still || storm ? null : (
           <>
@@ -157,7 +168,7 @@ export function CoastLife({ hour, night, still, storm }: CoastLifeProps) {
             <Figure kind="porpoise" night={night} still={still} />
           </>
         )}
-      </View>
+      </YStack>
       <WaterMarks marks={BUOY_WATER.slice(1)} />
     </>
   );
@@ -166,24 +177,12 @@ export function CoastLife({ hour, night, still, storm }: CoastLifeProps) {
 /** Drawn outside the waterline's clip, which hides whatever dips under the surface. */
 function WaterMarks({ marks }: { marks: WaterMark[] }) {
   return (
-    <View style={styles.buoyWater}>
+    <YStack position="absolute" left="75%" marginLeft={-32} bottom={35 - 48}>
       <Svg width={64} height={96} viewBox="-32 -48 64 96">
         {marks.map(({ d, fill, opacity }) => (
           <Path key={d} d={d} fill={fill} opacity={opacity} />
         ))}
       </Svg>
-    </View>
+    </YStack>
   );
 }
-
-const styles = StyleSheet.create({
-  waterline: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 35,
-    height: 94,
-    overflow: 'hidden',
-  },
-  buoyWater: { position: 'absolute', left: '75%', marginLeft: -32, bottom: 35 - 48 },
-});
