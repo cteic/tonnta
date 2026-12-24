@@ -8,7 +8,12 @@
     "build:watch": {},
     "lint": {},
     "lint:fix": {},
-    "test:unit": {},
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "test:unit": {
+      "dependsOn": ["transit"]
+    },
     "test:coverage": {},
     "typecheck": {},
     "check:all": {

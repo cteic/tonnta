@@ -1,7 +1,50 @@
+import type { ReactElement, ReactNode } from 'react';
+import { createElement, isValidElement } from 'react';
+
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { getSpot, solarScene } from '@tonnta/data';
 
 import { OPEN_METEO_CREDIT_LINKS } from '../lib/open-meteo-credit';
+
+interface DrawnProps {
+  testID?: string;
+  accessibilityRole?: string;
+  onPress?: () => void;
+  children?: ReactNode;
+}
+
+const { openURL } = vi.hoisted(() => ({ openURL: vi.fn(() => Promise.resolve()) }));
+
+vi.mock('react-native', () => ({ Linking: { openURL }, Pressable: 'Pressable' }));
+vi.mock('@tonnta/ui', () => ({
+  colors: { seaMarginal: '#000000' },
+  Text: 'Text',
+  XStack: 'XStack',
+  YStack: 'YStack',
+}));
+vi.mock('./eiri-sky', () => ({
+  EiriSea: 'EiriSea',
+  EiriSky: 'EiriSky',
+  SEA_BANDS_TALL: 0,
+  WATER_TEXT: '#ffffff',
+  WATER_TEXT_MUTED: '#cccccc',
+}));
+
+const { SurfHero } = await import('./surf-hero');
+
+function isComponent(type: unknown): type is (props: DrawnProps) => ReactNode {
+  return typeof type === 'function';
+}
+
+/** Every native element a node draws, with its own components called through. */
+function drawn(node: ReactNode): ReactElement<DrawnProps>[] {
+  if (Array.isArray(node)) return node.flatMap(drawn);
+  if (!isValidElement<DrawnProps>(node)) return [];
+  if (isComponent(node.type)) return drawn(node.type(node.props));
+  return [node, ...drawn(node.props.children)];
+}
 
 const hero = readFileSync(new URL('./surf-hero.tsx', import.meta.url), 'utf8');
 const outlook = readFileSync(new URL('./native-surf-forecast.tsx', import.meta.url), 'utf8');
@@ -26,8 +69,32 @@ describe('Native surf facts presentation', () => {
       'https://open-meteo.com/',
       'https://creativecommons.org/licenses/by/4.0/',
     ]);
-    expect(hero).toContain('<ForecastSource spot={spot} loadedAt={loadedAt} />');
-    expect(hero).toContain('Linking.openURL(link.url)');
+    const spot = getSpot('donabate');
+    if (spot === undefined) throw new Error('The Donabate spot is missing');
+    const loadedAt = Date.parse('2026-06-21T12:00:00Z');
+    const elements = drawn(
+      createElement(SurfHero, {
+        spot,
+        scene: solarScene(new Date(loadedAt), spot.latitude, spot.longitude),
+        current: undefined,
+        dark: false,
+        sunrise: undefined,
+        firstLight: undefined,
+        buoy: undefined,
+        now: loadedAt,
+        nextTide: undefined,
+        loadedAt,
+      })
+    );
+    for (const link of OPEN_METEO_CREDIT_LINKS) {
+      const drawnLink = elements.find((element) => element.props.testID === link.testID);
+      expect(drawnLink?.type, link.testID).toBe('Pressable');
+      expect(drawnLink?.props.accessibilityRole).toBe('link');
+      expect(drawn(drawnLink).map((element) => element.props.children)).toContain(link.label);
+      drawnLink?.props.onPress?.();
+      expect(openURL).toHaveBeenLastCalledWith(link.url);
+    }
+    expect(openURL).toHaveBeenCalledTimes(OPEN_METEO_CREDIT_LINKS.length);
   });
 
   it('gives the same time and measured forecast facts to screen readers as the day drawer displays', () => {
