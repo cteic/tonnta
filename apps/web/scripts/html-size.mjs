@@ -81,19 +81,44 @@ function freePort() {
   });
 }
 
+/** Fails when another process, such as an earlier `--serve` run, already holds the port. */
+function assertPortFree(port) {
+  return new Promise((done, fail) => {
+    const probe = createServer();
+    probe.once('error', () => {
+      fail(new Error(`Port ${port} is in use. Stop the process that holds it, or pick another.`));
+    });
+    probe.listen(port, '127.0.0.1', () => {
+      probe.close(() => {
+        done();
+      });
+    });
+  });
+}
+
 async function fetchWhenReady(url, server) {
   const deadline = Date.now() + 60_000;
+  const late = new Error(`${url} did not answer within 60 seconds`);
   for (;;) {
     if (server.exitCode !== null) throw new Error('next start exited. Build the app first.');
-    const response = await fetch(url).catch(() => undefined);
-    if (response?.ok === true) return response.text();
+    const left = deadline - Date.now();
+    if (left <= 0) throw late;
+    // One deadline covers the request and the body, so a stalled server cannot hold the check open.
+    const signal = AbortSignal.timeout(left);
+    const response = await fetch(url, { signal }).catch(() => undefined);
+    if (response?.ok === true) {
+      return response.text().catch(() => {
+        throw late;
+      });
+    }
     if (response !== undefined) throw new Error(`${url} answered HTTP ${response.status}`);
-    if (Date.now() > deadline) throw new Error(`${url} did not answer within 60 seconds`);
+    if (Date.now() > deadline) throw late;
     await new Promise((wake) => setTimeout(wake, 500));
   }
 }
 
 const port = Number(process.env.HTML_SIZE_PORT ?? (await freePort()));
+await assertPortFree(port);
 const nextBin = createRequire(resolve(appDir, 'package.json')).resolve('next/dist/bin/next');
 const stub = pathToFileURL(resolve(here, 'html-size-stub.mjs')).href;
 const server = spawn(

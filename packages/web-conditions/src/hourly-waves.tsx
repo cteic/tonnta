@@ -25,6 +25,8 @@ import {
 import type { HourlyConditions, TideEvent } from '@tonnta/types';
 import { useAppTheme } from '@tonnta/web-shell';
 
+import { thousandths } from './format';
+
 const COLUMN = 52;
 const CRESTS = { width: COLUMN, height: 72 };
 const TIDE = { width: COLUMN, height: 44 };
@@ -48,10 +50,6 @@ function TurnedArrow({ degrees, shape }: TurnedArrowProps) {
       <use href={shape} transform={`rotate(${degrees} 8 8)`} />
     </svg>
   );
-}
-
-function thousandths(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }
 
 /** Every forecast hour as waves drawn to height, with their direction, energy, wind and tide. */
