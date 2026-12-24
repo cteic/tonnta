@@ -1,0 +1,33 @@
+{
+  "spotId": "donabate",
+  "generatedAt": "2026-12-09T11:55:00.000Z",
+  "hours": [
+    {
+      "time": "2026-12-09T12:00:00Z",
+      "waveHeightM": 0.9,
+      "wavePeriodS": 6.2,
+      "waveDirectionDeg": 200,
+      "primarySwell": {
+        "heightM": 0.6,
+        "periodS": 9.1,
+        "directionDeg": 230
+      },
+      "secondarySwell": {
+        "heightM": 0.2,
+        "periodS": 12,
+        "directionDeg": 280
+      },
+      "windWaves": {
+        "heightM": 0.5,
+        "periodS": 3.1,
+        "directionDeg": 190
+      },
+      "windSpeedKmh": 12,
+      "windGustKmh": 20,
+      "windDirectionDeg": 250,
+      "windState": "offshore",
+      "seaTempC": 10.4,
+      "weatherCode": 3
+    }
+  ]
+}

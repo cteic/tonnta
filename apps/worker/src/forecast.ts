@@ -22,12 +22,17 @@ function cacheKey(spotId: string, now: number): string {
 async function readCached(
   cache: ConditionsCache,
   key: string,
-  spotId: string
+  spotId: string,
+  now: number
 ): Promise<ForecastPayload | undefined> {
   try {
     const raw = await cache.get(key);
     if (raw === null) return undefined;
-    return parseForecastPayload(JSON.parse(raw), spotId);
+    const payload = parseForecastPayload(JSON.parse(raw), spotId);
+    if (payload === undefined) return undefined;
+    // The store is asked to drop an answer after CACHE_TTL_S. One that outlives it is not served.
+    const ageMs = now - Date.parse(payload.generatedAt);
+    return ageMs >= 0 && ageMs < CACHE_TTL_S * 1000 ? payload : undefined;
   } catch {
     return undefined;
   }
@@ -41,7 +46,7 @@ export async function forecastPayload(
   fetchImpl: typeof fetch = fetch
 ): Promise<ForecastPayload> {
   const key = cacheKey(spot.id, now);
-  const cached = await readCached(cache, key, spot.id);
+  const cached = await readCached(cache, key, spot.id, now);
   if (cached !== undefined) return cached;
 
   const hours = await fetchHourlyConditions(spot, fetchImpl, { includeSwells: true });

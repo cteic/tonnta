@@ -123,10 +123,11 @@ export type { HourlyConditionsOptions } from './sources/open-meteo';
 export {
   FORECAST_PROXY_TIMEOUT_MS,
   fetchForecastFromWorker,
+  forecastReadAt,
   parseForecastPayload,
   parseHourlyConditions,
 } from './sources/forecast-proxy';
-export type { ForecastPayload } from './sources/forecast-proxy';
+export type { ForecastPayload, WorkerForecast } from './sources/forecast-proxy';
 export { fetchBuoyObservation, fetchTideEvents, fetchTideGaugeReadings } from './sources/erddap';
 export { SLACK_THRESHOLD_M, readingsAfter, tideTrend } from './tide-gauge';
 export { isRecord, isNumberArray, isStringArray, asFiniteNumber } from './guards';
