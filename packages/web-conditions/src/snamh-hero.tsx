@@ -104,7 +104,7 @@ export function SnamhHero({
               color: isGreat ? tokens.accent : tokens.text,
             }}
           >
-            <span className="tonnta-visually-hidden">Sea swimming forecast — </span>
+            <span className="tonnta-visually-hidden">Sea swimming forecast: </span>
             {label?.english}
           </h1>
           <p
@@ -138,7 +138,7 @@ export function SnamhHero({
               >
                 {hour.waveHeightM.toFixed(1)}m sea · {WIND_STATE_LABEL[hour.windState]}{' '}
                 {Math.round(hour.windSpeedKmh)}km/h {compassPoint(hour.windDirectionDeg)}
-                {swim.nearHighTide ? ' · gar do lán mara — near high tide' : ''}
+                {swim.nearHighTide ? ' · gar do lán mara, near high tide' : ''}
               </span>
             ) : null}
           </div>
@@ -160,7 +160,7 @@ export function SnamhHero({
                 color: tokens.text,
               }}
             >
-              Bathing restriction in place at {waterQuality?.beachName} — EPA notice
+              Bathing restriction in place at {waterQuality?.beachName}. EPA notice
               {waterQuality?.startDate !== undefined ? ` since ${waterQuality.startDate}` : ''}.
             </p>
           ) : null}

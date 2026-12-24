@@ -234,7 +234,7 @@ export async function handleRestore(
       await sender.send(
         body.email,
         'Restore Tonnta Pro on this device',
-        `Open this link on the device you want alerts on (valid 15 minutes):\n\n${link}\n\nIf you didn't request this, ignore it — nothing changes.`
+        `Open this link on the device you want alerts on (valid 15 minutes):\n\n${link}\n\nIf you didn't request this, ignore it. Nothing changes.`
       );
     } catch (error) {
       // A failed send must not change the reply, or the reply reveals who has bought.
@@ -260,7 +260,7 @@ export async function handleConfirm(
   if (token.length === 0 || endpoint.length === 0) {
     return json({ error: 'token and endpoint are required' }, 400);
   }
-  const expired = () => json({ error: 'That link has expired — request a fresh one.' }, 400);
+  const expired = () => json({ error: 'That link has expired. Request a fresh one.' }, 400);
 
   const row = await env.DB.prepare(
     'SELECT token, email, expires_at, used_at FROM magic_tokens WHERE token = ?1'

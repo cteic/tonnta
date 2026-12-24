@@ -11,7 +11,7 @@ export default function ProScreen() {
     <PlaceholderScreen
       eyebrow="Tonnta Pro"
       title="Get pinged when it's on"
-      description="Alerts when the waves and wind line up, hourly detail and more spots — one small yearly fee."
+      description="Alerts when the waves and wind line up, hourly detail and more spots, for one small yearly fee."
     />
   );
 }

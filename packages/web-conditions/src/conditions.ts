@@ -157,7 +157,7 @@ export async function loadSpotConditions(
   const buoy = buoyResult.status === 'fulfilled' ? buoyResult.value : undefined;
   // A failed fetch and a buoy with no reading in its window read the same to a surfer.
   if (spot.buoyStationId !== undefined && buoy === undefined) {
-    warnings.push("The buoy hasn't reported — forecast only.");
+    warnings.push("The buoy hasn't reported. Forecast only.");
   }
 
   const waterQuality =

@@ -129,7 +129,7 @@ export function assessHour(
   if (isOn(windState) && windSpeedKmh > resolved.blownOnshoreKmh) {
     return {
       verdict: 'blown',
-      reason: `Onshore ${Math.round(windSpeedKmh)}km/h has it blown out — save it for another day.`,
+      reason: `Onshore ${Math.round(windSpeedKmh)}km/h has it blown out. Save it for another day.`,
     };
   }
 
@@ -139,12 +139,12 @@ export function assessHour(
       return {
         verdict: 'flat',
         board,
-        reason: 'Flat and glassy — no surf, but a lovely SUP.',
+        reason: 'Flat and glassy. No surf, but a lovely SUP.',
       };
     }
     return {
       verdict: 'flat',
-      reason: `Under ${formatWave(resolved.flatBelowM)} — nothing to ride today.`,
+      reason: `Under ${formatWave(resolved.flatBelowM)}. Nothing to ride today.`,
     };
   }
 
@@ -174,7 +174,7 @@ export function assessHour(
     const windWord = isOff(windState) ? 'clean' : 'manageable';
     const result: VerdictResult = {
       verdict: 'go',
-      reason: `${formatWave(waveHeightM)} at ${Math.round(hour.wavePeriodS)}s and the wind is ${windWord} — worth going down.`,
+      reason: `${formatWave(waveHeightM)} at ${Math.round(hour.wavePeriodS)}s and the wind is ${windWord}. Worth going down.`,
     };
     if (board !== undefined) {
       result.board = board;
@@ -185,7 +185,7 @@ export function assessHour(
   if (rideable) {
     const result: VerdictResult = {
       verdict: 'maybe',
-      reason: `${formatWave(waveHeightM)} showing but ${Math.round(windSpeedKmh)}km/h ${windState} wind — could be messy.`,
+      reason: `${formatWave(waveHeightM)} showing but ${Math.round(windSpeedKmh)}km/h ${windState} wind: could be messy.`,
     };
     const board = pickBoard(hour);
     if (board !== undefined) {
@@ -196,6 +196,6 @@ export function assessHour(
 
   return {
     verdict: 'maybe',
-    reason: `${formatWave(waveHeightM)} — borderline; take the foamie if you're passing anyway.`,
+    reason: `${formatWave(waveHeightM)}: borderline; take the foamie if you're passing anyway.`,
   };
 }

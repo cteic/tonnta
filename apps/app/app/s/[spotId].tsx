@@ -19,7 +19,7 @@ export default function SpotScreen() {
         description={
           spotId === undefined
             ? 'No spot was named in the address.'
-            : `No spot called "${spotId}" yet — Donabate is the only one so far.`
+            : `No spot called "${spotId}" yet. Donabate is the only one so far.`
         }
       />
     );
@@ -29,7 +29,7 @@ export default function SpotScreen() {
     <PlaceholderScreen
       eyebrow={spot.irishName !== undefined ? `${spot.irishName} · ${spot.region}` : spot.region}
       title={spot.name}
-      description={`Faces ${spot.facing}° — the full spot screen with tides, buoy and hourly detail lands next.`}
+      description={`Faces ${spot.facing}°. The full spot screen with tides, buoy and hourly detail lands next.`}
     />
   );
 }

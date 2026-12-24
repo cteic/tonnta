@@ -1,18 +1,19 @@
 import { withTamagui } from '@tamagui/next-plugin';
 
+import { contentSecurityPolicy } from './src/lib/content-security-policy.js';
+
+// The one API worker the browser calls: alerts and swell map data.
+// Keep the default in step with ALERTS_URL in src/lib/site.ts.
+const WORKER_ORIGIN = new URL(
+  process.env.NEXT_PUBLIC_ALERTS_URL ?? 'https://tonnta-worker.pete-9c4.workers.dev'
+).origin;
+
+const CSP = contentSecurityPolicy({
+  development: process.env.NODE_ENV === 'development',
+  connectOrigins: [WORKER_ORIGIN],
+});
+
 /** @type {import('next').NextConfig} */
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://*.workers.dev https://cloudflareinsights.com http://localhost:* ws://localhost:*",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "worker-src 'self'",
-].join('; ');
 
 const nextConfig = {
   transpilePackages: [
