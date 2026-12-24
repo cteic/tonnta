@@ -1,5 +1,5 @@
-/** Waits between attempts, in milliseconds. Four attempts in all. */
-export const RETRY_WAITS_MS: readonly number[] = [5_000, 20_000, 60_000];
+/** Waits between attempts, in milliseconds. Five attempts in all. */
+export const RETRY_WAITS_MS: readonly number[] = [5_000, 20_000, 60_000, 180_000];
 
 /** A failure that another attempt will not fix, such as HTTP 404. */
 export class PermanentError extends Error {}
