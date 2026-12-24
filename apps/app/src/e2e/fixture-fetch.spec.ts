@@ -43,8 +43,15 @@ describe('createFixtureFetch', () => {
   });
 
   it('serves the worker forecast for the requested spot', async () => {
-    const hours = await fetchForecastFromWorker(donabate(), FORECAST_URL, fixtureFetch);
+    const { hours, readAt } = await fetchForecastFromWorker(
+      donabate(),
+      FORECAST_URL,
+      fixtureFetch,
+      undefined,
+      NOW
+    );
 
+    expect(readAt).toBe(NOW);
     expect(currentHourOf(hours, NOW)?.time).toBe('2027-03-04T15:00:00Z');
   });
 
