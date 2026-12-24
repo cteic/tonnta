@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
+import type { CSSProperties } from 'react';
+import { useId, useRef } from 'react';
 
 import {
   CREST_PATH,
@@ -38,14 +39,19 @@ interface HourlyWavesProps {
 
 interface TurnedArrowProps {
   degrees: number;
+  shape: string;
 }
 
-function TurnedArrow({ degrees }: TurnedArrowProps) {
+function TurnedArrow({ degrees, shape }: TurnedArrowProps) {
   return (
-    <svg width="11" height="11" viewBox="0 0 16 16" style={{ marginRight: 3 }}>
-      <path d="M8 1 13 14 8 11 3 14Z" fill="currentColor" transform={`rotate(${degrees} 8 8)`} />
+    <svg className="arrow" width="11" height="11" viewBox="0 0 16 16">
+      <use href={shape} transform={`rotate(${degrees} 8 8)`} />
     </svg>
   );
+}
+
+function thousandths(value: number): number {
+  return Math.round(value * 1000) / 1000;
 }
 
 /** Every forecast hour as waves drawn to height, with their direction, energy, wind and tide. */
@@ -55,6 +61,12 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
   } = useAppTheme();
   const colours = waveColours(hero === 'cairt' || hero === 'postaer');
   const strip = useRef<HTMLDivElement>(null);
+  // Each repeated shape is written once and drawn in every column with <use>.
+  // useId can contain characters a url(#id) reference cannot.
+  const shapeId = `waves-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const crestShape = `#${shapeId}-crest`;
+  const arrowShape = `#${shapeId}-arrow`;
+  const badgeShape = `#${shapeId}-badge`;
   const { hours, scaleM, selected, selectedIndex, select, tide } = useHourlyWaves(
     forecast,
     tides,
@@ -75,6 +87,17 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
       el.scrollLeft = left + COLUMN - el.clientWidth;
     }
   }
+
+  const stripStyle: CSSProperties & Record<`--waves-${string}`, string> = {
+    '--waves-soft': tokens.textSoft,
+    '--waves-energy': colours.energy,
+    '--waves-tide': colours.tide,
+    '--waves-wind-text': colours.windText,
+    display: 'flex',
+    overflowX: 'auto',
+    overscrollBehaviorX: 'contain',
+    margin: '12px 0 0',
+  };
 
   return (
     <section
@@ -107,8 +130,19 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
           <p style={{ margin: '4px 0 0', fontSize: 13, color: colours.tide }}>{selectedTide}</p>
         )}
       </div>
+      <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
+        <defs>
+          <g id={crestShape.slice(1)}>
+            <path d={CREST_PATH} opacity={0.85} />
+            <path d={FOAM_PATH} fill={colours.foam} />
+          </g>
+          <path id={arrowShape.slice(1)} d="M8 1 13 14 8 11 3 14Z" fill="currentColor" />
+          <path id={badgeShape.slice(1)} d={WIND_BADGE_PATH} fill={colours.wind} />
+        </defs>
+      </svg>
       <div
         ref={strip}
+        className="tonnta-waves"
         role="slider"
         tabIndex={0}
         aria-label="Hourly waves, energy, wind and tide"
@@ -119,12 +153,7 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
           .filter(Boolean)
           .join(' ')}
         data-testid="hourly-waves"
-        style={{
-          display: 'flex',
-          overflowX: 'auto',
-          overscrollBehaviorX: 'contain',
-          margin: '12px 0 0',
-        }}
+        style={stripStyle}
         onKeyDown={(event) => {
           const steps = new Map([
             ['ArrowLeft', -1],
@@ -154,87 +183,64 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
               aria-hidden="true"
               onClick={() => choose(index)}
               style={{
-                flex: `0 0 ${COLUMN}px`,
-                boxSizing: 'border-box',
-                minWidth: 0,
-                textAlign: 'center',
-                fontSize: 12,
-                lineHeight: '20px',
-                cursor: 'pointer',
-                borderLeft: `1px solid ${hour.dayLabel === undefined ? 'transparent' : tokens.border}`,
+                borderLeftColor: hour.dayLabel === undefined ? undefined : tokens.border,
                 background: index === selectedIndex ? tokens.accentSoftBg : undefined,
               }}
             >
-              <div style={{ height: 20, whiteSpace: 'nowrap', fontWeight: 600 }}>
-                {hour.dayLabel}
-              </div>
-              <div style={{ color: tokens.textSoft }}>{words.clock}</div>
+              <div className="day">{hour.dayLabel}</div>
+              <div className="soft">{words.clock}</div>
               <svg
                 width={CRESTS.width}
                 height={CRESTS.height}
                 viewBox={`0 0 ${CRESTS.width} ${CRESTS.height}`}
-                style={{ display: 'block' }}
               >
                 {crestsFor(hour.conditions, scaleM, CRESTS).map((crest) => (
-                  <g
+                  <use
                     key={crest.tone}
-                    transform={`translate(${crest.x} ${crest.y}) scale(${crest.width} ${crest.height})`}
-                  >
-                    <path d={CREST_PATH} fill={colours[crest.tone]} opacity={0.85} />
-                    <path d={FOAM_PATH} fill={colours.foam} />
-                  </g>
+                    href={crestShape}
+                    fill={colours[crest.tone]}
+                    transform={`translate(${thousandths(crest.x)} ${thousandths(crest.y)}) scale(${thousandths(crest.width)} ${thousandths(crest.height)})`}
+                  />
                 ))}
               </svg>
-              <div style={{ fontWeight: 600 }}>{words.height}</div>
+              <div className="strong">{words.height}</div>
               <div>
                 {words.waveArrowDeg === undefined ? null : (
-                  <TurnedArrow degrees={words.waveArrowDeg} />
+                  <TurnedArrow degrees={words.waveArrowDeg} shape={arrowShape} />
                 )}
                 {words.waveFrom}
               </div>
-              <div style={{ color: colours.energy, fontWeight: 600 }}>{words.energy}</div>
+              <div className="energy">{words.energy}</div>
               <svg
+                className="wind"
                 width="38"
                 height="38"
                 viewBox={`0 0 ${WIND_BADGE_SIZE} ${WIND_BADGE_SIZE}`}
-                style={{ display: 'block', margin: '4px auto 0' }}
               >
                 {words.windArrowDeg === undefined ? null : (
-                  <path
-                    d={WIND_BADGE_PATH}
-                    fill={colours.wind}
-                    transform={`rotate(${words.windArrowDeg} 20 20)`}
-                  />
+                  <use href={badgeShape} transform={`rotate(${words.windArrowDeg} 20 20)`} />
                 )}
                 <text
                   x="20"
                   y="24.5"
-                  textAnchor="middle"
-                  fontSize="13"
-                  fontWeight="700"
-                  fill={words.windArrowDeg === undefined ? tokens.textSoft : colours.windText}
+                  style={words.windArrowDeg === undefined ? { fill: tokens.textSoft } : undefined}
                 >
                   {words.wind}
                 </text>
               </svg>
               <div>{words.windFrom}</div>
-              <div
-                style={{ height: 20, fontSize: 11, whiteSpace: 'nowrap', color: tokens.textSoft }}
-              >
-                {words.windState}
-              </div>
+              <div className="state">{words.windState}</div>
               {tideColumn === undefined ? null : (
-                <div style={{ color: colours.tide, whiteSpace: 'nowrap' }}>
+                <div className="tide">
                   <svg
                     width={TIDE.width}
                     height={TIDE.height}
                     viewBox={`0 0 ${TIDE.width} ${TIDE.height}`}
-                    style={{ display: 'block', marginTop: 6 }}
                   >
-                    <path d={tideColumn.area} fill={colours.tide} opacity={0.2} />
-                    <path d={tideColumn.line} fill="none" stroke={colours.tide} strokeWidth="2" />
+                    <path d={tideColumn.area} />
+                    <path d={tideColumn.line} />
                     {tideColumn.marks.map(({ x, y, mark: { time } }) => (
-                      <circle key={time} cx={x} cy={y} r="3.5" fill={colours.tide} />
+                      <circle key={time} cx={x} cy={y} r="3.5" />
                     ))}
                     {index === 0 && now >= hour.timeMs ? (
                       <path
@@ -243,8 +249,8 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
                       />
                     ) : null}
                   </svg>
-                  <div style={{ height: 20, fontWeight: 600 }}>{markWords?.clock}</div>
-                  <div style={{ height: 20 }}>{markWords?.height}</div>
+                  <div className="strong">{markWords?.clock}</div>
+                  <div>{markWords?.height}</div>
                 </div>
               )}
             </div>

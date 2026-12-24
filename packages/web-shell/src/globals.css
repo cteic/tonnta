@@ -202,6 +202,77 @@ a {
 [data-testid='hourly-waves']:focus-visible {
   outline-color: currentColor;
 }
+/* The hour by hour strip repeats one column per forecast hour. Its styles
+   live here once; the component sets the theme colours as --waves-* on the strip. */
+.tonnta-waves > div {
+  flex: 0 0 52px;
+  box-sizing: border-box;
+  min-width: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+  border-left: 1px solid transparent;
+}
+.tonnta-waves > div > svg,
+.tonnta-waves .tide svg {
+  display: block;
+}
+.tonnta-waves .arrow {
+  margin-right: 3px;
+}
+.tonnta-waves .day {
+  height: 20px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.tonnta-waves .soft {
+  color: var(--waves-soft);
+}
+.tonnta-waves .strong {
+  font-weight: 600;
+}
+.tonnta-waves .energy {
+  color: var(--waves-energy);
+  font-weight: 600;
+}
+.tonnta-waves .wind {
+  margin: 4px auto 0;
+}
+.tonnta-waves text {
+  text-anchor: middle;
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--waves-wind-text);
+}
+.tonnta-waves .state {
+  height: 20px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--waves-soft);
+}
+.tonnta-waves .tide {
+  color: var(--waves-tide);
+  white-space: nowrap;
+}
+.tonnta-waves .tide svg {
+  margin-top: 6px;
+}
+.tonnta-waves .tide div {
+  height: 20px;
+}
+.tonnta-waves .tide path:nth-child(1) {
+  fill: currentColor;
+  opacity: 0.2;
+}
+.tonnta-waves .tide path:nth-child(2) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.tonnta-waves .tide circle {
+  fill: currentColor;
+}
 .tonnta-peak {
   font:
     600 20px/1.2 'Clash Display',
