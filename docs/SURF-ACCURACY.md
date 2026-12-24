@@ -90,3 +90,57 @@ wire payloads (including reason text) and widget projections. Human-readable
 reasons are currently prose, not stable machine-readable reason codes. Versioned
 reason codes and forecast evidence/profile metadata in the public payload remain
 follow-up contract work; this baseline does not claim that work is complete.
+
+## Measured accuracy against the buoys
+
+`.github/workflows/forecast-accuracy.yml` runs at 00:07, 06:07, 12:07 and 18:07
+UTC from `dev`. The code is in `scripts/forecast-accuracy/`. Each run does three
+things.
+
+1. **Saves a snapshot.** It stores the raw Open-Meteo wave and wind forecasts,
+   seven days ahead, for the four reporting buoys (M2, M3, M5, M6) and every
+   Irish spot. It asks for six wave models: Best Match, which Tonnta uses,
+   and `meteofrance_wave`, `ecmwf_wam025`, `ncep_gfswave025`, `ewam` and `gwam`.
+   It also stores the last week of buoy readings, the Skerries tide gauge
+   and tide prediction, and the fetch time. Each snapshot is a workflow
+   artifact kept for 90 days.
+2. **Checks the worker.** It compares the production worker's `/conditions`
+   for Donabate with the Open-Meteo response to the app's own request, hour by
+   hour. A difference that survives a retry after the 15-minute cache fails the
+   run. When the retry itself fails, the difference is saved as unconfirmed and
+   the run passes. This catches a fault in Tonnta: a shifted hour or a wrong unit.
+3. **Scores every snapshot so far.** A forecast is paired with the buoy reading
+   at the same station and valid time. The job summary gives bias and mean
+   absolute error per variable, buoy, model and lead time (0, 24, 48, 72 and
+   120 hours), with the sample count in every cell. Directions use circular
+   error. A missing reading or forecast makes no pair.
+
+Run it by hand with `pnpm accuracy:collect --out out` and
+`pnpm accuracy:report --in out`. The scorer's tests run in `pnpm test:unit`.
+
+What the scores do not show:
+
+- The buoys are offshore. A good score there does not show that the forecast
+  for a beach is right. Nothing measures breaking waves at a beach.
+- Lead time counts from the fetch, not from the model run. Open-Meteo does not
+  return the run time on this request.
+- Buoy readings are used as published. The `QC_Flag` column is saved, not applied.
+- The scores change nothing by themselves. A threshold or model change needs
+  its own decision, with held-out readings, as the section above says.
+
+### Second forecast for comparison
+
+Each snapshot also reads the public six-day table for Donabate on
+surf-forecast.com: one page per run. The report shows how far Tonnta's numbers
+sit from theirs. That is disagreement between two forecasts, not accuracy.
+
+Their table lists up to three swells and wind waves per slot, each with its own
+height and period. Tonnta shows one total wave height with a mean period. The
+two differ by definition before either is wrong, so the report compares
+Tonnta's height with their components combined and with their headline swell.
+
+Their terms allow downloading extracts for personal reference and forbid
+commercial use of their content without a licence. Their `robots.txt` does not
+disallow forecast pages. Their figures stay in the snapshot artifacts and the
+job summary. Do not show them in a Tonnta product, and remove this source when
+the buoy scores answer the question.
