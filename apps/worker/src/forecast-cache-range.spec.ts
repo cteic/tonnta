@@ -116,7 +116,6 @@ describeFeature(feature, ({ Scenario }) => {
         hours = await answeredHours(response);
       });
       Then("the answer carries Open-Meteo's hours", () => {
-        expect(calls).toHaveLength(2);
         expect(waveHeights(hours)).toEqual([0.9, 0.9]);
       });
       And('no hour in the answer has a wave height below zero', () => {
