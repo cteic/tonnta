@@ -26,8 +26,9 @@ jobs:
   collect:
     name: Save a snapshot and check worker parity
     runs-on: ubuntu-latest
-    # A parity retry waits 16 minutes for the worker cache to expire.
-    timeout-minutes: 30
+    # A parity retry waits 16 minutes for the worker cache to expire, and three
+    # unreachable Marine Institute requests can take 13 minutes of retries.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

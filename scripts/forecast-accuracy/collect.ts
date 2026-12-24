@@ -29,8 +29,12 @@ import {
 const WORKER_URL = process.env.WORKER_URL ?? 'https://tonnta-worker.pete-9c4.workers.dev';
 const COMPARISON_URL = 'https://www.surf-forecast.com/breaks/Donabate/forecasts/latest/six_day';
 const PARITY_SPOT = 'donabate';
-/** Longer than the gap between runs, so two snapshots always overlap. */
-const LOOKBACK_HOURS = 12;
+/**
+ * A week of readings in every snapshot. The Marine Institute server sometimes
+ * refuses connections from a runner, and a later run then fills the gap.
+ */
+const BUOY_LOOKBACK_HOURS = 168;
+const TIDE_LOOKBACK_HOURS = 24;
 /** The worker caches for 15 minutes. A retry after that rules out a cache that predates a model update. */
 const PARITY_RETRY_MS = 16 * 60_000;
 const PAUSE_BETWEEN_POINTS_MS = 250;
@@ -115,12 +119,12 @@ async function main(): Promise<void> {
     await sleep(PAUSE_BETWEEN_POINTS_MS);
   }
 
-  const buoys = await attempt('buoys', () => fetchJson(buoyUrl(LOOKBACK_HOURS)));
+  const buoys = await attempt('buoys', () => fetchJson(buoyUrl(BUOY_LOOKBACK_HOURS)));
   const tideGauge = await attempt('tide gauge', () =>
-    fetchJson(tideGaugeUrl('Skerries Harbour', LOOKBACK_HOURS))
+    fetchJson(tideGaugeUrl('Skerries Harbour', TIDE_LOOKBACK_HOURS))
   );
   const tidePrediction = await attempt('tide prediction', () =>
-    fetchJson(tidePredictionUrl('Skerries', LOOKBACK_HOURS))
+    fetchJson(tidePredictionUrl('Skerries', TIDE_LOOKBACK_HOURS))
   );
   const comparison = await attempt('comparison site', async () => {
     const forecast = parseComparisonForecast(await fetchText(COMPARISON_URL), 'Europe/Dublin');
@@ -155,8 +159,9 @@ async function main(): Promise<void> {
     for (const difference of differences.slice(0, 20)) say(JSON.stringify(difference));
     process.exitCode = 1;
   }
-  if (buoys === null || pointData.every((point) => point.marine === null)) {
-    say('::error::No buoy readings or no forecasts were saved');
+  // Missing buoy readings are a warning: the next run that reaches the server brings a week of them.
+  if (pointData.every((point) => point.marine === null)) {
+    say('::error::No forecasts were saved');
     process.exitCode = 1;
   }
 }
