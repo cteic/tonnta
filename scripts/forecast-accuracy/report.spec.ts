@@ -53,7 +53,39 @@ describe('accuracy report', () => {
     const report = renderReport([snapshot]);
     expect(report).toContain('Forecast and buoy pairs: 1.');
     expect(report).toContain('| marine_best_match | -0.50 / 0.50 (1) | no data |');
-    expect(report).toContain('| M2 | -0.50 / 0.50 (1) |');
+    expect(report).toContain('| M2 marine_best_match | -0.50 / 0.50 (1) |');
+  });
+
+  it('shows every model for each buoy', () => {
+    const second = {
+      ...snapshot,
+      points: [
+        {
+          id: 'M2',
+          kind: 'buoy',
+          marine: {
+            hourly: {
+              time: ['2026-12-24T13:00'],
+              wave_height_marine_best_match: [1.5],
+              wave_height_ewam: [2.25],
+            },
+          },
+        },
+      ],
+    };
+    const report = renderReport([second]);
+    expect(report).toContain('| M2 marine_best_match | -0.50 / 0.50 (1) |');
+    expect(report).toContain('| M2 ewam | +0.25 / 0.25 (1) |');
+  });
+
+  it('counts a difference whose retry failed apart from a confirmed one', () => {
+    const unconfirmed = {
+      ...snapshot,
+      parity: { attempts: 2, differences: [], unconfirmed: [{ field: 'waveHeightM' }] },
+    };
+    const report = renderReport([unconfirmed]);
+    expect(report).toContain('differed from Open-Meteo: 0.');
+    expect(report).toContain('could not be confirmed because the retry failed: 1.');
   });
 
   it('says so when nothing is paired yet', () => {

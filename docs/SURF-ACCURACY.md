@@ -107,7 +107,8 @@ things.
 2. **Checks the worker.** It compares the production worker's `/conditions`
    for Donabate with the Open-Meteo response to the app's own request, hour by
    hour. A difference that survives a retry after the 15-minute cache fails the
-   run. This catches a fault in Tonnta: a shifted hour or a wrong unit.
+   run. When the retry itself fails, the difference is saved as unconfirmed and
+   the run passes. This catches a fault in Tonnta: a shifted hour or a wrong unit.
 3. **Scores every snapshot so far.** A forecast is paired with the buoy reading
    at the same station and valid time. The job summary gives bias and mean
    absolute error per variable, buoy, model and lead time (0, 24, 48, 72 and

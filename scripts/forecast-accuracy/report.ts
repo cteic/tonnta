@@ -152,13 +152,16 @@ function leadTable(
 function parityLines(snapshots: readonly unknown[]): string[] {
   let checked = 0;
   let failed = 0;
+  let unconfirmed = 0;
   for (const snapshot of snapshots) {
     if (!isRecord(snapshot) || !isRecord(snapshot.parity)) continue;
     checked += 1;
     if (list(snapshot.parity.differences).length > 0) failed += 1;
+    if (list(snapshot.parity.unconfirmed).length > 0) unconfirmed += 1;
   }
   return [
     `Snapshots checked: ${checked}. Snapshots where the worker differed from Open-Meteo: ${failed}.`,
+    `Snapshots where a difference could not be confirmed because the retry failed: ${unconfirmed}.`,
   ];
 }
 
@@ -189,10 +192,7 @@ export function renderReport(snapshots: readonly unknown[]): string {
   ];
   for (const variable of VARIABLES) {
     const pooledRows = overall.filter((row) => row.variable === variable.id);
-    const stationRows = byStation.filter(
-      (row) =>
-        row.variable === variable.id && (row.model === APP_MODEL || row.model === 'wind_best_match')
-    );
+    const stationRows = byStation.filter((row) => row.variable === variable.id);
     lines.push(
       `## ${variable.label} (${variable.unit})`,
       '',
@@ -200,9 +200,14 @@ export function renderReport(snapshots: readonly unknown[]): string {
       '',
       leadTable(pooledRows, 'Model', models, (row) => row.model),
       '',
-      "Tonnta's model, by buoy:",
+      'Each buoy, by model:',
       '',
-      leadTable(stationRows, 'Buoy', stations, (row) => row.station),
+      leadTable(
+        stationRows,
+        'Buoy and model',
+        stations.flatMap((station) => models.map((model) => `${station} ${model}`)),
+        (row) => `${row.station} ${row.model}`
+      ),
       ''
     );
   }

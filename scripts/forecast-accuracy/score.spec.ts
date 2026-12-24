@@ -33,7 +33,13 @@ function snapshot(retrievedAt: string, heights: (number | null)[], readings: unk
           },
         },
       },
-      { id: 'donabate', kind: 'spot', marine: { hourly: { time: ['2026-12-24T12:00'] } } },
+      {
+        id: 'donabate',
+        kind: 'spot',
+        marine: {
+          hourly: { time: ['2026-12-24T12:00'], wave_height_marine_best_match: [0.6] },
+        },
+      },
     ],
     buoys: {
       table: {

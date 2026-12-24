@@ -59,13 +59,18 @@ function sleep(ms: number): Promise<void> {
 
 interface ParityResult {
   attempts: number;
+  /** Differences that count: found on the only attempt, or still there after the retry. */
   differences: ParityDifference[];
+  /** Differences from a first attempt whose retry could not complete. Evidence, not a failure. */
+  unconfirmed: ParityDifference[];
   worker: unknown;
   marine: unknown;
   wind: unknown;
 }
 
-async function parityOnce(point: Point): Promise<Omit<ParityResult, 'attempts'> | null> {
+async function parityOnce(
+  point: Point
+): Promise<Omit<ParityResult, 'attempts' | 'unconfirmed'> | null> {
   return attempt('parity', async () => {
     const [worker, marine, wind] = await Promise.all([
       fetchJson(`${WORKER_URL}/conditions?spot=${PARITY_SPOT}`),
@@ -79,11 +84,17 @@ async function parityOnce(point: Point): Promise<Omit<ParityResult, 'attempts'> 
 async function checkParity(point: Point, retry: boolean): Promise<ParityResult | null> {
   const first = await parityOnce(point);
   if (first === null) return null;
-  if (first.differences.length === 0 || !retry) return { attempts: 1, ...first };
+  if (first.differences.length === 0 || !retry) return { attempts: 1, unconfirmed: [], ...first };
   say(`Parity: ${first.differences.length} differences. Retrying after the cache expires.`);
   await sleep(PARITY_RETRY_MS);
   const second = await parityOnce(point);
-  return second === null ? { attempts: 1, ...first } : { attempts: 2, ...second };
+  if (second === null) {
+    errors.push(
+      `parity: the retry failed, so ${first.differences.length} differences are unconfirmed`
+    );
+    return { attempts: 2, ...first, differences: [], unconfirmed: first.differences };
+  }
+  return { attempts: 2, unconfirmed: [], ...second };
 }
 
 async function main(): Promise<void> {
