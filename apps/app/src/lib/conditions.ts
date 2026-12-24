@@ -16,7 +16,7 @@ import {
   TIDE_SERIES_PAST_HOURS,
   upcomingTides,
 } from '@tonnta/data';
-import type { Headline, SwimWindow } from '@tonnta/data';
+import type { Headline, SwimWindow, WorkerForecast } from '@tonnta/data';
 import type {
   HourlyConditions,
   Spot,
@@ -39,6 +39,8 @@ export interface SpotOutlook {
   spot: Spot;
   /** When the sources were last checked by this screen. */
   loadedAt: number;
+  /** When the forecast hours were read from Open-Meteo, by the worker or by this screen. */
+  forecastReadAt: number;
   /** Retained locally so sunrise/sunset transitions never need a network request. */
   forecastHours: HourlyConditions[];
   /** What the hero leads with: the verdict in daylight, sunrise and first light after dark. */
@@ -71,11 +73,12 @@ export const FORECAST_URL =
  * edge, or from Open-Meteo directly if the worker is slow, down or not yet
  * deployed with this route.
  */
-export async function forecastHours(spot: Spot): Promise<HourlyConditions[]> {
+export async function forecastHours(spot: Spot): Promise<WorkerForecast> {
   try {
     return await fetchForecastFromWorker(spot, FORECAST_URL);
   } catch {
-    return fetchHourlyConditions(spot, fetch, { includeSwells: true });
+    const hours = await fetchHourlyConditions(spot, fetch, { includeSwells: true });
+    return { hours, readAt: Date.now() };
   }
 }
 
@@ -128,7 +131,7 @@ export async function loadSpotOutlook(
 
   const { tideStationId } = spot;
   // Tides and water quality only feed Snámh; if they fail, the surf verdict still stands.
-  const [hours, tideSeries, quality] = await Promise.all([
+  const [forecast, tideSeries, quality] = await Promise.all([
     forecastHours(spot),
     tideStationId !== undefined
       ? within(
@@ -155,6 +158,7 @@ export async function loadSpotOutlook(
           }))
       : Promise.resolve({ alert: undefined, check: { status: 'unmapped' } as WaterQualityCheck }),
   ]);
+  const { hours } = forecast;
   const waterQuality = quality.alert;
   const waterQualityCheck = quality.check;
   const nowMs = Date.now();
@@ -173,6 +177,7 @@ export async function loadSpotOutlook(
   const outlook: SpotOutlook = {
     spot,
     loadedAt: nowMs,
+    forecastReadAt: forecast.readAt,
     forecastHours: hours,
     headline,
     tides,

@@ -19,6 +19,7 @@ function outlook(): SpotOutlook {
   return {
     spot: donabate(),
     loadedAt: Date.now(),
+    forecastReadAt: Date.now(),
     forecastHours: [],
     headline: { kind: 'none' },
     tides: [],

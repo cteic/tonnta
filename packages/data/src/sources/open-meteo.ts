@@ -81,7 +81,7 @@ function swellReader(
 }
 
 export interface HourlyConditionsOptions {
-  /** Also ask for the primary and secondary swell trains. */
+  /** Also ask for the primary and secondary swell trains and the wind waves. */
   includeSwells?: boolean;
 }
 
@@ -111,7 +111,12 @@ export async function fetchHourlyConditions(
       const withSwells = new URLSearchParams(marineParams);
       withSwells.set(
         'hourly',
-        [...COMBINED_FIELDS, ...swellFields('swell'), ...swellFields('secondary_swell')].join(',')
+        [
+          ...COMBINED_FIELDS,
+          ...swellFields('swell'),
+          ...swellFields('secondary_swell'),
+          ...swellFields('wind'),
+        ].join(',')
       );
       const response = await fetchImpl(`${MARINE_URL}?${withSwells}`);
       // A 400 means the swell fields were refused. Any other failure is reported as it is.
@@ -135,6 +140,7 @@ export async function fetchHourlyConditions(
   const marine = parseHourly(marinePayload, COMBINED_FIELDS);
   const primarySwellAt = swellReader(marinePayload, 'swell', marine.time.length);
   const secondarySwellAt = swellReader(marinePayload, 'secondary_swell', marine.time.length);
+  const windWavesAt = swellReader(marinePayload, 'wind', marine.time.length);
   const windPayload: unknown = await windRes.json();
   const wind = parseHourly(windPayload, ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m']);
   const weatherCodes = optionalSeries(windPayload, 'weather_code');
@@ -195,6 +201,8 @@ export async function fetchHourlyConditions(
       const secondarySwell = secondarySwellAt(i);
       if (primarySwell !== undefined) hour.primarySwell = primarySwell;
       if (secondarySwell !== undefined) hour.secondarySwell = secondarySwell;
+      const windWaves = windWavesAt(i);
+      if (windWaves !== undefined) hour.windWaves = windWaves;
     }
     hours.push(hour);
   }

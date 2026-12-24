@@ -20,8 +20,10 @@ Feature: The surf screen loads without waiting on slow side sources
     Given the worker has the forecast
     When the outlook loads
     Then the forecast comes from the worker
+    And the forecast is dated when the worker read it, not when the phone asked
 
   Scenario: The worker fails, so the app asks Open-Meteo itself
     Given the worker answers with an error
     When the outlook loads
     Then the forecast comes from Open-Meteo
+    And the forecast is dated now

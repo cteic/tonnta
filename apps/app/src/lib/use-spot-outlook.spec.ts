@@ -14,6 +14,7 @@ if (spot === undefined) throw new Error('Donabate missing');
 const restricted: SpotOutlook = {
   spot,
   loadedAt: 1_000,
+  forecastReadAt: 1_000,
   forecastHours: [],
   headline: { kind: 'none' },
   tides: [],
