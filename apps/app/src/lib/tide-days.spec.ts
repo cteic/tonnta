@@ -76,7 +76,7 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('Heights are signed against mean sea level', ({ Then, And }) => {
+  Scenario('Heights are signed against OD Malin', ({ Then, And }) => {
     Then('1.94 m reads "+1.9 m"', () => {
       expect(signedHeight(1.94)).toBe('+1.9 m');
     });
@@ -136,23 +136,23 @@ describeFeature(feature, ({ Scenario }) => {
     'A turn reads aloud with its time, height and whether it has passed',
     ({ Then, And }) => {
       Then(
-        'a passed high at 04:58 reads "High tide at 04:58, +1.9 m against mean sea level, passed"',
+        'a passed high at 04:58 reads "High tide at 04:58, +1.9 m relative to OD Malin, passed"',
         () => {
           expect(
             tideRowLabel(
               { time: '2026-12-09T04:58:00Z', kind: 'high', height: '+1.9 m', past: true },
               '04:58'
             )
-          ).toBe('High tide at 04:58, +1.9 m against mean sea level, passed');
+          ).toBe('High tide at 04:58, +1.9 m relative to OD Malin, passed');
         }
       );
-      And('a coming low at 11:12 reads "Low tide at 11:12, −1.9 m against mean sea level"', () => {
+      And('a coming low at 11:12 reads "Low tide at 11:12, −1.9 m relative to OD Malin"', () => {
         expect(
           tideRowLabel(
             { time: '2026-12-09T11:12:00Z', kind: 'low', height: '−1.9 m', past: false },
             '11:12'
           )
-        ).toBe('Low tide at 11:12, −1.9 m against mean sea level');
+        ).toBe('Low tide at 11:12, −1.9 m relative to OD Malin');
       });
     }
   );
