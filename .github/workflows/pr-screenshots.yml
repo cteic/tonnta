@@ -40,6 +40,8 @@ jobs:
       # adds them, stops before the build. The release build embeds the JS
       # bundle, so no Metro server is needed. EXPO_PUBLIC_E2E=1 lets the flows
       # pin the sky's clock; store builds never set it.
+      # hide_error_dialogs keeps Android's "isn't responding" dialog for its own
+      # launcher or System UI from taking the taps meant for the app.
       command: >-
         test -f apps/app/scripts/pr-screenshots.sh &&
         export TAMAGUI_TARGET=native EXPO_PUBLIC_E2E=1 &&
@@ -49,5 +51,6 @@ jobs:
         (cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64) &&
         (adb uninstall ie.tonnta.app || true) &&
         adb install android/app/build/outputs/apk/release/app-release.apk &&
+        adb shell settings put global hide_error_dialogs 1 &&
         sleep 60 &&
         bash scripts/pr-screenshots.sh
