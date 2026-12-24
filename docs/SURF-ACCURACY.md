@@ -101,7 +101,7 @@ things.
    seven days ahead, for the four reporting buoys (M2, M3, M5, M6) and every
    Irish spot. It asks for six wave models: Best Match, which Tonnta uses,
    and `meteofrance_wave`, `ecmwf_wam025`, `ncep_gfswave025`, `ewam` and `gwam`.
-   It also stores the last 12 hours of buoy readings, the Skerries tide gauge
+   It also stores the last week of buoy readings, the Skerries tide gauge
    and tide prediction, and the fetch time. Each snapshot is a workflow
    artifact kept for 90 days.
 2. **Checks the worker.** It compares the production worker's `/conditions`
