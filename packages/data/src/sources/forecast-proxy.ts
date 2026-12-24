@@ -1,5 +1,6 @@
 import type { HourlyConditions, Spot, SwellComponent, WindState } from '@tonnta/types';
 
+import { isForecastFresh } from '../freshness';
 import { asFiniteNumber, isRecord } from '../guards';
 import { readSwellComponent } from '../swell-component';
 
@@ -81,6 +82,8 @@ export function parseHourlyConditions(value: unknown): HourlyConditions | undefi
   const secondarySwell = parseSwell(value.secondarySwell);
   if (primarySwell !== undefined) hour.primarySwell = primarySwell;
   if (secondarySwell !== undefined) hour.secondarySwell = secondarySwell;
+  const windWaves = parseSwell(value.windWaves);
+  if (windWaves !== undefined) hour.windWaves = windWaves;
   return hour;
 }
 
@@ -89,7 +92,7 @@ export function parseHourlyConditions(value: unknown): HourlyConditions | undefi
  * is for another spot, has no usable hours, or is not a payload at all.
  */
 export function parseForecastPayload(value: unknown, spotId: string): ForecastPayload | undefined {
-  if (!isRecord(value) || value.spotId !== spotId || typeof value.generatedAt !== 'string') {
+  if (!isRecord(value) || value.spotId !== spotId || !isUtcTime(value.generatedAt)) {
     return undefined;
   }
   if (!Array.isArray(value.hours)) return undefined;
@@ -103,16 +106,39 @@ export function parseForecastPayload(value: unknown, spotId: string): ForecastPa
 /** How long a phone waits for the worker before falling back to Open-Meteo itself. */
 export const FORECAST_PROXY_TIMEOUT_MS = 10_000;
 
+/** A phone's clock can run a little behind the worker's. */
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+
+/**
+ * When the worker read the payload's hours from Open-Meteo, never later than
+ * `now`. Undefined when that is too long ago, or too far ahead, to call the
+ * hours current.
+ */
+export function forecastReadAt(payload: ForecastPayload, now: number): number | undefined {
+  const generatedAt = Date.parse(payload.generatedAt);
+  if (generatedAt - now > CLOCK_SKEW_MS) return undefined;
+  const readAt = Math.min(generatedAt, now);
+  return isForecastFresh(readAt, now) ? readAt : undefined;
+}
+
+export interface WorkerForecast {
+  hours: HourlyConditions[];
+  /** When the worker read these hours from Open-Meteo, not when the phone asked. */
+  readAt: number;
+}
+
 /**
  * The spot's forecast hours from the worker. Throws on a timeout, an HTTP
- * error or a payload that does not parse, so the caller can fall back.
+ * error, a payload that does not parse or one read too long ago, so the caller
+ * can fall back.
  */
 export async function fetchForecastFromWorker(
   spot: Spot,
   forecastUrl: string,
   fetchImpl: typeof fetch = fetch,
-  timeoutMs: number = FORECAST_PROXY_TIMEOUT_MS
-): Promise<HourlyConditions[]> {
+  timeoutMs: number = FORECAST_PROXY_TIMEOUT_MS,
+  now: number = Date.now()
+): Promise<WorkerForecast> {
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();
@@ -124,7 +150,9 @@ export async function fetchForecastFromWorker(
     if (!response.ok) throw new Error(`Forecast proxy: HTTP ${response.status}`);
     const payload = parseForecastPayload(await response.json(), spot.id);
     if (payload === undefined) throw new Error('Forecast proxy: malformed payload');
-    return payload.hours;
+    const readAt = forecastReadAt(payload, now);
+    if (readAt === undefined) throw new Error('Forecast proxy: stale payload');
+    return { hours: payload.hours, readAt };
   } finally {
     clearTimeout(timer);
   }

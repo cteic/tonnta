@@ -9,6 +9,7 @@ import {
   FORECAST_PROXY_TIMEOUT_MS,
   parseForecastPayload,
 } from './forecast-proxy';
+import type { WorkerForecast } from './forecast-proxy';
 
 const feature = await loadFeature('./forecast-proxy.feature');
 
@@ -53,7 +54,14 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
       };
     });
     When("the app fetches Donabate's forecast from the worker", async () => {
-      hours = await fetchForecastFromWorker(donabate(), URL, fakeFetch);
+      const forecast = await fetchForecastFromWorker(
+        donabate(),
+        URL,
+        fakeFetch,
+        undefined,
+        Date.parse('2026-12-09T12:00:00Z')
+      );
+      hours = forecast.hours;
     });
     Then('it asks the worker for spot "donabate"', () => {
       expect(calls).toEqual([`${URL}?spot=donabate`]);
@@ -113,7 +121,7 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
   });
 
   Scenario('A worker that never answers is abandoned', ({ Given, When, Then }) => {
-    let pending: Promise<HourlyConditions[]> | undefined;
+    let pending: Promise<WorkerForecast> | undefined;
     Given('the worker never answers', () => {
       vi.useFakeTimers();
       const hanging: typeof fetch = (_input, init) =>
