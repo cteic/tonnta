@@ -37,10 +37,12 @@ appId: ie.tonnta.app
     timeout: 10000
 - tapOn:
     id: 'tides-back'
-- extendedWaitUntil:
-    visible:
+# The tide gauge card above the link grows when its first reading arrives,
+# which can push the link below the screen while the tide screen is open.
+- scrollUntilVisible:
+    element:
       id: 'open-tides'
-    timeout: 10000
+    timeout: 20000
 - scrollUntilVisible:
     element:
       id: 'surf-wave-height|dark-heading'

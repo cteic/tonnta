@@ -69,6 +69,8 @@ export interface HourlyConditions {
   /** Separate from the combined wave fields above, and never inferred from them. */
   primarySwell?: SwellComponent;
   secondarySwell?: SwellComponent;
+  /** Waves raised by the local wind, as the model reports them. Never inferred. */
+  windWaves?: SwellComponent;
   windSpeedKmh: number;
   windGustKmh: number;
   windDirectionDeg: number;
