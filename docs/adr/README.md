@@ -14,7 +14,7 @@ decision. A new ADR supersedes it and says so.
 | [0006](0006-home-screen-widgets.md)                       | Home-screen widgets fed by a worker verdict timeline  | Superseded by 0010 |
 | [0007](0007-maestro-on-github-actions.md)                 | Run Maestro end-to-end tests on GitHub Actions        | Accepted           |
 | [0008](0008-posthog-for-analytics-and-errors.md)          | PostHog for product analytics and crash reports       | Accepted           |
-| [0009](0009-staging-and-production.md)                    | Separate staging and production web deploys           | Accepted           |
+| [0009](0009-staging-and-production.md)                    | Separate staging and production web deploys           | Superseded         |
 | [0010](0010-widgets-fed-by-facts-only-conditions.md)      | Feed the widgets a facts-only conditions timeline     | Accepted           |
 | [0011](0011-share-the-swell-layer-without-its-drawing.md) | Share the swell layer without its drawing             | Proposed           |
 

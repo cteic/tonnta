@@ -22,7 +22,7 @@
     }
   ],
   "env": {
-    // Pushes to dev deploy here, on workers.dev only.
+    // No workflow deploys this environment. It stays for a manual deploy to workers.dev.
     "staging": {
       "name": "tonnta-web-staging",
       "routes": [],
