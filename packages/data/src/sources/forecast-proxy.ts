@@ -1,6 +1,6 @@
 import type { HourlyConditions, Spot, SwellComponent, WindState } from '@tonnta/types';
 
-import { asFiniteNumber, isRecord } from '../guards';
+import { asFiniteNumber, hasValidSurfInputs, isRecord } from '../guards';
 import { readSwellComponent } from '../swell-component';
 
 /**
@@ -73,6 +73,7 @@ export function parseHourlyConditions(value: unknown): HourlyConditions | undefi
     windDirectionDeg,
     windState: value.windState,
   };
+  if (!hasValidSurfInputs(hour)) return undefined;
   const seaTempC = asFiniteNumber(value.seaTempC);
   const weatherCode = asFiniteNumber(value.weatherCode);
   if (seaTempC !== undefined) hour.seaTempC = seaTempC;
