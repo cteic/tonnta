@@ -15,6 +15,7 @@ import {
   swellReadingLine,
   swellSpotLine,
 } from './scene';
+import { pendingSwellStatus } from './use-map-swell';
 
 const spec: MotionSpec = {
   name: 'drift',
@@ -204,5 +205,20 @@ describe('Swell words on the map', () => {
     expect(swellProvenance(false)).toBe(
       'Open-water model estimates from NOAA GFS-Wave, not breaking waves at the beach. Paler water is taller swell.'
     );
+  });
+});
+
+describe('A swell run that has not arrived', () => {
+  it('is no failure when the screen has no source', () => {
+    expect(pendingSwellStatus(false, false)).toBe('no-source');
+    expect(pendingSwellStatus(false, true)).toBe('no-source');
+  });
+
+  it('is loading until a configured source answers', () => {
+    expect(pendingSwellStatus(true, false)).toBe('loading');
+  });
+
+  it('is unavailable once a configured source has failed', () => {
+    expect(pendingSwellStatus(true, true)).toBe('unavailable');
   });
 });

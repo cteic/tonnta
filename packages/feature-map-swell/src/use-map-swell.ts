@@ -35,6 +35,8 @@ export function sampleSwellSource(): SwellSource {
 }
 
 export type MapSwellState =
+  /** The screen has no swell source. Nothing was asked for, so nothing failed. */
+  | { status: 'no-source' }
   | { status: 'loading' }
   | { status: 'unavailable' }
   | {
@@ -58,8 +60,20 @@ export interface MapSwell {
   retryFrame: () => void;
 }
 
+/**
+ * What a run that has not arrived is doing. Only a source that was asked and
+ * failed is unavailable: a screen with no source has nothing to report.
+ */
+export function pendingSwellStatus(
+  hasSource: boolean,
+  failed: boolean
+): 'no-source' | 'loading' | 'unavailable' {
+  if (!hasSource) return 'no-source';
+  return failed ? 'unavailable' : 'loading';
+}
+
 /** Loads a swell run and decodes the chosen frame and tile. */
-export function useMapSwell(source: SwellSource): MapSwell {
+export function useMapSwell(source: SwellSource | undefined): MapSwell {
   const [manifest, setManifest] = useState<SwellMapManifest>();
   const [failed, setFailed] = useState(false);
   const [tile, setTile] = useState<TileName>('swell1');
@@ -70,6 +84,7 @@ export function useMapSwell(source: SwellSource): MapSwell {
   const frames = useRef(new Map<string, Promise<Uint8ClampedArray>>());
 
   useEffect(() => {
+    if (source === undefined) return;
     let cancelled = false;
     source
       .loadManifest()
@@ -87,7 +102,7 @@ export function useMapSwell(source: SwellSource): MapSwell {
   }, [source]);
 
   useEffect(() => {
-    if (manifest === undefined) return;
+    if (source === undefined || manifest === undefined) return;
     const frame = manifest.frames[frameIndex];
     if (frame === undefined) return;
     const key = `${manifest.run}/${frame.file}`;
@@ -123,8 +138,8 @@ export function useMapSwell(source: SwellSource): MapSwell {
   }, [manifest, pixels, tile, selected]);
 
   const frame = manifest?.frames[frameIndex];
-  let state: MapSwellState = { status: 'loading' };
-  if (manifest !== undefined && frame !== undefined) {
+  let state: MapSwellState = { status: pendingSwellStatus(source !== undefined, failed) };
+  if (source !== undefined && manifest !== undefined && frame !== undefined) {
     const load = frameLoad({
       selected,
       loaded: pixels?.key,
@@ -132,8 +147,6 @@ export function useMapSwell(source: SwellSource): MapSwell {
       decoded: field !== undefined,
     });
     state = { status: 'ready', manifest, frame, frameIndex, load, field, sample: source.sample };
-  } else if (failed) {
-    state = { status: 'unavailable' };
   }
   function retryFrame() {
     if (selected !== undefined) frames.current.delete(selected);
