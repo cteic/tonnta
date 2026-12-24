@@ -1,6 +1,8 @@
 import { isRecord } from '@tonnta/data';
 
 import type { Env } from './index';
+import { isRateLimited } from './rate-limit';
+import type { RateLimit, RateLimitStore } from './rate-limit';
 
 /**
  * Tonnta Pro entitlements — the no-accounts model.
@@ -15,8 +17,7 @@ import type { Env } from './index';
 export const FOUNDER_CAP = 100;
 
 const TOKEN_TTL_MS = 15 * 60 * 1000;
-const RESTORE_RATE_LIMIT = 5; // requests per IP per hour
-const RESTORE_RATE_TTL_S = 3600;
+const RESTORE_RATE: RateLimit = { scope: 'restore', limit: 5, windowSeconds: 3600 };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Pure logic (unit-tested)
@@ -188,10 +189,7 @@ export async function handleFounderCount(
 
 export interface RestoreEnv {
   DB: SqlDatabase;
-  CACHE: {
-    get(key: string): Promise<string | null>;
-    put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
-  };
+  CACHE: RateLimitStore;
   SITE_ORIGIN: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
@@ -203,13 +201,9 @@ export async function handleRestore(
   json: JsonResponder,
   sender: EmailSender = chooseEmailSender(env)
 ): Promise<Response> {
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const rateKey = `rl:restore:${ip}`;
-  const seen = Number((await env.CACHE.get(rateKey)) ?? '0');
-  if (seen >= RESTORE_RATE_LIMIT) {
-    return json({ error: 'Too many restore requests — try again in an hour.' }, 429);
+  if (await isRateLimited(request, env.CACHE, RESTORE_RATE)) {
+    return json({ error: 'Too many restore requests. Try again in an hour.' }, 429);
   }
-  await env.CACHE.put(rateKey, String(seen + 1), { expirationTtl: RESTORE_RATE_TTL_S });
 
   const body = parseRestoreBody(await request.json().catch(() => undefined));
   if (body === undefined) {

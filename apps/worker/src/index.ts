@@ -18,6 +18,8 @@ import { handleLive } from './live';
 import type { LiveCache } from './live';
 import { handleConfirm, handleFounderCount, handleRestore } from './pro';
 import type { SqlStatement } from './pro';
+import { isRateLimited } from './rate-limit';
+import type { RateLimit, RateLimitStore } from './rate-limit';
 import { handleSwellMap, isSwellMapPath } from './swell-map';
 import type { SwellMapBucket } from './swell-map';
 
@@ -52,7 +54,7 @@ export interface WorkerDatabase {
 }
 
 export interface WorkerEnv extends Omit<Env, 'CACHE' | 'DB' | 'SWELL_MAP'> {
-  CACHE: ConditionsCache & LiveCache;
+  CACHE: ConditionsCache & LiveCache & RateLimitStore;
   DB: WorkerDatabase;
   SWELL_MAP?: SwellMapBucket;
 }
@@ -62,6 +64,7 @@ export interface WorkerContext {
 }
 
 interface SubscriptionRow {
+  row_id: number;
   endpoint: string;
   p256dh: string;
   auth_key: string;
@@ -75,6 +78,7 @@ function isSubscriptionRow(
   row: Record<string, unknown>
 ): row is Record<string, unknown> & SubscriptionRow {
   return (
+    typeof row.row_id === 'number' &&
     typeof row.endpoint === 'string' &&
     typeof row.p256dh === 'string' &&
     typeof row.auth_key === 'string' &&
@@ -109,6 +113,24 @@ interface SubscribePayload {
   max_wind_kmh?: number;
 }
 
+/** One browser re-subscribes when it changes beach or limits, so the limit leaves room for that. */
+const SUBSCRIBE_RATE: RateLimit = { scope: 'subscribe', limit: 20, windowSeconds: 3600 };
+
+/** Longer than any push service endpoint in use, and short enough to bound a row. */
+const MAX_ENDPOINT_LENGTH = 2048;
+/** A P-256 public key is 65 bytes: 87 characters as base64url, 88 with padding. */
+const MAX_P256DH_LENGTH = 96;
+/** The auth secret is 16 bytes: 22 characters as base64url, 24 with padding. */
+const MAX_AUTH_KEY_LENGTH = 32;
+
+/** The limits a stored subscription may hold. The alert card offers values inside both. */
+const WAVE_LIMIT_RANGE_M = { min: 0.1, max: 5 };
+const WIND_LIMIT_RANGE_KMH = { min: 5, max: 100 };
+
+function clamp(value: number, { min, max }: { min: number; max: number }): number {
+  return Math.min(Math.max(value, min), max);
+}
+
 function parseSubscribeBody(payload: unknown): SubscribePayload | undefined {
   if (!isRecord(payload)) return undefined;
   const endpoint = payload.endpoint;
@@ -117,24 +139,33 @@ function parseSubscribeBody(payload: unknown): SubscribePayload | undefined {
   if (typeof endpoint !== 'string' || typeof p256dh !== 'string' || typeof authKey !== 'string') {
     return undefined;
   }
-  if (!isPushServiceEndpoint(endpoint)) return undefined;
+  if (endpoint.length > MAX_ENDPOINT_LENGTH || !isPushServiceEndpoint(endpoint)) return undefined;
+  if (p256dh.length === 0 || p256dh.length > MAX_P256DH_LENGTH) return undefined;
+  if (authKey.length === 0 || authKey.length > MAX_AUTH_KEY_LENGTH) return undefined;
   const row: SubscribePayload = { endpoint, p256dh, auth_key: authKey };
   if (typeof payload.spot_id === 'string') {
     if (getSpot(payload.spot_id) === undefined) return undefined;
     row.spot_id = payload.spot_id;
   }
-  if (typeof payload.min_wave_m === 'number') row.min_wave_m = payload.min_wave_m;
-  if (typeof payload.max_wind_kmh === 'number') row.max_wind_kmh = payload.max_wind_kmh;
+  if (typeof payload.min_wave_m === 'number') {
+    row.min_wave_m = clamp(payload.min_wave_m, WAVE_LIMIT_RANGE_M);
+  }
+  if (typeof payload.max_wind_kmh === 'number') {
+    row.max_wind_kmh = clamp(payload.max_wind_kmh, WIND_LIMIT_RANGE_KMH);
+  }
   return row;
 }
 
 async function handleSubscribe(request: Request, env: WorkerEnv): Promise<Response> {
+  if (await isRateLimited(request, env.CACHE, SUBSCRIBE_RATE)) {
+    return json({ error: 'Too many subscribe requests. Try again in an hour.' }, 429, env);
+  }
   const body = parseSubscribeBody(await request.json().catch(() => undefined));
   if (body === undefined) {
     return json(
       {
         error:
-          'endpoint (an https push service URL), p256dh and auth_key are required, and spot_id must be a known spot',
+          'endpoint (an https push service URL), p256dh and auth_key are required and length-limited, and spot_id must be a known spot',
       },
       400,
       env
@@ -198,73 +229,111 @@ async function handleSubscriptionLookup(request: Request, env: WorkerEnv): Promi
   );
 }
 
-async function checkAndAlert(env: WorkerEnv): Promise<void> {
+/** Subscriptions read per query, so one cron run never loads the whole table. */
+export const ALERT_PAGE_SIZE = 200;
+
+interface SubscriptionPage {
+  rows: SubscriptionRow[];
+  /** The row to read after next, or undefined once the table is exhausted. */
+  nextAfterRowId: number | undefined;
+}
+
+async function readSubscriptionPage(env: WorkerEnv, afterRowId: number): Promise<SubscriptionPage> {
   const { results } = await env.DB.prepare(
-    'SELECT endpoint, p256dh, auth_key, spot_id, min_wave_m, max_wind_kmh, last_alerted_at FROM alert_subscriptions'
-  ).all();
-  const rows = results.filter(isSubscriptionRow);
+    `SELECT rowid AS row_id, endpoint, p256dh, auth_key, spot_id, min_wave_m, max_wind_kmh, last_alerted_at
+     FROM alert_subscriptions WHERE rowid > ?1 ORDER BY rowid LIMIT ?2`
+  )
+    .bind(afterRowId, ALERT_PAGE_SIZE)
+    .all();
+  const lastRowId = results.at(-1)?.row_id;
+  return {
+    rows: results.filter(isSubscriptionRow),
+    nextAfterRowId:
+      results.length === ALERT_PAGE_SIZE && typeof lastRowId === 'number' ? lastRowId : undefined,
+  };
+}
 
-  if (rows.length === 0) return;
+async function alertSubscriber(
+  env: WorkerEnv,
+  subscriber: SubscriptionRow,
+  spot: Spot,
+  hours: HourlyConditions[],
+  now: number
+): Promise<void> {
+  if (isCoolingDown(subscriber.last_alerted_at, now)) return;
+  const hour = firstMatchingHour(hours, spot, now, {
+    minWaveM: subscriber.min_wave_m,
+    maxWindKmh: subscriber.max_wind_kmh,
+  });
+  if (hour === undefined) return;
+  const { title, body, url } = alertMessage(hour, spot);
 
-  const bySpot = new Map<string, SubscriptionRow[]>();
-  for (const row of rows) {
-    const bucket = bySpot.get(row.spot_id) ?? [];
-    bucket.push(row);
-    bySpot.set(row.spot_id, bucket);
+  try {
+    await webPush.sendNotification(
+      {
+        endpoint: subscriber.endpoint,
+        keys: { p256dh: subscriber.p256dh, auth: subscriber.auth_key },
+      },
+      JSON.stringify({ title, body, url })
+    );
+    await env.DB.prepare(
+      "UPDATE alert_subscriptions SET last_alerted_at = datetime('now') WHERE endpoint = ?1"
+    )
+      .bind(subscriber.endpoint)
+      .run();
+  } catch (error) {
+    let status: number | undefined;
+    if (typeof error === 'object' && error !== null && 'statusCode' in error) {
+      const raw = error.statusCode;
+      status = typeof raw === 'number' ? raw : undefined;
+    }
+    if (status === 404 || status === 410) {
+      await env.DB.prepare('DELETE FROM alert_subscriptions WHERE endpoint = ?1')
+        .bind(subscriber.endpoint)
+        .run();
+    } else {
+      // Name the status and spot only: the endpoint and keys identify a device.
+      console.error('alert push failed', { status: status ?? 'none', spot: spot.id });
+    }
   }
+}
 
-  webPush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+async function checkAndAlert(env: WorkerEnv): Promise<void> {
   const now = Date.now();
+  // One forecast fetch per spot for the whole run. `null` marks a spot whose fetch failed.
+  const forecasts = new Map<string, HourlyConditions[] | null>();
+  let vapidSet = false;
+  let afterRowId = 0;
 
-  for (const [spotId, subscribers] of bySpot) {
-    const spot: Spot | undefined = getSpot(spotId);
-    if (spot === undefined) continue;
+  for (;;) {
+    const page = await readSubscriptionPage(env, afterRowId);
 
-    let hours: HourlyConditions[];
-    try {
-      hours = await fetchHourlyConditions(spot);
-    } catch {
-      // One spot's forecast failing must not cost every later spot its alerts.
-      continue;
+    if (!vapidSet && page.rows.length > 0) {
+      webPush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+      vapidSet = true;
     }
-    for (const subscriber of subscribers) {
-      if (isCoolingDown(subscriber.last_alerted_at, now)) continue;
-      const hour = firstMatchingHour(hours, spot, now, {
-        minWaveM: subscriber.min_wave_m,
-        maxWindKmh: subscriber.max_wind_kmh,
-      });
-      if (hour === undefined) continue;
-      const { title, body, url } = alertMessage(hour, spot);
 
-      try {
-        await webPush.sendNotification(
-          {
-            endpoint: subscriber.endpoint,
-            keys: { p256dh: subscriber.p256dh, auth: subscriber.auth_key },
-          },
-          JSON.stringify({ title, body, url })
-        );
-        await env.DB.prepare(
-          "UPDATE alert_subscriptions SET last_alerted_at = datetime('now') WHERE endpoint = ?1"
-        )
-          .bind(subscriber.endpoint)
-          .run();
-      } catch (error) {
-        let status: number | undefined;
-        if (typeof error === 'object' && error !== null && 'statusCode' in error) {
-          const raw = error.statusCode;
-          status = typeof raw === 'number' ? raw : undefined;
+    for (const subscriber of page.rows) {
+      const spot: Spot | undefined = getSpot(subscriber.spot_id);
+      if (spot === undefined) continue;
+
+      let hours = forecasts.get(spot.id);
+      if (hours === undefined) {
+        try {
+          hours = await fetchHourlyConditions(spot);
+        } catch {
+          // One spot's forecast failing must not cost every later spot its alerts.
+          hours = null;
         }
-        if (status === 404 || status === 410) {
-          await env.DB.prepare('DELETE FROM alert_subscriptions WHERE endpoint = ?1')
-            .bind(subscriber.endpoint)
-            .run();
-        } else {
-          // Name the status and spot only: the endpoint and keys identify a device.
-          console.error('alert push failed', { status: status ?? 'none', spot: spot.id });
-        }
+        forecasts.set(spot.id, hours);
       }
+      if (hours === null) continue;
+
+      await alertSubscriber(env, subscriber, spot, hours, now);
     }
+
+    if (page.nextAfterRowId === undefined) return;
+    afterRowId = page.nextAfterRowId;
   }
 }
 
