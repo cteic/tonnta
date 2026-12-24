@@ -91,7 +91,7 @@ function TideTable({ days, timezone }: TideTableProps) {
           ))}
         </YStack>
       ))}
-      <Body muted>Heights are relative to mean sea level (OD Malin).</Body>
+      <Body muted>Heights are relative to OD Malin.</Body>
     </YStack>
   );
 }

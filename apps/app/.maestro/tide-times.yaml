@@ -1,5 +1,5 @@
 # Tide times: today's and tomorrow's highs and lows, every height labelled
-# against mean sea level, and back to the surf.
+# against OD Malin, and back to the surf.
 appId: ie.tonnta.app
 ---
 - launchApp:
@@ -24,7 +24,7 @@ appId: ie.tonnta.app
 - assertVisible: 'TOMORROW|Tomorrow'
 - scrollUntilVisible:
     element:
-      text: 'Heights are relative to mean sea level.*'
+      text: 'Heights are relative to OD Malin\.'
     timeout: 10000
 - scrollUntilVisible:
     element:

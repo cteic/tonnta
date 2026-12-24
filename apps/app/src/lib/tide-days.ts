@@ -3,7 +3,7 @@ import type { TideEvent } from '@tonnta/types';
 export interface TideRow {
   time: string;
   kind: 'high' | 'low';
-  /** Height relative to mean sea level, signed, e.g. "+1.9 m". */
+  /** Height relative to OD Malin, signed, e.g. "+1.9 m". */
   height: string;
   /** True once the turn has passed, so the screen can dim it. */
   past: boolean;
@@ -31,7 +31,7 @@ export function nextDate(date: string): string {
   return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
 }
 
-/** A height against mean sea level, always signed so "below" can't be misread. */
+/** A height against OD Malin, always signed so "below" can't be misread. */
 export function signedHeight(heightM: number): string {
   const rounded = Math.round(heightM * 10) / 10;
   let sign = '';
@@ -73,7 +73,7 @@ export function tideStationLabel(stationId: string): string {
 
 export function tideRowLabel(row: TideRow, hour: string): string {
   const kind = row.kind === 'high' ? 'High' : 'Low';
-  return `${kind} tide at ${hour}, ${row.height} against mean sea level${row.past ? ', passed' : ''}`;
+  return `${kind} tide at ${hour}, ${row.height} relative to OD Malin${row.past ? ', passed' : ''}`;
 }
 
 export type TideTableStatus = 'no-station' | 'loading' | 'unavailable' | 'ready';

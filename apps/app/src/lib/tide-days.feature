@@ -13,7 +13,7 @@ Feature: Tide times for the chosen spot
     Then the 04:58 high is marked as past
     And the 11:12 low is not
 
-  Scenario: Heights are signed against mean sea level
+  Scenario: Heights are signed against OD Malin
     Then 1.94 m reads "+1.9 m"
     And -1.86 m reads "−1.9 m"
     And 0.02 m reads "0.0 m"
@@ -34,8 +34,8 @@ Feature: Tide times for the chosen spot
     Then today is 28 March and tomorrow is 29 March
 
   Scenario: A turn reads aloud with its time, height and whether it has passed
-    Then a passed high at 04:58 reads "High tide at 04:58, +1.9 m against mean sea level, passed"
-    And a coming low at 11:12 reads "Low tide at 11:12, −1.9 m against mean sea level"
+    Then a passed high at 04:58 reads "High tide at 04:58, +1.9 m relative to OD Malin, passed"
+    And a coming low at 11:12 reads "Low tide at 11:12, −1.9 m relative to OD Malin"
 
   Scenario: The screen says what it is waiting for
     Then a spot without a station shows no predictions

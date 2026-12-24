@@ -9,14 +9,12 @@ import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 import { groupBreaks, irelandCoast, mapPoint, searchBreaks } from '@tonnta/data';
 import type { MapBreak } from '@tonnta/data';
 import {
-  sampleSwellSource,
   swellAtMapPoint,
   swellFrameLabel,
   swellProvenance,
   swellSpotLine,
   useMapSwell,
 } from '@tonnta/feature-map-swell';
-import type { SwellSource } from '@tonnta/feature-map-swell';
 import { Input, Text, XStack, YStack } from '@tonnta/ui';
 
 import { MapSwellLayer } from '@/components/map-swell-layer';
@@ -25,14 +23,9 @@ import { SwellStatus } from '@/components/swell-status';
 import { E2E_BUILD } from '@/lib/e2e-clock';
 import { MAP_HEIGHT, MAP_WIDTH, markerTouchArea } from '@/lib/map-marker';
 import { updateSettings } from '@/lib/settings-store';
+import { appSwellSource } from '@/lib/swell-source';
 
-/** The app cannot read the published frame images yet, so only end-to-end builds have a run. */
-const noSwellSource: SwellSource = {
-  sample: false,
-  loadManifest: () => Promise.reject(new Error('no swell source in the app yet')),
-  loadFrame: () => Promise.reject(new Error('no swell source in the app yet')),
-};
-const SWELL_SOURCE: SwellSource = E2E_BUILD ? sampleSwellSource() : noSwellSource;
+const SWELL_SOURCE = appSwellSource(E2E_BUILD);
 const SWELL_LABELS = {
   swell1: 'Swell 1',
   swell2: 'Swell 2',
