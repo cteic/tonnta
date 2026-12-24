@@ -45,6 +45,8 @@ jobs:
       - run: pnpm test
       - run: pnpm build:packages
       - run: pnpm build:web
+      - name: Home page HTML budget
+        run: pnpm --filter @tonnta/web html-size
       - run: pnpm build:swim-web
 
       # Skipped on release PRs (dev to main): each commit there was linted on
