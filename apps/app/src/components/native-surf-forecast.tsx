@@ -41,10 +41,10 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
   const { spot } = outlook;
   const palette = chartPalette(baseThemeName(useThemeName()));
   const [selectedDate, setSelectedDate] = useState<string | undefined>();
-  const clock = useDaylightClock(spot, outlook.loadedAt + MAX_FORECAST_AGE_MS);
+  const clock = useDaylightClock(spot, outlook.forecastReadAt + MAX_FORECAST_AGE_MS);
   const skyClock = usePinnedSkyClock() ?? clock;
   const buoy = latestObservation(buoyState);
-  const forecast = surfForecastAt(outlook.forecastHours, spot, outlook.loadedAt, clock);
+  const forecast = surfForecastAt(outlook.forecastHours, spot, outlook.forecastReadAt, clock);
   if (refreshFailed || forecast.status === 'stale') {
     return (
       <>
@@ -81,13 +81,14 @@ export function NativeSurfForecast({ outlook, refreshFailed, buoyState }: Native
         buoy={buoy}
         now={clock}
         nextTide={nextTideAfter(outlook.tides, clock)}
-        loadedAt={outlook.loadedAt}
+        loadedAt={outlook.forecastReadAt}
       />
       <HourlyWaves
         hours={outlook.forecastHours}
         tides={outlook.tideSeries ?? NO_TIDES}
         timezone={spot.timezone}
         now={clock}
+        readAt={outlook.forecastReadAt}
       />
       <YStack gap="4">
         <Eyebrow>An tseachtain · The week ahead</Eyebrow>

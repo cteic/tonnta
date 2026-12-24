@@ -38,6 +38,7 @@ const HOURS: HourlyConditions[] = Array.from({ length: 24 }, (_, i) => ({
 
 /** The worker's copy differs from Open-Meteo's, so a test can tell which one was used. */
 const WORKER_HOURS = HOURS.map((hour) => ({ ...hour, waveHeightM: 0.9 }));
+const WORKER_READ_AT = NOW - 12 * 60_000;
 
 function answerAtOnce() {
   vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
@@ -113,11 +114,14 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     });
   });
 
-  Scenario("The worker's forecast is used when it answers", ({ Given, When, Then }) => {
+  Scenario("The worker's forecast is used when it answers", ({ Given, When, Then, And }) => {
     let outlook: SpotOutlook | undefined;
     Given('the worker has the forecast', () => {
       answerAtOnce();
-      vi.mocked(fetchForecastFromWorker).mockResolvedValue(WORKER_HOURS);
+      vi.mocked(fetchForecastFromWorker).mockResolvedValue({
+        hours: WORKER_HOURS,
+        readAt: WORKER_READ_AT,
+      });
     });
     When('the outlook loads', async () => {
       outlook = await loadSpotOutlook('donabate', { waterQuality: false });
@@ -125,9 +129,13 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     Then('the forecast comes from the worker', () => {
       expect(outlook?.forecastHours).toEqual(WORKER_HOURS);
     });
+    And('the forecast is dated when the worker read it, not when the phone asked', () => {
+      expect(outlook?.forecastReadAt).toBe(WORKER_READ_AT);
+      expect(outlook?.loadedAt).toBe(NOW);
+    });
   });
 
-  Scenario('The worker fails, so the app asks Open-Meteo itself', ({ Given, When, Then }) => {
+  Scenario('The worker fails, so the app asks Open-Meteo itself', ({ Given, When, Then, And }) => {
     let outlook: SpotOutlook | undefined;
     Given('the worker answers with an error', answerAtOnce);
     When('the outlook loads', async () => {
@@ -135,6 +143,9 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     });
     Then('the forecast comes from Open-Meteo', () => {
       expect(outlook?.forecastHours).toEqual(HOURS);
+    });
+    And('the forecast is dated now', () => {
+      expect(outlook?.forecastReadAt).toBe(NOW);
     });
   });
 });

@@ -13,7 +13,6 @@ import {
   hourHeadline,
   hourSpokenLabel,
   steppedIndex,
-  swellText,
   TIDE_NOTE,
   tideColumnFor,
   tideMarkWords,
@@ -28,6 +27,7 @@ import type { HourlyConditions, TideEvent } from '@tonnta/types';
 import { Text, useThemeName, YStack } from '@tonnta/ui';
 
 import { baseThemeName, chartPalette } from '@/lib/chart-palette';
+import { seaComponentLines, seaFreshnessLine } from '@/lib/sea-components';
 
 import { Eyebrow } from './screen';
 
@@ -184,10 +184,12 @@ interface HourlyWavesProps {
   tides: TideEvent[];
   timezone: string;
   now: number;
+  /** When the forecast was read from its source. */
+  readAt: number;
 }
 
 /** Every forecast hour as waves drawn to height, with their direction, energy, wind and tide. */
-export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWavesProps) {
+export function HourlyWaves({ hours: forecast, tides, timezone, now, readAt }: HourlyWavesProps) {
   const light = baseThemeName(useThemeName()) === 'day';
   const colours = waveColours(light);
   const list = useRef<FlatList<WaveHour>>(null);
@@ -198,7 +200,7 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
     now
   );
   if (selected === undefined) return null;
-  const { conditions } = selected;
+  const seaLines = seaComponentLines(selected.conditions);
   const selectedTide = tideText(tide, Math.max(selected.timeMs, now));
   const spoken = [hourSpokenLabel(selected, timezone), selectedTide].filter(Boolean).join(' ');
 
@@ -208,13 +210,21 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
       <Text fontFamily="body" fontSize="3" lineHeight="3" color="color">
         {hourHeadline(selected, timezone)}
       </Text>
-      {conditions?.primarySwell === undefined && conditions?.secondarySwell === undefined ? null : (
-        <YStack>
-          <Text fontFamily="body" fontSize="3" lineHeight="3" color={colours.primary}>
-            {`Primary ${swellText(conditions.primarySwell)}`}
-          </Text>
-          <Text fontFamily="body" fontSize="3" lineHeight="3" color={colours.secondary}>
-            {`Secondary ${swellText(conditions.secondarySwell)}`}
+      {seaLines.length === 0 ? null : (
+        <YStack testID="sea-components">
+          {seaLines.map((line) => (
+            <Text
+              key={line.text}
+              fontFamily="body"
+              fontSize="3"
+              lineHeight="3"
+              color={colours[line.part]}
+            >
+              {line.text}
+            </Text>
+          ))}
+          <Text testID="sea-freshness" fontFamily="body" fontSize="2" color="colorMuted">
+            {seaFreshnessLine(readAt, timezone)}
           </Text>
         </YStack>
       )}
