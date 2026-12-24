@@ -1,4 +1,5 @@
 import type { Point } from './points.ts';
+import { PermanentError, withRetry } from './retry.ts';
 import { WAVE_MODELS } from './score.ts';
 
 const MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
@@ -27,13 +28,26 @@ const STUDY_MARINE_FIELDS = [
   'wind_wave_direction',
 ].join(',');
 
-async function request(url: string): Promise<Response> {
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function requestOnce(url: string): Promise<Response> {
   const response = await fetch(url, {
     headers: { 'User-Agent': USER_AGENT },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status} from ${new URL(url).host}`);
-  return response;
+  if (response.ok) return response;
+  const message = `HTTP ${response.status} from ${new URL(url).host}`;
+  // A busy or failing server may recover. A refused request will not.
+  if (response.status === 429 || response.status >= 500) throw new Error(message);
+  throw new PermanentError(message);
+}
+
+function request(url: string): Promise<Response> {
+  return withRetry(() => requestOnce(url), sleep);
 }
 
 export async function fetchJson(url: string): Promise<unknown> {

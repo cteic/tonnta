@@ -88,6 +88,17 @@ describe('accuracy report', () => {
     expect(report).toContain('could not be confirmed because the retry failed: 1.');
   });
 
+  it('counts snapshots that hold no buoy readings', () => {
+    const report = renderReport([snapshot, { ...snapshot, buoys: null }]);
+    expect(report).toContain('Snapshots without buoy readings: 1.');
+  });
+
+  it('pairs a forecast with a reading that only a later snapshot holds', () => {
+    const early = { ...snapshot, buoys: null };
+    const late = { ...snapshot, retrievedAt: '2026-12-24T18:00:00Z', points: [] };
+    expect(renderReport([early, late])).toContain('Forecast and buoy pairs: 1.');
+  });
+
   it('says so when nothing is paired yet', () => {
     expect(renderReport([])).toContain('No paired values yet.');
   });

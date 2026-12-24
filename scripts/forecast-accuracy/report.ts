@@ -183,6 +183,7 @@ export function renderReport(snapshots: readonly unknown[]): string {
     '# Forecast accuracy',
     '',
     `Snapshots: ${snapshots.length}, from ${times[0] ?? 'none'} to ${times.at(-1) ?? 'none'}.`,
+    `Snapshots without buoy readings: ${snapshots.filter((snapshot) => !isRecord(snapshot) || !isRecord(snapshot.buoys)).length}. A later snapshot fills the gap with a week of readings.`,
     `Forecast and buoy pairs: ${pairs.length}.`,
     '',
     'Each cell is bias / mean absolute error (sample count). Bias is forecast minus buoy: a negative bias means the forecast ran low.',
