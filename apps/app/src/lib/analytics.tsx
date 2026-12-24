@@ -57,6 +57,7 @@ export function AnalyticsProvider({ children }: AnalyticsProviderProps) {
       options={{
         host: POSTHOG_HOST,
         disabled: !ENABLED,
+        disableGeoip: true,
         captureAppLifecycleEvents: true,
         enableSessionReplay: false,
         personProfiles: 'identified_only',
