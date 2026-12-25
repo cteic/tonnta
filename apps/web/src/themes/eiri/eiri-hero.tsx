@@ -278,8 +278,12 @@ function Landmark({ landmark, scene, veiled }: LandmarkProps) {
   );
 }
 
+interface TextBackdropProps {
+  backdrop: ReturnType<typeof skyTextBackdrop>;
+}
+
 /** A wash behind the words, for skies the text would not read on. */
-function TextBackdrop({ backdrop }: { backdrop: ReturnType<typeof skyTextBackdrop> }) {
+function TextBackdrop({ backdrop }: TextBackdropProps) {
   return (
     <div
       aria-hidden
@@ -294,8 +298,10 @@ function TextBackdrop({ backdrop }: { backdrop: ReturnType<typeof skyTextBackdro
   );
 }
 
+type HorizonProps = SceneProps;
+
 /** The horizon: a fade into the water at night, a lit line with its glow by day. */
-function Horizon({ scene }: SceneProps) {
+function Horizon({ scene }: HorizonProps) {
   const moonlit = scene.disc === 'moon';
   return moonlit ? (
     <div
