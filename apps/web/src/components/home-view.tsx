@@ -1,5 +1,7 @@
 'use client';
 
+import type { CSSProperties } from 'react';
+
 import Link from 'next/link';
 
 import { isForecastFresh, surfNotices } from '@tonnta/data';
@@ -23,6 +25,19 @@ import { useForecastCapture } from '@/components/use-forecast-capture';
 import { CairtHero } from '@/themes/cairt/cairt-hero';
 import { EiriHero } from '@/themes/eiri/eiri-hero';
 import { PostaerHero } from '@/themes/postaer/postaer-hero';
+
+const UNAVAILABLE_HEADER: CSSProperties = { maxWidth: 720, margin: '0 auto', padding: '24px' };
+const NOTICES: CSSProperties = { maxWidth: 720, margin: '0 auto', padding: '0 24px 16px' };
+const SECTIONS: CSSProperties = {
+  maxWidth: 720,
+  margin: '0 auto',
+  padding: '16px 16px 8px',
+  display: 'grid',
+  gap: 16,
+};
+const DISCLAIMER: CSSProperties = { margin: 0, fontSize: 13 };
+const BEACH_CHECK: CSSProperties = { padding: 16, borderRadius: 12 };
+const BEACH_CHECK_NOTE: CSSProperties = { margin: '8px 0 0', fontSize: 12 };
 
 interface HomeViewProps {
   conditions: PublicSpotConditions;
@@ -103,7 +118,7 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
 
   if (headline.kind === 'none') {
     hero = (
-      <header style={{ maxWidth: 720, margin: '0 auto', padding: '24px' }}>
+      <header style={UNAVAILABLE_HEADER}>
         <h1>Current conditions unavailable</h1>
         <p>
           Waves, wind and board for this hour: Unknown. The forecast for this hour did not load.
@@ -119,43 +134,35 @@ export function HomeView({ conditions: initialConditions }: HomeViewProps) {
 
       <main>
         {notices.length > 0 && (
-          <div style={{ maxWidth: 720, margin: '0 auto', padding: '0 24px 16px' }}>
+          <div style={NOTICES}>
             <Warnings warnings={notices} />
           </div>
         )}
         {hero}
 
-        <div
-          style={{
-            maxWidth: 720,
-            margin: '0 auto',
-            padding: '16px 16px 8px',
-            display: 'grid',
-            gap: 16,
-          }}
-        >
+        <div style={SECTIONS}>
           <Warnings warnings={conditions.warnings} />
           <DayStrip key={spot.id} conditions={conditions} />
-          <p style={{ margin: 0, fontSize: 13, color: tokens.textSoft }}>
+          <p style={{ ...DISCLAIMER, color: tokens.textSoft }}>
             These are regional sea estimates, not measured breaking waves at {spot.name}. This is
             information, not advice: you decide whether to surf.{' '}
             <Link href="/about" style={{ color: tokens.accent }}>
               About this information
             </Link>
           </p>
-          <section style={{ padding: 16, border: `1px solid ${tokens.border}`, borderRadius: 12 }}>
+          <section style={{ ...BEACH_CHECK, border: `1px solid ${tokens.border}` }}>
             <Link
               href={`/log?spot=${encodeURIComponent(spot.id)}`}
               style={{ color: tokens.accent }}
             >
               Been to the beach? Add a quick check
             </Link>
-            <p style={{ margin: '8px 0 0', fontSize: 12, color: tokens.textSubtle }}>
+            <p style={{ ...BEACH_CHECK_NOTE, color: tokens.textSubtle }}>
               Save what you saw and whether it was good enough for you. Private on this device. No
               automatic forecast changes.
             </p>
             {forecastCaptureFailed ? (
-              <p role="status" style={{ margin: '8px 0 0', fontSize: 12, color: tokens.textSoft }}>
+              <p role="status" style={{ ...BEACH_CHECK_NOTE, color: tokens.textSoft }}>
                 This device could not save the forecast comparison. You can still record a beach
                 check without a matching forecast.
               </p>

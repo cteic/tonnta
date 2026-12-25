@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 
 import Svg, {
@@ -36,9 +36,11 @@ import {
 } from '@tonnta/data';
 import type { forecastWeather, MoonPhase, SolarScene } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
+import { YStack } from '@tonnta/ui';
 
 import { placeStars } from '@/lib/eiri-stars';
 import type { PlacedStar } from '@/lib/eiri-stars';
+import { precipitationMarks } from '@/lib/precipitation';
 import { useReduceMotion } from '@/lib/use-reduce-motion';
 import { useTwinkle } from '@/lib/use-twinkle';
 
@@ -71,10 +73,25 @@ function Precipitation({ width, height, snow, still }: PrecipitationProps) {
     fall.start();
     return () => fall.stop();
   }, [snow, still, progress]);
+  return <Falling width={width} height={height} snow={snow} progress={progress} />;
+}
+
+interface FallingProps extends Size {
+  snow: boolean;
+  progress: Animated.Value;
+}
+
+/** The rain or snow itself, moved and faded by `progress`. */
+function Falling({ width, height, snow, progress }: FallingProps) {
   const inputRange = [0, 1];
   return (
-    <View
-      style={{ ...StyleSheet.absoluteFill, overflow: 'hidden' }}
+    <YStack
+      position="absolute"
+      top={0}
+      right={0}
+      bottom={0}
+      left={0}
+      overflow="hidden"
       testID={snow ? 'coast-snow' : 'coast-rain'}
     >
       <Animated.View
@@ -90,10 +107,8 @@ function Precipitation({ width, height, snow, still }: PrecipitationProps) {
         }}
       >
         <Svg width={width} height={height}>
-          {Array.from({ length: 74 }, (_, i) => {
-            const x = (((i * 37) % 101) * width) / 100;
-            const y = (((i * 17) % 98) * height) / 100;
-            return snow ? (
+          {precipitationMarks(width, height).map(({ x, y }, i) =>
+            snow ? (
               <Circle key={i} cx={x} cy={y} r={1.6} fill="#fafbff" />
             ) : (
               <Path
@@ -103,11 +118,11 @@ function Precipitation({ width, height, snow, still }: PrecipitationProps) {
                 strokeLinecap="round"
                 strokeWidth={1.2}
               />
-            );
-          })}
+            )
+          )}
         </Svg>
       </Animated.View>
-    </View>
+    </YStack>
   );
 }
 
@@ -191,9 +206,38 @@ interface EiriSkyProps {
 
 /** The sky above the horizon, filling its parent; the horizon is the parent's bottom edge. */
 export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
-  const landmark = beachLandmark(spotId);
   const [size, onLayout] = useSize();
-  const landmarkWidth = Math.min((size?.width ?? 0) * 0.39, 195);
+  const reduceMotion = useReduceMotion();
+  return (
+    <YStack
+      pointerEvents="none"
+      position="absolute"
+      top={0}
+      right={0}
+      bottom={0}
+      left={0}
+      overflow="hidden"
+      onLayout={onLayout}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="eiri-sky"
+    >
+      {size === undefined ? null : (
+        <SkyLayers size={size} scene={scene} sky={sky} spotId={spotId} still={reduceMotion} />
+      )}
+    </YStack>
+  );
+}
+
+interface SkyLayersProps extends EiriSkyProps {
+  size: Size;
+  still: boolean;
+}
+
+/** Everything drawn in the sky, once the card has been measured. */
+function SkyLayers({ size, scene, sky, spotId, still }: SkyLayersProps) {
+  const landmark = beachLandmark(spotId);
+  const landmarkWidth = Math.min(size.width * 0.39, 195);
   const hidden = scene.disc === 'moon' && discTopPx(scene) <= 0;
   const veiled = sky !== undefined && sky !== 'clear' && sky !== 'partial';
   const backdrop = skyTextBackdrop(scene, veiled);
@@ -201,96 +245,86 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
   const sun = scene.disc === 'sun';
   const radius = DISC_DIAMETER_PX[scene.disc] / 2;
   const lift = discLiftPx(scene);
-  const reduceMotion = useReduceMotion();
   return (
-    <View
-      pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
-      onLayout={onLayout}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      testID="eiri-sky"
-    >
-      {size === undefined ? null : (
-        <Svg width={size.width} height={size.height}>
-          <Defs>
-            <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              {skyAboveHorizon(scene).map((stop) => (
-                <Stop key={stop.offset} offset={stop.offset} stopColor={stop.colour} />
-              ))}
-            </LinearGradient>
-            <LinearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset={0} stopColor="#E8A33D" stopOpacity={0} />
-              <Stop offset={1} stopColor="#E8A33D" stopOpacity={0.15 + scene.glow * 0.45} />
-            </LinearGradient>
-            <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
-              <Stop
-                offset={0.45}
-                stopColor={sun ? '#FFD28C' : '#DCE4F0'}
-                stopOpacity={sun ? 0.3 + scene.glow * 0.4 : 0.1 + scene.moon.illumination * 0.3}
-              />
-              <Stop offset={1} stopColor={sun ? '#FFD28C' : '#DCE4F0'} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Rect width={size.width} height={size.height} fill="url(#sky)" />
-          <Rect
-            y={size.height - (18 + scene.glow * 26)}
-            width={size.width}
-            height={18 + scene.glow * 26}
-            fill="url(#glow)"
-            opacity={sun ? 1 : 0}
+    <>
+      <Svg width={size.width} height={size.height}>
+        <Defs>
+          <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            {skyAboveHorizon(scene).map((stop) => (
+              <Stop key={stop.offset} offset={stop.offset} stopColor={stop.colour} />
+            ))}
+          </LinearGradient>
+          <LinearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset={0} stopColor="#E8A33D" stopOpacity={0} />
+            <Stop offset={1} stopColor="#E8A33D" stopOpacity={0.15 + scene.glow * 0.45} />
+          </LinearGradient>
+          <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
+            <Stop
+              offset={0.45}
+              stopColor={sun ? '#FFD28C' : '#DCE4F0'}
+              stopOpacity={sun ? 0.3 + scene.glow * 0.4 : 0.1 + scene.moon.illumination * 0.3}
+            />
+            <Stop offset={1} stopColor={sun ? '#FFD28C' : '#DCE4F0'} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={size.width} height={size.height} fill="url(#sky)" />
+        <Rect
+          y={size.height - (18 + scene.glow * 26)}
+          width={size.width}
+          height={18 + scene.glow * 26}
+          fill="url(#glow)"
+          opacity={sun ? 1 : 0}
+        />
+        <G opacity={hidden ? 0 : discOpacity}>
+          <Circle
+            testID="eiri-disc"
+            cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
+            cy={size.height - lift - radius}
+            r={radius * 2.2}
+            fill="url(#halo)"
           />
-          <G opacity={hidden ? 0 : discOpacity}>
+          {sun ? (
             <Circle
-              testID="eiri-disc"
               cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
               cy={size.height - lift - radius}
-              r={radius * 2.2}
-              fill="url(#halo)"
+              r={radius}
+              fill="#FFE3AD"
+              opacity={scene.phase === 'day' ? 0.55 : 1}
             />
-            {sun ? (
-              <Circle
-                cx={size.width * (scene.phase === 'day' ? 0.76 : 0.5)}
-                cy={size.height - lift - radius}
-                r={radius}
-                fill="#FFE3AD"
-                opacity={scene.phase === 'day' ? 0.55 : 1}
-              />
-            ) : (
-              <MoonFace
-                cx={size.width * 0.5}
-                cy={size.height - lift - radius}
-                r={radius}
-                moon={scene.moon}
-              />
-            )}
+          ) : (
+            <MoonFace
+              cx={size.width * 0.5}
+              cy={size.height - lift - radius}
+              r={radius}
+              moon={scene.moon}
+            />
+          )}
+        </G>
+        {landmark && (
+          <G
+            transform={`translate(${landmark.side === 'left' ? 0 : size.width - landmarkWidth} ${size.height - (landmarkWidth * 52) / 180}) scale(${landmarkWidth / 180})`}
+            opacity={veiled ? 0.58 : 0.87}
+          >
+            <Path d={landmark.path} fillRule="evenodd" fill={sun ? scene.water : '#040c16'} />
           </G>
-          {landmark && (
-            <G
-              transform={`translate(${landmark.side === 'left' ? 0 : size.width - landmarkWidth} ${size.height - (landmarkWidth * 52) / 180}) scale(${landmarkWidth / 180})`}
-              opacity={veiled ? 0.58 : 0.87}
-            >
-              <Path d={landmark.path} fillRule="evenodd" fill={sun ? scene.water : '#040c16'} />
-            </G>
-          )}
-          {sky === undefined || sky === 'clear' ? null : (
-            <WeatherVeil sky={sky} width={size.width} height={size.height} night={!sun} />
-          )}
-          {sun ? (
-            <Rect
-              y={size.height - 1}
-              width={size.width}
-              height={1}
-              fill="rgba(255, 236, 200, 0.9)"
-              opacity={0.35 + scene.glow * 0.65}
-            />
-          ) : null}
-        </Svg>
-      )}
-      {size && (sky === 'rain' || sky === 'storm' || sky === 'snow') ? (
-        <Precipitation {...size} snow={sky === 'snow'} still={reduceMotion} />
+        )}
+        {sky === undefined || sky === 'clear' ? null : (
+          <WeatherVeil sky={sky} width={size.width} height={size.height} night={!sun} />
+        )}
+        {sun ? (
+          <Rect
+            y={size.height - 1}
+            width={size.width}
+            height={1}
+            fill="rgba(255, 236, 200, 0.9)"
+            opacity={0.35 + scene.glow * 0.65}
+          />
+        ) : null}
+      </Svg>
+      {sky === 'rain' || sky === 'storm' || sky === 'snow' ? (
+        <Precipitation {...size} snow={sky === 'snow'} still={still} />
       ) : null}
-      {size === undefined || sun ? null : (
+      {sun ? null : (
         // Over the rain, so falling drops fade into the water with the sky.
         <Svg
           width={size.width}
@@ -306,31 +340,31 @@ export function EiriSky({ scene, sky, spotId }: EiriSkyProps) {
           <Rect height={HORIZON_FADE_PX} width={size.width} fill="url(#nightFade)" />
         </Svg>
       )}
-      {size && backdrop.opacity > 0 ? (
-        <Svg width={size.width} height={size.height} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id="textFade" x1="0" x2="0" y1="0" y2="1">
-              <Stop
-                offset={Math.max(0, 1 - 70 / size.height)}
-                stopColor={backdrop.colour}
-                stopOpacity={backdrop.opacity}
-              />
-              <Stop
-                offset={Math.max(0, 1 - 12 / size.height)}
-                stopColor={backdrop.colour}
-                stopOpacity={0}
-              />
-            </LinearGradient>
-          </Defs>
-          <Rect width={size.width} height={size.height} fill="url(#textFade)" />
-        </Svg>
+      {backdrop.opacity > 0 ? (
+        <YStack position="absolute" top={0} right={0} bottom={0} left={0}>
+          <Svg width={size.width} height={size.height}>
+            <Defs>
+              <LinearGradient id="textFade" x1="0" x2="0" y1="0" y2="1">
+                <Stop
+                  offset={Math.max(0, 1 - 70 / size.height)}
+                  stopColor={backdrop.colour}
+                  stopOpacity={backdrop.opacity}
+                />
+                <Stop
+                  offset={Math.max(0, 1 - 12 / size.height)}
+                  stopColor={backdrop.colour}
+                  stopOpacity={0}
+                />
+              </LinearGradient>
+            </Defs>
+            <Rect width={size.width} height={size.height} fill="url(#textFade)" />
+          </Svg>
+        </YStack>
       ) : null}
-      {size === undefined ||
-      sun ||
-      (sky !== undefined && sky !== 'clear' && sky !== 'partial') ? null : (
-        <Stars size={size} phase={scene.phase} still={reduceMotion} />
+      {sun || (sky !== undefined && sky !== 'clear' && sky !== 'partial') ? null : (
+        <Stars size={size} phase={scene.phase} still={still} />
       )}
-    </View>
+    </>
   );
 }
 
@@ -455,16 +489,14 @@ export function EiriSea({ hour, colour, night, storm }: EiriSeaProps) {
   const reduceMotion = useReduceMotion();
   const bands = driftingBands(hour);
   return (
-    <View
+    <YStack
       pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height: SEA_BANDS_TALL,
-        overflow: 'hidden',
-      }}
+      position="absolute"
+      left={0}
+      right={0}
+      bottom={0}
+      height={SEA_BANDS_TALL}
+      overflow="hidden"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       testID="eiri-sea"
@@ -483,7 +515,7 @@ export function EiriSea({ hour, colour, night, storm }: EiriSeaProps) {
         />
       ))}
       <CoastLife hour={hour} night={night} storm={storm} still={reduceMotion} />
-    </View>
+    </YStack>
   );
 }
 
@@ -526,6 +558,24 @@ function DriftingBand({
     drift.start();
     return () => drift.stop();
   }, [durationS, still, shift, travel]);
+  return (
+    <BandArt
+      d={d}
+      crest={crest}
+      crestOpacity={crestOpacity}
+      travel={travel}
+      opacity={opacity}
+      colour={colour}
+      shift={shift}
+    />
+  );
+}
+
+interface BandArtProps extends Omit<DriftingBandProps, 'durationS' | 'still'> {
+  shift: Animated.Value;
+}
+
+function BandArt({ d, crest, crestOpacity, travel, opacity, colour, shift }: BandArtProps) {
   return (
     <Animated.View
       style={{
