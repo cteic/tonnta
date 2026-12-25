@@ -30,6 +30,11 @@ const GZIP_BUDGET = 36_000;
 const REQUIRED_TEXT = [
   ['the hero reading', 'period 9s · gusts 31km/h · sea 14.7°C'],
   ['the hour by hour reading', 'Sat 13:00 · 1.4 m · 9 s · from ENE · gusts 31 km/h'],
+  [
+    'the sea parts of the hour',
+    'Combined sea 1.4 m · 9 s · from ENE Primary 0.9 m · 11 s · from E Secondary 0.4 m · 6 s · from SE Wind waves 0.3 m · 4 s · from SSW',
+  ],
+  ['the time the forecast was read', 'Model estimates read 13:25'],
   ['the last forecast hour', 'Fri 10 0:00'],
   ['the week ahead', 'Fri 10 Jul 0.8 m'],
   ['the buoy reading', '0.90m waves 4.5s period'],
