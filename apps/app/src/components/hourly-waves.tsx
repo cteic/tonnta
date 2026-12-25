@@ -12,6 +12,8 @@ import {
   hourColumnWords,
   hourHeadline,
   hourSpokenLabel,
+  seaComponentLines,
+  seaFreshnessLine,
   steppedIndex,
   TIDE_NOTE,
   tideColumnFor,
@@ -27,7 +29,6 @@ import type { HourlyConditions, TideEvent } from '@tonnta/types';
 import { Text, useThemeName, YStack } from '@tonnta/ui';
 
 import { baseThemeName, chartPalette } from '@/lib/chart-palette';
-import { seaComponentLines, seaFreshnessLine } from '@/lib/sea-components';
 
 import { Eyebrow } from './screen';
 
