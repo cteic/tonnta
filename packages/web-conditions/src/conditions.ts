@@ -33,6 +33,8 @@ import type {
   WaterQualityStatus,
 } from '@tonnta/types';
 
+import { recordReadTimes } from './read-time';
+
 /**
  * Server-side data assembly for the home screen. Upstream calls are cached
  * via Next's fetch cache; a worker-side KV proxy takes over at scale
@@ -68,6 +70,11 @@ export interface SpotConditions {
   spot: Spot;
   /** When the sources were last checked by this screen. */
   loadedAt: number;
+  /**
+   * When the forecast hours were read from Open-Meteo. A cached answer keeps
+   * the time it was first read. Absent when the source gave no time.
+   */
+  forecastReadAt?: number;
   /**
    * Whether a forecast hour covers the hour in progress. 'unknown' when the
    * source failed or has no current hour: never a default reading.
@@ -129,9 +136,10 @@ export async function loadSpotConditions(
   }
 
   const warnings: string[] = [];
+  const forecastReads = recordReadTimes(cachedFetch(FORECAST_REVALIDATE_S));
 
   const [hoursResult, tidesResult, buoyResult, waterQualityResult] = await Promise.allSettled([
-    fetchHourlyConditions(spot, cachedFetch(FORECAST_REVALIDATE_S), { includeSwells }),
+    fetchHourlyConditions(spot, forecastReads.fetch, { includeSwells }),
     spot.tideStationId !== undefined
       ? fetchTideEvents(
           spot.tideStationId,
@@ -208,6 +216,11 @@ export async function loadSpotConditions(
         : findSwimWindows(hours, tides, spot, nowMs).slice(0, 3),
     warnings,
   };
+  const forecastReadAt =
+    hoursResult.status === 'fulfilled' ? forecastReads.readAt(nowMs) : undefined;
+  if (forecastReadAt !== undefined) {
+    result.forecastReadAt = forecastReadAt;
+  }
   if (currentHour !== undefined) {
     result.currentHour = currentHour;
   }

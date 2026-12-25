@@ -273,7 +273,10 @@ function DayHours({ hours, date, spot, tokens }: DayHoursProps) {
 }
 
 interface DayStripProps {
-  conditions: Pick<SpotConditions, 'hours' | 'tideSeries' | 'spot' | 'loadedAt' | 'evaluatedAt'>;
+  conditions: Pick<
+    SpotConditions,
+    'hours' | 'tideSeries' | 'spot' | 'loadedAt' | 'evaluatedAt' | 'forecastReadAt'
+  >;
 }
 
 export function DayStrip({ conditions }: DayStripProps) {
@@ -298,7 +301,13 @@ export function DayStrip({ conditions }: DayStripProps) {
   const timezone = spot.timezone;
   return (
     <>
-      <HourlyWaves hours={hours} tides={tideSeries} timezone={timezone} now={evaluatedAt} />
+      <HourlyWaves
+        hours={hours}
+        tides={tideSeries}
+        timezone={timezone}
+        now={evaluatedAt}
+        readAt={conditions.forecastReadAt}
+      />
       <section style={WEEK_SECTION}>
         <h2 style={{ ...eyebrowStyle(tokens), color: tokens.textSoft, marginBottom: 8 }}>
           An tseachtain · The week ahead

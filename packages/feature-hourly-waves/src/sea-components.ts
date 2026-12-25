@@ -1,7 +1,7 @@
-import { swellText } from '@tonnta/feature-hourly-waves';
+import { formatHour } from '@tonnta/data';
 import type { HourlyConditions } from '@tonnta/types';
 
-import { formatHour } from './format';
+import { swellText } from './words';
 
 export interface SeaComponentLine {
   /** Which part of the sea the line names. It also picks the line's colour. */
@@ -37,7 +37,10 @@ export function seaComponentLines(conditions: HourlyConditions | undefined): Sea
   ];
 }
 
+export const NO_SEA_READ_TIME = 'Model estimates read: time not available';
+
 /** When the forecast was read from its source, for example "Model estimates read 11:55". */
-export function seaFreshnessLine(readAt: number, timezone: string): string {
+export function seaFreshnessLine(readAt: number | undefined, timezone: string): string {
+  if (readAt === undefined) return NO_SEA_READ_TIME;
   return `Model estimates read ${formatHour(new Date(readAt).toISOString(), timezone)}`;
 }

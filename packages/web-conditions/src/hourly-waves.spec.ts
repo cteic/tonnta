@@ -33,13 +33,39 @@ const tides: TideEvent[] = Array.from({ length: 12 }, (_, i) => ({
   heightM: i % 2 === 0 ? 1.7 : -1.6,
 }));
 
-function renderStrip(): string {
+function renderStrip(forecast: HourlyConditions[] = hours, readAt?: number): string {
   return renderToStaticMarkup(
     createElement(ThemeProvider, {
       initialThemeId: 'eiri',
-      children: createElement(HourlyWaves, { hours, tides, timezone: 'Europe/Dublin', now: NOW }),
+      children: createElement(HourlyWaves, {
+        hours: forecast,
+        tides,
+        timezone: 'Europe/Dublin',
+        now: NOW,
+        readAt,
+      }),
     })
   );
+}
+
+/** What a reader sees: no tags or comments, and single spaces. */
+function visibleText(html: string): string {
+  return html
+    .replace(/<!--[^]*?-->/g, '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+/** The same hours with the sea parts replaced, so a test names exactly what the source sent. */
+function withParts(
+  parts: Pick<HourlyConditions, 'primarySwell' | 'secondarySwell' | 'windWaves'>
+): HourlyConditions[] {
+  return hours.map((hour) => {
+    const combined: HourlyConditions = { ...hour };
+    delete combined.primarySwell;
+    delete combined.secondarySwell;
+    return { ...combined, ...parts };
+  });
 }
 
 function count(html: string, part: string): number {
@@ -75,5 +101,68 @@ describe('hour by hour strip markup', () => {
     const column = strip.slice(second, third);
     expect(column).not.toContain('style=');
     expect(column.length).toBeLessThan(1300);
+  });
+});
+
+describe('the selected hour names the combined sea, each part and when the forecast was read', () => {
+  const READ_AT = Date.parse('2026-07-04T00:25:00Z');
+
+  it('writes the combined sea, both swells and the wind waves into the server markup', () => {
+    const text = visibleText(
+      renderStrip(
+        withParts({
+          primarySwell: { heightM: 0.9, periodS: 11, directionDeg: 80 },
+          secondarySwell: { heightM: 0.4, periodS: 6, directionDeg: 120 },
+          windWaves: { heightM: 0.5, periodS: 3.1, directionDeg: 190 },
+        }),
+        READ_AT
+      )
+    );
+    expect(text).toContain(
+      'Combined sea 1.2 m · 9 s · from ENE Primary 0.9 m · 11 s · from E Secondary 0.4 m · 6 s · from ESE Wind waves 0.5 m · 3 s · from S Model estimates read 1:25'
+    );
+  });
+
+  it('shows only the values the source sent and says which part is not available', () => {
+    const text = visibleText(
+      renderStrip(withParts({ primarySwell: { heightM: 0.8, directionDeg: 234 } }), READ_AT)
+    );
+    expect(text).toContain('Primary 0.8 m · from SW ');
+    expect(text).toContain('Secondary Not available');
+    expect(text).toContain('Wind waves Not available');
+    expect(text).not.toContain('Wind waves 0');
+  });
+
+  it('says the parts are not available when the source sent only the combined sea', () => {
+    const text = visibleText(renderStrip(withParts({}), READ_AT));
+    expect(text).toContain(
+      'Combined sea 1.2 m · 9 s · from ENE Swell and wind waves: not available Model estimates read 1:25'
+    );
+    expect(text).not.toContain('Primary');
+    expect(text).not.toContain('Wind waves 0');
+  });
+
+  it('says the read time is not available when the source gave none', () => {
+    const text = visibleText(renderStrip());
+    expect(text).toContain('Model estimates read: time not available');
+  });
+
+  it('writes the lines once, above the strip, and adds nothing to a column', () => {
+    const html = renderStrip(
+      withParts({ windWaves: { heightM: 0.5, periodS: 3.1, directionDeg: 190 } }),
+      READ_AT
+    );
+    expect(count(html, 'Wind waves')).toBe(1);
+    expect(count(html, 'Model estimates read')).toBe(1);
+    expect(html.indexOf('Model estimates read')).toBeLessThan(
+      html.indexOf('data-testid="hourly-waves"')
+    );
+  });
+
+  it('gives facts only: no verdict or advice words', () => {
+    const lines = renderStrip(withParts({ windWaves: { heightM: 0.5 } }), READ_AT);
+    const start = lines.indexOf('data-testid="sea-components"');
+    const text = visibleText(lines.slice(start, lines.indexOf('</p>', start)));
+    expect(text).not.toMatch(/\b(go|good|great|clean|messy|poor|best|worth|should|avoid)\b/i);
   });
 });

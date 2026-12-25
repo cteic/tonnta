@@ -44,6 +44,9 @@ const marine = hourly({
   secondary_swell_wave_height: (i) => round(0.3 + 0.1 * Math.sin(i / 7), 2),
   secondary_swell_wave_period: (i) => round(5 + Math.sin(i / 11), 1),
   secondary_swell_wave_direction: (i) => 120 + (i % 25),
+  wind_wave_height: (i) => round(0.25 + 0.1 * Math.sin(i / 5), 2),
+  wind_wave_period: (i) => round(3 + Math.sin(i / 8), 1),
+  wind_wave_direction: (i) => 200 + (i % 35),
 });
 
 const wind = hourly({
@@ -92,12 +95,15 @@ const ROUTES = [
   ['https://data.epa.ie/bw/api/v1/alerts', waterQuality],
 ];
 
+// The upstream answers are dated five minutes before the pinned clock, as a cached answer would be.
+const READ_AT = new RealDate(NOW - 5 * 60_000).toUTCString();
+
 const realFetch = globalThis.fetch;
 
 globalThis.fetch = async function stubbedFetch(input, init) {
   const url = input instanceof Request ? input.url : String(input);
   const route = ROUTES.find(([prefix]) => url.startsWith(prefix));
-  if (route !== undefined) return Response.json(route[1]);
+  if (route !== undefined) return Response.json(route[1], { headers: { date: READ_AT } });
   const { hostname } = new URL(url);
   if (hostname === 'localhost' || hostname === '127.0.0.1') return realFetch(input, init);
   return new Response(`html-size stub: no sample data for ${url}`, { status: 503 });

@@ -11,8 +11,9 @@ import {
   hourColumnWords,
   hourHeadline,
   hourSpokenLabel,
+  seaComponentLines,
+  seaFreshnessLine,
   steppedIndex,
-  swellText,
   TIDE_NOTE,
   tideColumnFor,
   tideMarkWords,
@@ -37,6 +38,8 @@ interface HourlyWavesProps {
   tides: TideEvent[];
   timezone: string;
   now: number;
+  /** When the forecast was read from its source. Undefined when the source gave no time. */
+  readAt: number | undefined;
 }
 
 interface TurnedArrowProps {
@@ -53,7 +56,7 @@ function TurnedArrow({ degrees, shape }: TurnedArrowProps) {
 }
 
 /** Every forecast hour as waves drawn to height, with their direction, energy, wind and tide. */
-export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWavesProps) {
+export function HourlyWaves({ hours: forecast, tides, timezone, now, readAt }: HourlyWavesProps) {
   const {
     theme: { tokens, hero },
   } = useAppTheme();
@@ -72,7 +75,7 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
     now
   );
   if (selected === undefined) return null;
-  const { conditions } = selected;
+  const seaLines = seaComponentLines(selected.conditions);
   const selectedTide = tideText(tide, Math.max(selected.timeMs, now));
 
   function choose(index: number) {
@@ -112,15 +115,18 @@ export function HourlyWaves({ hours: forecast, tides, timezone, now }: HourlyWav
         <p aria-live="polite" style={{ margin: '6px 0 0', fontSize: 13, color: tokens.textSoft }}>
           {hourHeadline(selected, timezone)}
         </p>
-        {conditions?.primarySwell === undefined &&
-        conditions?.secondarySwell === undefined ? null : (
-          <p style={{ margin: '4px 0 0', fontSize: 13 }}>
-            <span style={{ color: colours.primary }}>
-              Primary {swellText(conditions.primarySwell)}
-            </span>
-            <br />
-            <span style={{ color: colours.secondary }}>
-              Secondary {swellText(conditions.secondarySwell)}
+        {seaLines.length === 0 ? null : (
+          <p data-testid="sea-components" style={{ margin: '4px 0 0', fontSize: 13 }}>
+            {seaLines.map((line) => (
+              <span key={line.text} style={{ display: 'block', color: colours[line.part] }}>
+                {line.text}
+              </span>
+            ))}
+            <span
+              data-testid="sea-freshness"
+              style={{ display: 'block', fontSize: 12, color: tokens.textSoft }}
+            >
+              {seaFreshnessLine(readAt, timezone)}
             </span>
           </p>
         )}
